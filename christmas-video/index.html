@@ -1714,12 +1714,24 @@ async function exportVideo(){
     return;
   }
 
-  let rec;
-  try {
-    rec = mime
-      ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 })
-      : new MediaRecorder(stream);
-  } catch (e){
+  let rec = null, usedMime = mime;
+  function makeRec(m){
+    try {
+      return m ? new MediaRecorder(stream, { mimeType: m, videoBitsPerSecond: 5000000, audioBitsPerSecond: 128000 }) : new MediaRecorder(stream);
+    } catch (e){ return null; }
+  }
+  rec = makeRec(mime);
+  if (!rec){
+    const fallbacks = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    for (let i = 0; i < fallbacks.length; i++){
+      let ok = false;
+      try { ok = MediaRecorder.isTypeSupported(fallbacks[i]); } catch(e){}
+      if (!ok) continue;
+      rec = makeRec(fallbacks[i]);
+      if (rec){ usedMime = fallbacks[i]; break; }
+    }
+  }
+  if (!rec){
     toast('녹화를 시작할 수 없어요. 크롬이나 엣지에서 다시 해 보세요.');
     Carol.stop();
     return;
@@ -1765,7 +1777,7 @@ async function exportVideo(){
   renderIdle();
   setProgress(0);
 
-  const type = (rec && rec.mimeType) || mime || 'video/webm';
+  const type = (rec && rec.mimeType) || usedMime || 'video/webm';
   const elapsedSec = (performance.now() - recStartedAt) / 1000;
   let blob = new Blob(chunks, { type: type });
   const ext = /mp4/i.test(type) ? 'mp4' : 'webm';
