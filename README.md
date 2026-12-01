@@ -114,6 +114,20 @@ create policy "누구나 읽기" on public.playground_scores for select using (t
 create policy "누구나 쓰기" on public.playground_scores for insert with check (true);
 ```
 
+## 🎄 크리스마스 영상 만들기 (`christmas-video/index.html`)
+
+로그인·서버 없이 **한 파일로 끝나는** 크리스마스 카드 영상 제작 페이지입니다.
+교실 상단의 **🎄 크리스마스 영상** 버튼, 사이드바 카드, 입장 화면의 링크로 들어갑니다.
+
+- 9:16 세로 / 16:9 가로, 기본 3장면(최대 6장면), 장면마다 3·4·5초
+- 배경 6종 · 날씨 3종 · 스티커 10종(끌어서 이동·모서리로 크기 조절·✕로 삭제) · 문구 4가지 등장 효과
+- 캐럴 3곡은 **Web Audio로 직접 합성**(징글벨 · We Wish You a Merry Christmas · 고요한 밤)
+- `▶ 미리보기` 로 확인하고 `📥 영상 저장하기` → `canvas.captureStream` + `MediaRecorder` 로
+  화면과 캐럴을 함께 녹화합니다. H.264를 쓸 수 있는 브라우저는 **mp4**, 아니면 **webm**으로 저장되며
+  (확장자는 실제 포맷과 일치), WebM에는 재생 시간(Duration)을 직접 채워 넣습니다.
+- `🖼️ 그림으로 저장` 은 지금 장면을 PNG 한 장으로 저장합니다. 외부 CDN·API·로그인이 없어
+  인터넷이 느린 교실에서도 그대로 동작합니다.
+
 ## 배포
 
 정적 파일만 있으므로 `ai-mallang-class/` 폴더를 그대로 올리면 됩니다 (Netlify / Vercel / GitHub Pages / 교내 웹서버).
@@ -126,3 +140,5 @@ create policy "누구나 쓰기" on public.playground_scores for insert with che
 - 학생 입장 → 교실 → 미니게임 5종 → 교사 설정/출석 명단/아바타 모달, 모바일 화면(412×915)까지 동작 확인
 - 틈새 놀이터: 교실 진입 버튼 2곳(상단·사이드바) 동작, 놀이 5종 각 1판 이상 완주,
   5분/10분 타이머 시작·일시정지·초기화·종료 배너, 랭킹 저장 확인 · 콘솔 에러 0
+- 크리스마스 영상: 장면 추가/삭제, 스티커 붙이기·끌기·크기·삭제, 한글 문구 입력, 미리보기 전체 재생,
+  실제 녹화(mp4/webm)와 PNG 저장 파일 생성 · 콘솔 에러 0 · 외부 요청 0
