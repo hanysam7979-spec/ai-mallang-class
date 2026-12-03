@@ -214,8 +214,7 @@
             UI.toast('반을 옮기지 못했어요');
           }
         };
-        root.querySelector('#rm-go').onclick = go;
-        sel.onchange = go;
+        root.querySelector('#rm-go').onclick = go;   /* 고른 뒤 [반 이동]을 눌러야 바뀝니다 (실수 방지) */
         root.querySelector('#rm-edit').onclick = () => { CC.sfx.click(); UI.rosterEditModal(); };
         root.querySelector('#rm-setup').onclick = () => { CC.sfx.click(); UI.teacherModal(); };
       }
