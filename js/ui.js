@@ -83,6 +83,11 @@
     if (meta) meta.textContent = `${cls} · ${me.teacher ? '선생님' : (me.num ? me.num + '번' : '-')} · ${me.name}`;
     const cn = document.getElementById('class-name');
     if (cn) cn.textContent = cls;
+    /* 상단 반 표시: 선생님이면 '반 이동' 안내 + ▾ 표시, 학생은 그대로 */
+    const clsBtn = document.getElementById('btn-class');
+    if (clsBtn) clsBtn.title = me.teacher ? '반 이동 · 출석 명단 (선생님)' : '우리 반 · 출석 명단';
+    const caret = document.getElementById('class-caret');
+    if (caret) caret.hidden = !me.teacher; /* 학생에게는 반 이동 표시가 보이지 않음 */
 
     const c1 = document.getElementById('mini-avatar');
     if (c1) CC.avatar.paintPreview(c1, me.v, {});
@@ -139,7 +144,11 @@
   /* ══════════════════════════════════════════════════════════
      출석 명단
      ══════════════════════════════════════════════════════════ */
+  /* 선생님인지 (교실 안에서만) */
+  UI.isTeacher = function () { return !!(CC.me && CC.me.teacher); };
+
   UI.rosterModal = function () {
+    const isTeacher = UI.isTeacher();
     const list = CC.classList(CC.roster.activeClass);
     const present = CC.app.presentSet();
     const meNum = CC.me ? CC.me.num : 0;
@@ -154,7 +163,22 @@
       </div>`;
     }).join('');
 
+    /* 선생님에게만 보이는 도구 줄 (학생 화면에는 나오지 않음) */
+    const options = Object.keys(CC.roster.classes).map(id =>
+      `<option value="${CC.esc(id)}" ${id === CC.roster.activeClass ? 'selected' : ''}>${CC.esc(id)}</option>`
+    ).join('');
+    const tools = isTeacher ? `
+      <div class="roster-tools" id="roster-tools">
+        <span class="rt-badge">선생님</span>
+        <div class="selectwrap rt-sel"><select id="rm-class" aria-label="반 선택">${options}</select></div>
+        <button class="btn btn-sm btn-sky" id="rm-go">반 이동</button>
+        <span class="spacer"></span>
+        <button class="btn btn-sm btn-lav" id="rm-edit">✎ 명단 수정</button>
+        <button class="btn btn-sm btn-yellow" id="rm-setup">▤ 교사 설정</button>
+      </div>` : '';
+
     const html = `
+      ${tools}
       <div class="roster-bar">
         <span>출석 <b>${on}명</b></span>
         <span class="rb-absent">결석 <b>${list.length - on}명</b></span>
@@ -173,7 +197,212 @@
       icon: '▦', title: '출석 명단', sub: `${CC.roster.activeClass} · ${list.length}명`,
       size: 'md', body: html,
       foot: `<span class="grow" style="font-size:10px;color:#6B5C88">친구가 접속하면 자동으로 출석으로 바뀝니다</span>
-             <button class="btn btn-sm btn-gray" onclick="CC.ui.closeModal()">닫기</button>`
+             <button class="btn btn-sm btn-gray" onclick="CC.ui.closeModal()">닫기</button>`,
+      onMount(root) {
+        if (!isTeacher) return;
+        const sel = root.querySelector('#rm-class');
+        const go = () => {
+          const id = sel.value;
+          if (id === CC.roster.activeClass) { UI.closeModal(); UI.toast(`지금 ${id} 교실이에요`); return; }
+          const res = CC.app.switchClass(id);
+          if (res && res.ok) {
+            CC.sfx.cheer();
+            UI.toast(`'${res.classId}' 교실로 이동했어요 · ${CC.classTotal(res.classId)}명`, 2800);
+            UI.rosterModal();          /* 새 반 명단으로 다시 열기 */
+          } else {
+            CC.sfx.err();
+            UI.toast('반을 옮기지 못했어요');
+          }
+        };
+        root.querySelector('#rm-go').onclick = go;
+        sel.onchange = go;
+        root.querySelector('#rm-edit').onclick = () => { CC.sfx.click(); UI.rosterEditModal(); };
+        root.querySelector('#rm-setup').onclick = () => { CC.sfx.click(); UI.teacherModal(); };
+      }
+    });
+  };
+
+  /* ════════════════════════════════════════════════════════
+     반 이동 (선생님 전용) — 교실을 나가지 않고 다른 반으로
+     ════════════════════════════════════════════════════════ */
+  UI.classModal = function () {
+    if (!UI.isTeacher()) return UI.rosterModal();
+    const ids = Object.keys(CC.roster.classes);
+    const cur = CC.roster.activeClass;
+    const rows = ids.map(id => {
+      const list = CC.classList(id);
+      const range = list.length
+        ? `${CC.esc(list[0].name)} ~ ${CC.esc(list[list.length - 1].name)}`
+        : '등록된 명단 없음';
+      return `<button class="class-pick ${id === cur ? 'is-on' : ''}" data-cls="${CC.esc(id)}">
+        <span class="cp-ico">▣</span>
+        <span class="cp-txt"><b>${CC.esc(id)}</b><i>${list.length}명 · ${range}</i></span>
+        ${id === cur ? '<span class="cp-now">지금</span>' : '<span class="cp-go">›</span>'}
+      </button>`;
+    }).join('');
+
+    const html = `
+      <div class="hint-box" style="margin-bottom:10px">
+        지금 <b>${CC.esc(cur)}</b> 교실에 있어요. 다른 반을 누르면 <b>좌석 · 출석 명단 · 상단 반 이름 · 실시간 연결</b>이
+        그 반 기준으로 바로 바뀝니다. <b>교실을 나갔다 들어오지 않아도 돼요.</b>
+      </div>
+      <div class="class-list">${rows}</div>`;
+
+    UI.openModal({
+      icon: '▣', title: '반 이동', sub: `선생님 전용 · 등록된 반 ${ids.length}개`, size: 'sm', body: html,
+      foot: `<span class="grow" style="font-size:10px;color:#6B5C88">학생 화면·명단은 바뀌지 않아요</span>
+             <button class="btn btn-sm btn-yellow" id="cm-setup">▤ 교사 설정</button>
+             <button class="btn btn-sm btn-gray" onclick="CC.ui.closeModal()">닫기</button>`,
+      onMount(root) {
+        root.querySelectorAll('.class-pick').forEach(btn => {
+          btn.onclick = () => {
+            const id = btn.dataset.cls;
+            if (id === CC.roster.activeClass) { CC.sfx.click(); UI.closeModal(); return; }
+            const res = CC.app.switchClass(id);
+            if (!res || !res.ok) { CC.sfx.err(); UI.toast('반을 옮기지 못했어요'); return; }
+            CC.sfx.cheer();
+            UI.closeModal();
+            UI.toast(`'${id}' 교실로 이동했어요 · ${CC.classTotal(id)}명`, 2800);
+          };
+        });
+        root.querySelector('#cm-setup').onclick = () => { CC.sfx.click(); UI.teacherModal(); };
+      }
+    });
+  };
+
+  /* ════════════════════════════════════════════════════════
+     출석 명단 인라인 수정 (선생님 전용)
+     · 번호별 이름 고치기 · 학생 추가 · 삭제 → [저장]
+     · 저장하면 이 PC(localStorage) + Supabase(classroom_rosters) +
+       같은 반 학생 화면(실시간)에 바로 반영됩니다.
+     · 엑셀 업로드는 기존 [교사 설정] 창으로 그대로 이어집니다.
+     ════════════════════════════════════════════════════════ */
+  UI.rosterEditModal = function () {
+    if (!UI.isTeacher()) return;              /* 학생에게는 열리지 않음 */
+    const classId = CC.roster.activeClass;
+    const cls = CC.roster.classes[classId];
+    if (!cls) { UI.toast('명단을 찾지 못했어요'); return; }
+    const draft = CC.classList(classId).map(s => ({ num: s.num, name: s.name }));
+
+    const html = `
+      <div class="roster-bar" style="margin-bottom:10px">
+        <span>반 <b style="color:#8A5C10">${CC.esc(classId)}</b></span>
+        <span class="rb-total">학생 <b id="re-count">${draft.length}명</b></span>
+        <span class="spacer"></span>
+        <span class="rb-class">번호 = 자리 번호</span>
+      </div>
+      <div class="re-head"><span>번호</span><span>이름</span><span>자리</span><span></span></div>
+      <div class="re-rows" id="re-rows"></div>
+      <div class="row-inline" style="margin-top:9px">
+        <button class="btn btn-sm btn-sky" id="re-add">＋ 학생 추가</button>
+        <button class="btn btn-sm btn-yellow" id="re-upload">▦ 엑셀·CSV로 한꺼번에 올리기</button>
+      </div>
+      <div class="hint-box" style="margin-top:9px">
+        이름을 고치거나 <b>＋ 학생 추가</b>로 빈 번호를 채운 뒤 <b>[저장]</b>을 누르면
+        <b>좌석과 출석 전광판</b>에 바로 반영되고, <b>서버(classroom_rosters)</b>에도 저장되어 모든 학생 PC가 같은 명단을 봐요.
+        이름을 비우면 그 학생은 명단에서 빠집니다.
+      </div>`;
+
+    UI.openModal({
+      icon: '✎', title: '출석 명단 수정', sub: `${classId} · 선생님 전용`, size: 'md', body: html,
+      foot: `<span class="grow" style="font-size:10px;color:#6B5C88">저장하면 모든 학생 PC에 바로 반영돼요</span>
+             <button class="btn btn-sm btn-gray" id="re-cancel">취소</button>
+             <button class="btn btn-sm btn-mint" id="re-save">저장</button>`,
+      onMount(root) {
+        const rowsEl = root.querySelector('#re-rows');
+        const countEl = root.querySelector('#re-count');
+
+        const sync = () => {
+          const ins = rowsEl.querySelectorAll('.re-in');
+          draft.forEach((s, i) => { if (ins[i]) s.name = ins[i].value; });
+        };
+        const nextNum = () => {
+          const used = new Set(draft.map(s => s.num));
+          for (let i = 1; i <= CC.MAX_SEAT; i++) if (!used.has(i)) return i;
+          return draft.reduce((m, s) => Math.max(m, s.num), 0) + 1;
+        };
+        const render = () => {
+          rowsEl.innerHTML = draft.map((s, i) => {
+            const seat = (s.num >= 1 && s.num <= CC.MAX_SEAT) ? '자리 ' + s.num : '통로';
+            return `<div class="re-row" data-i="${i}">
+              <span class="re-n">${s.num}</span>
+              <input class="re-in" maxlength="12" value="${CC.esc(s.name)}" placeholder="이름" aria-label="${s.num}번 이름">
+              <span class="re-seat">${seat}</span>
+              <button class="re-del" data-i="${i}" title="${s.num}번 삭제" aria-label="${s.num}번 삭제">✕</button>
+            </div>`;
+          }).join('') || '<div class="hint-box">학생이 없어요. <b>＋ 학생 추가</b>로 명단을 만들어 보세요.</div>';
+          if (countEl) countEl.textContent = draft.length + '명';
+          rowsEl.querySelectorAll('.re-del').forEach(b => {
+            b.onclick = () => { sync(); draft.splice(parseInt(b.dataset.i, 10), 1); CC.sfx.click(); render(); };
+          });
+        };
+        render();
+
+        root.querySelector('#re-add').onclick = () => {
+          sync();
+          draft.push({ num: nextNum(), name: '' });
+          CC.sfx.click();
+          render();
+          const ins = rowsEl.querySelectorAll('.re-in');
+          const last = ins[ins.length - 1];
+          if (last) last.focus();
+        };
+        root.querySelector('#re-upload').onclick = () => { CC.sfx.click(); UI.teacherModal(); };
+        root.querySelector('#re-cancel').onclick = () => { CC.sfx.click(); UI.rosterModal(); };
+
+        root.querySelector('#re-save').onclick = async () => {
+          sync();
+          const students = [];
+          const seen = new Set();
+          draft.forEach(s => {
+            const name = String(s.name == null ? '' : s.name).trim().slice(0, 12);
+            if (!name || seen.has(s.num)) return;
+            seen.add(s.num);
+            students.push({ num: s.num, name });
+          });
+          if (!students.length) {
+            CC.sfx.err();
+            UI.toast('이름을 하나 이상 입력해 주세요');
+            return;
+          }
+          students.sort((a, b) => a.num - b.num);
+
+          const target = CC.roster.classes[classId];
+          const beforeCount = target.students.length;
+          target.students = students;
+          target.teacher = CC.settings.teacherName || target.teacher;
+          CC.saveRoster();                                  /* ① 이 PC 저장 */
+
+          /* ② 같은 반 학생 화면에 바로 알림 (실시간) */
+          CC.rt.send('roster', { roster: CC.roster, classes: { [classId]: target }, activeClass: classId });
+          if (CC.app.rosterState) CC.app.rosterState = { loaded: true, source: 'server', error: '' };
+          if (CC.app.onRosterChange) CC.app.onRosterChange();   /* 좌석·전광판 */
+          if (CC.app.refreshLoginSelect) CC.app.refreshLoginSelect();
+          if (CC.app.refreshLoginNote) CC.app.refreshLoginNote();
+
+          /* ③ Supabase 서버 저장 (모든 PC 공통) */
+          const btn = root.querySelector('#re-save');
+          btn.disabled = true;
+          btn.textContent = '저장하는 중…';
+          const res = await CC.rosterDB.save(CC.roster);
+          btn.disabled = false;
+          btn.textContent = '저장';
+          UI.renderRosterStatus();
+
+          if (res && res.ok) {
+            CC.sfx.cheer();
+            UI.toast(`명단을 저장했어요 · ${classId} ${students.length}명 (좌석·전광판 반영)` +
+              (beforeCount !== students.length ? ` · ${beforeCount}→${students.length}명` : ''), 3200);
+          } else {
+            CC.sfx.pop();
+            UI.toast('이 PC에는 저장했지만 서버 저장에 실패했어요 — ' + CC.rosterDB.message(res), 4200);
+          }
+          UI.rosterModal();      /* 저장된 명단으로 다시 보기 */
+        };
+
+        const first = rowsEl.querySelector('.re-in');
+        if (first) setTimeout(() => first.focus(), 40);
+      }
     });
   };
 
@@ -665,6 +894,7 @@
       <div class="hint-box" style="margin-bottom:8px"><b>이동</b> 마우스로 바닥 클릭 · <code>WASD</code>/방향키 · 내 책상을 클릭하면 앉아요.</div>
       <div class="hint-box" style="margin-bottom:8px"><b>입장</b> 반을 고르고 이름을 입력하면 명단의 <b>번호 자리</b>로 안내해요. <b>명단에 없는 이름은 입장할 수 없어요</b> — 선생님께 명단 등록을 부탁해요.</div>
       <div class="hint-box" style="margin-bottom:8px"><b>출석 전광판</b> 그 반의 실제 수강인원 기준 <b>출석 N명 / 전체 T명 · 결석 M명</b>으로 표시돼요.</div>
+      <div class="hint-box" style="margin-bottom:8px"><b>선생님</b> 상단 반 표시(▣)를 누르면 <b>반 이동</b> · 출석 명단에서 <b>[명단 수정]</b>으로 이름을 바로 고칠 수 있어요(교실을 나가지 않아도 됩니다).</div>
       <div class="hint-box"><b>미니게임</b> ⌨ 타자연습(1~8단계) · ▤ 블록 코딩 미로 · 🌍 지구 타이핑 · 🖱️ 마우스 게임 5종 · ⚡ 타자 대결</div>`;
     UI.openModal({
       icon: '?', title: '도움말', sub: 'AI 말랑 컴퓨터 교실 v3', size: 'sm', body: html,

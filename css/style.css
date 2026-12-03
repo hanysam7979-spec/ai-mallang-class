@@ -120,6 +120,8 @@ i{font-style:normal}
 .pill-ico{font-size:12px}
 .pill-class{background:linear-gradient(160deg,#FFF6D8,#FFE8AE);color:#8A5C10}
 .pill-class .pill-ico{color:#C89228}
+.pill-caret{font-size:9px;color:#C89228;margin-left:-1px}
+.pill-caret[hidden]{display:none}
 .pill-me{background:linear-gradient(160deg,#EAFBF3,#CFF4E6);padding-left:8px}
 .pill-me .pill-ico{color:#2E9E7B}
 .pill-me-txt{display:flex;flex-direction:column;line-height:1.15;align-items:flex-start}
@@ -468,6 +470,36 @@ a.pill-xmas,a.panel-xmas,a.panel-art{text-decoration:none;color:inherit;box-sizi
 .legend i{display:inline-block;width:9px;height:9px;border-radius:4px;margin-right:5px}
 .legend .l-on{background:#7FE3C0}
 .legend .l-off{background:#DAD3CA}
+
+/* 선생님 전용: 명단 도구 줄 · 반 이동 · 인라인 명단 수정 */
+.roster-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:10px 12px;margin-bottom:10px;border-radius:16px;background:linear-gradient(160deg,#F5F1FF,#EFF7FF);border:1.5px solid #E8E0FB}
+.roster-tools .rt-badge{font-size:10px;font-weight:900;color:#6A50C8;background:#EDE6FF;padding:4px 9px;border-radius:999px}
+.roster-tools .rt-sel{min-width:132px}
+.roster-tools .rt-sel select{padding:7px 28px 7px 10px;font-size:11.5px;font-weight:800;border-radius:10px;background:#FFFFFF}
+.roster-tools .spacer{flex:1}
+.roster-tools .btn{width:auto}
+.class-list{display:flex;flex-direction:column;gap:8px}
+.class-pick{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;text-align:left;border-radius:16px;background:#FCFBFF;border:1.5px solid #F0EAFB;box-shadow:0 3px 9px rgba(126,104,86,.07);transition:transform .12s, border-color .15s, background .15s}
+.class-pick:hover{transform:translateY(-1px);border-color:#C8B6F5;background:#F8F4FF}
+.class-pick.is-on{background:linear-gradient(160deg,#FFF8E2,#FFF0C4);border-color:#FFD97A;box-shadow:0 0 0 3px #FFE39A}
+.class-pick .cp-ico{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;font-size:15px;border-radius:11px;background:#FFFFFF;color:#8A5C10;box-shadow:0 3px 8px rgba(160,130,90,.14)}
+.class-pick .cp-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.class-pick .cp-txt b{font-size:13px;font-weight:900;color:var(--ink)}
+.class-pick .cp-txt i{font-size:10.5px;font-style:normal;color:#8A7D9E;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.class-pick .cp-now{font-size:10px;font-weight:900;color:#A4761E;background:#FFF2D4;padding:4px 9px;border-radius:999px}
+.class-pick .cp-go{font-size:16px;color:#B3A6C6}
+.re-head,.re-row{display:grid;grid-template-columns:52px minmax(0,1fr) 64px 34px;gap:8px;align-items:center}
+.re-head{padding:0 6px 6px;font-size:10px;font-weight:800;color:#B3A6C6}
+.re-rows{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;padding:2px 4px 2px 0}
+.re-row{padding:6px 6px;border-radius:12px;background:#FCFBFF;border:1.5px solid #F3EEFB}
+.re-row.is-on{background:linear-gradient(160deg,#EBFFF6,#DFF9EC);border-color:#C8F0E0}
+.re-row .re-n{display:grid;place-items:center;height:30px;font-size:11px;font-weight:900;border-radius:9px;background:#F3F0FA;color:#7A6C92}
+.re-row.is-on .re-n{background:#7FE3C0;color:#14614C}
+.re-row .re-in{width:100%;padding:7px 10px;font-size:12px;font-weight:700;color:var(--ink);background:#FFFFFF;border:1.5px solid #EDE4F8;border-radius:10px;outline:none}
+.re-row .re-in:focus{border-color:#9BDCC6;box-shadow:0 0 0 3px rgba(127,227,192,.26)}
+.re-row .re-seat{font-size:10px;font-weight:700;color:#A79BBE;text-align:center}
+.re-row .re-del{width:28px;height:28px;justify-self:end;display:grid;place-items:center;font-size:11px;color:#C08A9A;background:#FFF6F8;border:1.5px solid #FFE1E8;border-radius:9px;transition:transform .12s,color .12s}
+.re-row .re-del:hover{color:#B8374E;transform:rotate(90deg)}
 .legend .l-me{background:#FFD166}
 
 /* 아바타 꾸미기 */

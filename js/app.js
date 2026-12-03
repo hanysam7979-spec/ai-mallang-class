@@ -351,6 +351,50 @@
 
   APP.refreshMe = function () { buildDemoPeers(); };
 
+  /* ══════════════════════════════════════════════════════════
+     교실 안에서 반 이동 (선생님 전용)
+     · 교실을 나가지 않고 상단 반 표시(#btn-class) → 반 이동 창에서
+       등록된 다른 반을 누르면 좌석 · 출석 명단 · 상단 반 이름 ·
+       실시간 채널(cc_<반>)이 새 반 기준으로 한 번에 바뀝니다.
+     ══════════════════════════════════════════════════════════ */
+  APP.switchClass = function (classId) {
+    if (!classId || !CC.roster || !CC.roster.classes || !CC.roster.classes[classId]) {
+      return { ok: false, reason: 'unknown-class' };
+    }
+    /* 학생은 반을 옮길 수 없습니다 (로그인 화면에서만 반 선택) */
+    if (!CC.me || !CC.me.teacher) return { ok: false, reason: 'teacher-only' };
+
+    const before = CC.roster.activeClass;
+    if (before === classId) return { ok: true, classId, before, same: true };
+
+    CC.roster.activeClass = classId;
+    CC.saveRoster();
+    const last = CC.store.get(CC.KEYS.last, null);
+    if (last) CC.store.set(CC.KEYS.last, Object.assign({}, last, { classId }));
+
+    /* 이전 반 친구들의 그림·데모 친구를 화면에서 지웁니다 (내 캐릭터는 유지) */
+    if (state.mePlayer) {
+      Array.from(state.players.keys()).forEach(id => {
+        if (id !== state.mePlayer.id) state.players.delete(id);
+      });
+    }
+
+    /* 반 이름 · 좌석 · 전광판 */
+    fillClassSelect();
+    CC.race.mode = 'idle'; CC.race.winner = null; CC.race.ranks = [];
+    state.screen = { mode: 'welcome' };
+    CC.player.refreshBoxes();
+    CC.scene.build(occupiedSet(), 0);
+
+    /* 실시간 방도 새 반(cc_<반>)으로 갈아타기 */
+    APP.reconnect();
+
+    CC.ui.renderMe();
+    CC.ui.updateCounts(APP.presentSet().size, CC.classTotal());
+    updateLoginNote();
+    return { ok: true, classId, before, same: false };
+  };
+
   /* 데모 가상 친구들의 스프라이트를 명단 순서대로 다시 배정 */
   function buildDemoPeers() {
     const list = CC.classList(CC.roster.activeClass);
@@ -716,7 +760,12 @@
     const $ = (id) => document.getElementById(id);
 
     $('scoreboard').onclick = () => { CC.sfx.click(); CC.ui.rosterModal(); };
-    $('btn-class').onclick = () => { CC.sfx.click(); CC.ui.rosterModal(); };
+    $('btn-class').onclick = () => {
+      CC.sfx.click();
+      /* 선생님은 반 이동 창, 학생은 기존 출석 명단(읽기 전용) */
+      if (CC.me && CC.me.teacher) CC.ui.classModal();
+      else CC.ui.rosterModal();
+    };
     $('btn-me').onclick = () => { CC.sfx.click(); CC.ui.avatarModal(); };
     $('btn-avatar').onclick = () => { CC.sfx.click(); CC.ui.avatarModal(); };
     $('btn-roster').onclick = () => { CC.sfx.click(); CC.ui.rosterModal(); };

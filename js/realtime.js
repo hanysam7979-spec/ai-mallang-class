@@ -29,6 +29,8 @@
 
   RT.id = () => st.selfId;
   RT.mode = () => st.mode;
+  RT.room = () => st.room;          /* 지금 붙어 있는 실시간 방 이름 (cc_<반>) */
+  RT.classId = () => st.classId;
   RT.connected = () => st.connected;
   RT.lastError = () => st.lastErr;
   RT.peerCount = () => {
