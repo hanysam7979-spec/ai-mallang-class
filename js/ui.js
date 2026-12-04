@@ -222,6 +222,8 @@
             armed = false;
             clearTimeout(tmr);
             CC.attendance.clear(CC.roster.activeClass);
+            /* 같은 반 학생 화면에도 초기화를 알립니다 */
+            CC.rt.send('attendance', { classId: CC.roster.activeClass, reset: true });
             CC.ui.updateCounts(CC.app.presentSet().size, CC.classTotal());
             CC.sfx.pop();
             UI.toast('오늘 ' + CC.roster.activeClass + ' 출석을 초기화했어요');

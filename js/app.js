@@ -452,6 +452,13 @@
     CC.rt.on('race', (p) => CC.games.race.handle(p));
     CC.rt.on('notice', (p) => { if (p) APP.setScreen({ mode: 'notice', notice: p.notice }); });
     CC.rt.on('screen', (p) => { if (p) APP.setScreen(p); });
+    CC.rt.on('attendance', (p) => {
+      if (!p || !p.reset) return;
+      const cid = p.classId || CC.roster.activeClass;
+      CC.attendance.clear(cid);
+      CC.ui.updateCounts(APP.presentSet().size, CC.classTotal());
+      CC.ui.toast('선생님이 오늘 출석을 초기화했어요');
+    });
     CC.rt.on('roster', (p) => {
       if (!p) return;
       if (p.roster) {

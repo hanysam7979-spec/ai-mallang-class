@@ -157,6 +157,7 @@
       ch.on('broadcast', { event: 'race' }, ({ payload }) => emit('race', payload));
       ch.on('broadcast', { event: 'notice' }, ({ payload }) => emit('notice', payload));
       ch.on('broadcast', { event: 'roster' }, ({ payload }) => emit('roster', payload));
+      ch.on('broadcast', { event: 'attendance' }, ({ payload }) => emit('attendance', payload));
       ch.on('broadcast', { event: 'screen' }, ({ payload }) => emit('screen', payload));
 
       /* 서버가 보내는 system 오류(예: presence 속도 제한)를 기록만 합니다 */
@@ -311,6 +312,7 @@
     if (msg.type === 'race') { emit('race', msg.payload); return; }
     if (msg.type === 'notice') { emit('notice', msg.payload); return; }
     if (msg.type === 'roster') { emit('roster', msg.payload); return; }
+    if (msg.type === 'attendance') { emit('attendance', msg.payload); return; }
     if (msg.type === 'screen') { emit('screen', msg.payload); return; }
   }
 
