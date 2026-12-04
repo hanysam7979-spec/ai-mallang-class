@@ -162,21 +162,21 @@
   function drawGlasses(ctx, glasses, h) {
     const ink = CC.C.ink;
     const lw = Math.max(1, h * 0.014);
-    const gy = -h * 0.755;
-    const dx = h * 0.068;
+    const gy = -h * 0.63;
+    const dx = h * 0.080;
     if (glasses === 'round') {
-      circ(ctx, -dx, gy, h * 0.055, h * 0.05, 'rgba(214,238,255,.55)', ink, lw);
-      circ(ctx, dx, gy, h * 0.055, h * 0.05, 'rgba(214,238,255,.55)', ink, lw);
+      circ(ctx, -dx, gy, h * 0.062, h * 0.056, 'rgba(214,238,255,.55)', ink, lw);
+      circ(ctx, dx, gy, h * 0.062, h * 0.056, 'rgba(214,238,255,.55)', ink, lw);
       ctx.beginPath();
       ctx.moveTo(-dx + h * 0.05, gy);
       ctx.lineTo(dx - h * 0.05, gy);
       ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
     } else if (glasses === 'sun') {
-      dot(ctx, -dx - h * 0.06, gy - h * 0.032, h * 0.12, h * 0.064, '#2A2140', ink);
-      dot(ctx, dx - h * 0.06, gy - h * 0.032, h * 0.12, h * 0.064, '#2A2140', ink);
+      dot(ctx, -dx - h * 0.07, gy - h * 0.034, h * 0.14, h * 0.068, '#2A2140', ink);
+      dot(ctx, dx - h * 0.07, gy - h * 0.034, h * 0.14, h * 0.068, '#2A2140', ink);
       ctx.beginPath();
-      ctx.moveTo(-dx + h * 0.06, gy - h * 0.012);
-      ctx.lineTo(dx - h * 0.06, gy - h * 0.012);
+      ctx.moveTo(-dx + h * 0.062, gy - h * 0.012);
+      ctx.lineTo(dx - h * 0.062, gy - h * 0.012);
       ctx.strokeStyle = ink; ctx.lineWidth = lw; ctx.stroke();
       ctx.beginPath();
       ctx.moveTo(-dx - h * 0.055, gy - h * 0.022);
@@ -214,8 +214,7 @@
     CC.art.draw(ctx, key, 0, 0, { h: h, anchor: 'bottom' });
 
     /* 꾸미기 — 모자/머리띠는 앞·뒤 모두, 안경은 앞모습만 */
-    if (v.hat !== 'none') drawHat(ctx, v.hat, h);
-    if (!back && v.glasses !== 'none') drawGlasses(ctx, v.glasses, h);
+    AV.drawDeco(ctx, v, h, { back: back });
 
     /* 손 들기 — 머리 옆에 손을 살짝 그려 준다 */
     if (pose === 'raise' || pose === 'wave') {
@@ -256,6 +255,15 @@
     }
     ctx.restore();
     ctx.restore();
+  };
+
+  /* 머리 꾸미기만 따로 그리기 — 앉은 학생(scene.drawSeated)도 같은 모자를 씁니다.
+     좌표계: 발바닥 (0,0), 위쪽이 음수 */
+  AV.drawDeco = function (ctx, v, h, opts) {
+    const n = AV.norm(v);
+    const back = !!(opts && opts.back);
+    if (n.hat !== 'none') drawHat(ctx, n.hat, h);
+    if (!back && n.glasses !== 'none') drawGlasses(ctx, n.glasses, h);
   };
 
   function ART_shadow(ctx, x, y, rx, ry) {

@@ -430,6 +430,7 @@
       });
     }
     CC.art.draw(ctx, CC.art.stuFront(v.sp), 0, 0, { h, anchor: 'bottom' });
+    if (CC.avatar.drawDeco) CC.avatar.drawDeco(ctx, v, h, { back: false });
     ctx.restore();
 
     if (p.showName) S.drawName(ctx, p.x, p.y - 150 * s, p.name, { bg: p.isMe ? '#FFF0B8' : CC.avatar.plate(p.v) });
