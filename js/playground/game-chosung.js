@@ -81,6 +81,38 @@
       ['검색', '원하는 정보를 찾는 일'],
       ['로봇', '스스로 움직이는 기계'],
       ['코딩', '명령을 차례차례 만드는 일']
+    ],
+    '케이팝': [
+      ['방탄소년단', '세계적으로 유명한 7인조 보이그룹, 팬덤은 아미'],
+      ['블랙핑크', '지수·제니·로제·리사 4인조 걸그룹'],
+      ['뉴진스', '민지·하니·다니엘·해린·혜인 5인조 걸그룹'],
+      ['아이브', '유진·가을·레이·원영·리즈·이서 6인조 걸그룹'],
+      ['에스파', '가상 세계와 연결된 컨셉의 4인조 걸그룹'],
+      ['르세라핌', '김채원·사쿠라가 있는 5인조 걸그룹'],
+      ['스트레이키즈', '스스로 곡을 만드는 보이그룹, 팬덤은 스테이'],
+      ['세븐틴', '13명이 모여 13+3+1=17이 된 보이그룹'],
+      ['트와이스', '나연·정연·모모 등 9인조 걸그룹'],
+      ['라이즈', '에스엠에서 나온 신인 보이그룹'],
+      ['아일릿', '다섯 명의 소녀들로 이루어진 신인 걸그룹'],
+      ['투모로우바이투게더', '수빈·연준 등 5인조 보이그룹, 팀 이름이 길어요'],
+      ['엑소', '백현·찬열이 있는 대표 보이그룹'],
+      ['소녀시대', '태연·윤아가 있는 국민 걸그룹'],
+      ['샤이니', '민호·키가 있는 오래된 보이그룹'],
+      ['슈퍼주니어', '멤버가 아주 많은 대형 보이그룹'],
+      ['있지', '류진·예지가 있는 5인조 걸그룹'],
+      ['엔믹스', '엔터(다이스)와 믹스(걸그룹)를 합친 이름'],
+      ['베이비몬스터', '와이지에서 나온 신인 걸그룹'],
+      ['프로미스나인', '아이돌 학교에서 탄생한 걸그룹'],
+      ['더보이즈', '멤버가 11명인 보이그룹'],
+      ['엔하이픈', '하이프 레이블의 보이그룹'],
+      ['에이티즈', '해적 컨셉으로 유명한 보이그룹'],
+      ['트레저', '와이지의 보이그룹'],
+      ['제로베이스원', '오디션으로 모인 보이그룹'],
+      ['케플러', '걸스플래닛에서 탄생한 걸그룹'],
+      ['카라', '프리티 걸로 유명한 걸그룹'],
+      ['원더걸스', '노바디로 유명한 걸그룹'],
+      ['동방신기', '아주 오래된 대표 보이그룹'],
+      ['비투비', '노래를 직접 만드는 보이그룹']
     ]
   };
   const CATS = Object.keys(WORDS);
@@ -98,7 +130,8 @@
       const best = PG.rank.personalBest('chosung');
       this.st = {
         playing: false, cat: '전체', qs: [], idx: 0, score: 0, combo: 0, maxCombo: 0,
-        correct: 0, results: [], hints: 0, endAt: 0, timeLeft: ROUND_SEC * 1000, locked: false
+        correct: 0, results: [], hints: 0, endAt: 0, timeLeft: ROUND_SEC * 1000, locked: false,
+        hintLevel: 0, autoLeft: 0
       };
 
       root.innerHTML = PG.gameHead('chosung', `
@@ -111,6 +144,10 @@
         <div class="cs-main panel-white" id="cs-main">
           <span class="cs-cat" id="cs-cat">전체</span>
           <div class="cs-initial" id="cs-initial">· · ·<span class="cs-q">문제를 준비하고 있어요</span></div>
+          <div class="cs-auto" id="cs-auto" hidden>
+            <i class="cs-auto-bar" id="cs-auto-bar"></i>
+            <span class="cs-auto-tx" id="cs-auto-tx">5초 뒤 자동 힌트</span>
+          </div>
           <div class="cs-hint is-empty" id="cs-hint">힌트가 필요하면 [힌트 보기]를 눌러요</div>
           <form class="cs-form" id="cs-form" autocomplete="off">
             <input class="cs-input" id="cs-input" type="text" maxlength="12" placeholder="정답을 입력하고 Enter!" autocomplete="off" spellcheck="false">
@@ -170,6 +207,7 @@
     unmount() {
       clearInterval(this.iv);
       this.iv = null;
+      this.clearAuto();
       if (this.st) this.st.playing = false;
     },
 
@@ -182,7 +220,7 @@
         <span class="oc-emoji">🔤</span>
         <h3>초성 퀴즈</h3>
         <p>초성만 보고 낱말을 맞혀요. <b>10문제 · 90초</b> 동안 최대한 많이!</p>
-        <div class="oc-keys">· 정답을 쓰고 <b>Enter</b><br>· 연속으로 맞히면 <b>콤보 보너스</b><br>· 힌트는 두 번까지 볼 수 있어요</div>
+        <div class="oc-keys">· 정답을 쓰고 <b>Enter</b><br>· 연속으로 맞히면 <b>콤보 보너스</b><br>· <b>5초</b>가 지나면 힌트가 저절로 나와요</div>
         <div class="ovl-actions"><button class="btn btn-primary" id="cs-start">시작하기 →</button></div>
       </div>`;
       PG.$('#cs-start', ovl).addEventListener('click', () => this.start());
@@ -242,6 +280,7 @@
       const inp = PG.$('#cs-input');
       inp.value = '';
       inp.focus();
+      this.startAuto();
       PG.$('#cs-progress').children && Array.from(PG.$('#cs-progress').children).forEach((d, i) => {
         d.classList.toggle('now', i === st.idx);
         d.classList.remove('ok', 'no');
@@ -251,6 +290,58 @@
         const d = PG.$('#cs-progress').children[i];
         if (d) d.classList.add(r.ok ? 'ok' : 'no');
       });
+    },
+
+    /* ── 5초 자동 힌트 ─────────────────────────────────── */
+    startAuto() {
+      const st = this.st;
+      this.clearAuto();
+      const box = PG.$('#cs-auto');
+      const bar = PG.$('#cs-auto-bar');
+      const tx = PG.$('#cs-auto-tx');
+      if (!box) return;
+      st.autoLeft = 5;
+      box.hidden = false;
+      box.classList.remove('is-revealed');
+      if (bar) bar.style.width = '100%';
+      if (tx) tx.textContent = '5초 뒤 자동 힌트';
+      const self = this;
+      this.autoIv = setInterval(() => {
+        if (!self.st || !self.st.playing || self.st.locked) { self.clearAuto(); return; }
+        st.autoLeft = Math.max(0, st.autoLeft - 0.1);
+        const pct = Math.max(0, st.autoLeft / 5) * 100;
+        if (bar) bar.style.width = pct + '%';
+        if (tx) tx.textContent = st.autoLeft > 0 ? Math.ceil(st.autoLeft) + '초 뒤 자동 힌트' : '힌트!';
+        if (st.autoLeft <= 0) { self.clearAuto(); self.autoHint(); }
+      }, 100);
+    },
+
+    clearAuto() {
+      if (this.autoIv) { clearInterval(this.autoIv); this.autoIv = null; }
+      const box = PG.$('#cs-auto');
+      if (box && (!this.st || !this.st.playing || this.st.locked)) box.hidden = true;
+    },
+
+    /* 5초가 지나면 힌트를 저절로 보여 줍니다 */
+    autoHint() {
+      const st = this.st;
+      if (!st || !st.playing || st.locked) return;
+      const q = st.qs[st.idx];
+      const hint = PG.$('#cs-hint');
+      const box = PG.$('#cs-auto');
+      const tx = PG.$('#cs-auto-tx');
+      if (box) { box.hidden = false; box.classList.add('is-revealed'); }
+      if (tx) tx.textContent = '💡 자동 힌트!'; 
+      if (!q || (st.hintLevel || 0) >= 1) return;
+      st.hintLevel = 1;
+      st.hints++;
+      if (hint) {
+        hint.className = 'cs-hint';
+        hint.textContent = '💡 ' + q.h;
+      }
+      const hb = PG.$('#cs-hint-btn');
+      if (hb && !hb.disabled) hb.textContent = '💡 글자 힌트';
+      PG.sfx.click();
     },
 
     hint() {
@@ -295,6 +386,7 @@
       const q = st.qs[st.idx];
       if (val === q.w.replace(/\s+/g, '')) {
         st.locked = true;
+        this.clearAuto();
         st.combo += 1;
         st.maxCombo = Math.max(st.maxCombo, st.combo);
         st.correct += 1;
@@ -341,6 +433,7 @@
     skip() {
       const st = this.st;
       if (!st.playing || st.locked) return;
+      this.clearAuto();
       st.combo = 0;
       st.results[st.idx] = { ok: false };
       PG.sfx.click();
@@ -363,6 +456,7 @@
       const st = this.st;
       if (!st.playing) return;
       st.playing = false;
+      this.clearAuto();
       clearInterval(this.iv);
       this.iv = null;
       const answered = Math.min(st.idx + 1, st.qs.length);

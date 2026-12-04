@@ -432,7 +432,7 @@
     CC.art.draw(ctx, CC.art.stuFront(v.sp), 0, 0, { h, anchor: 'bottom' });
     ctx.restore();
 
-    if (p.showName) S.drawName(ctx, p.x, p.y - 150 * s, p.name, { bg: p.isMe ? '#FFF0B8' : '#FFFAEC' });
+    if (p.showName) S.drawName(ctx, p.x, p.y - 150 * s, p.name, { bg: p.isMe ? '#FFF0B8' : CC.avatar.plate(p.v) });
   }
 
   /* ══════════════════════════════════════════════════════════
@@ -466,7 +466,7 @@
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-    if (p.showName) S.drawName(ctx, p.x, p.y + 22, p.name, { bg: p.isMe ? '#FFF0B8' : '#FFFAEC' });
+    if (p.showName) S.drawName(ctx, p.x, p.y + 22, p.name, { bg: p.isMe ? '#FFF0B8' : CC.avatar.plate(p.v) });
   }
 
   function drawTeacher(ctx, now, t) {

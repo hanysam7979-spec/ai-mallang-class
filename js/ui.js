@@ -184,6 +184,7 @@
         <span class="rb-absent">결석 <b>${list.length - on}명</b></span>
         <span class="rb-total">전체 <b>${list.length}명</b></span>
         <span class="spacer"></span>
+        ${isTeacher ? '<button class="att-reset" id="rm-att-reset" title="오늘 출석을 모두 지우고 다시 셉니다">↺ 출석 초기화</button>' : ''}
         <span class="rb-class">${CC.esc(CC.roster.activeClass)}</span>
       </div>
       <div class="roster-grid">${grid}</div>
@@ -201,6 +202,32 @@
       onMount(root) {
         if (!isTeacher) return;
         const sel = root.querySelector('#rm-class');
+        /* 출석 초기화 — 한 번 더 눌러야 지워집니다(실수 방지) */
+        const attBtn = root.querySelector('#rm-att-reset');
+        if (attBtn) {
+          let armed = false, tmr = null;
+          attBtn.onclick = () => {
+            if (!armed) {
+              armed = true;
+              attBtn.classList.add('is-armed');
+              attBtn.textContent = '한 번 더 누르면 초기화';
+              clearTimeout(tmr);
+              tmr = setTimeout(() => {
+                armed = false;
+                attBtn.classList.remove('is-armed');
+                attBtn.textContent = '↺ 출석 초기화';
+              }, 2600);
+              return;
+            }
+            armed = false;
+            clearTimeout(tmr);
+            CC.attendance.clear(CC.roster.activeClass);
+            CC.ui.updateCounts(CC.app.presentSet().size, CC.classTotal());
+            CC.sfx.pop();
+            UI.toast('오늘 ' + CC.roster.activeClass + ' 출석을 초기화했어요');
+            UI.rosterModal();
+          };
+        }
         const go = () => {
           const id = sel.value;
           if (id === CC.roster.activeClass) { UI.closeModal(); UI.toast(`지금 ${id} 교실이에요`); return; }
@@ -406,15 +433,31 @@
   };
 
   /* ══════════════════════════════════════════════════════════
-     아바타 꾸미기 (스프라이트 8종)
+     아바타 꾸미기 — 캐릭터 8종 + 모자/머리띠 · 안경 · 이름표 색
      ══════════════════════════════════════════════════════════ */
   UI.avatarModal = function () {
     const draft = CC.avatar.norm(CC.me ? CC.me.v : CC.myAvatar);
-    const opts = [1, 2, 3, 4, 5, 6, 7, 8].map(i => `
-      <button class="opt ${draft.sp === i ? 'is-on' : ''}" data-v="${i}">
-        <img src="${CC.art.url('s' + i + 'f')}" alt="${CC.avatar.CHAR_NAMES[i - 1]}">
-        <span>${CC.avatar.CHAR_NAMES[i - 1]}</span>
+    const AV = CC.avatar;
+
+    const charOpts = [1, 2, 3, 4, 5, 6, 7, 8].map(i => `
+      <button class="opt ${draft.sp === i ? 'is-on' : ''}" data-kind="sp" data-v="${i}">
+        <img src="${CC.art.url('s' + i + 'f')}" alt="${AV.CHAR_NAMES[i - 1]}">
+        <span>${AV.CHAR_NAMES[i - 1]}</span>
       </button>`).join('');
+
+    const hatOpts = AV.HATS.map(o => `
+      <button class="opt opt-emo ${draft.hat === o.id ? 'is-on' : ''}" data-kind="hat" data-v="${o.id}" title="${o.name}">
+        <span class="opt-ico">${o.ico}</span><span>${o.name}</span>
+      </button>`).join('');
+
+    const glassOpts = AV.GLASSES.map(o => `
+      <button class="opt opt-emo ${draft.glasses === o.id ? 'is-on' : ''}" data-kind="glasses" data-v="${o.id}" title="${o.name}">
+        <span class="opt-ico">${o.ico}</span><span>${o.name}</span>
+      </button>`).join('');
+
+    const plateOpts = AV.PLATES.map(o => `
+      <button class="sw ${draft.plate === o.id ? 'is-on' : ''}" data-kind="plate" data-v="${o.id}"
+        style="background:${o.color}" title="이름표 ${o.name}" aria-label="이름표 ${o.name}"></button>`).join('');
 
     const html = `
       <div class="avatar-wrap">
@@ -423,47 +466,78 @@
           <span id="av-label">미리보기</span>
         </div>
         <div class="avatar-opts">
-          <div class="opt-group"><b>내 캐릭터를 골라요 (8명)</b><div class="opt-row">${opts}</div></div>
-          <div class="hint-box">교실에서는 <b>앞모습</b>이 보이고, 걸어 다닐 때도 앞모습이에요.<br>마음에 들면 <b>저장</b>을 눌러요. 친구들에게도 바로 보여요!</div>
+          <div class="opt-group"><b>내 캐릭터를 골라요 (8명)</b><div class="opt-row">${charOpts}</div></div>
+          <div class="opt-group"><b>모자 · 머리띠</b><div class="opt-row opt-row-6">${hatOpts}</div></div>
+          <div class="opt-group"><b>안경</b><div class="opt-row opt-row-3">${glassOpts}</div></div>
+          <div class="opt-group"><b>이름표 색</b><div class="sw-row">${plateOpts}</div></div>
+          <div class="hint-box">교실에서는 <b>앞모습</b>이 보이고, 걸어 다닐 때는 뒷모습이에요.<br>마음에 들면 <b>저장</b>을 눌러요. 친구들에게도 바로 보여요!</div>
         </div>
       </div>`;
 
     UI.openModal({
-      icon: '★', title: '아바타 꾸미기', sub: 'AI 세미 픽셀 캐릭터 8종',
-      size: 'md', body: html,
+      icon: '★', title: '아바타 꾸미기', sub: '캐릭터 8종 · 모자 · 안경 · 이름표',
+      size: 'lg', body: html,
       foot: `<span class="grow"></span>
              <button class="btn btn-sm btn-sky" id="av-random">랜덤</button>
              <button class="btn btn-sm btn-gray" id="av-cancel">취소</button>
              <button class="btn btn-sm btn-coral" id="av-save">저장</button>`,
       onMount(root) {
         const cv = root.querySelector('#av-canvas');
+        const label = root.querySelector('#av-label');
+
+        const nameOf = (list, id) => (list.find(o => o.id === id) || {}).name || '';
         const draw = () => {
-          CC.avatar.paintPreview(cv, draft, { shadow: true });
-          root.querySelector('#av-label').textContent = CC.avatar.CHAR_NAMES[draft.sp - 1] + ' (' + draft.sp + '번)';
+          AV.paintPreview(cv, draft, { shadow: true });
+          /* 이름표 색 미리보기 — 캐릭터 발밑에 이름표를 그려 봅니다 */
+          try {
+            const ctx = cv.getContext('2d');
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            ctx.save();
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            const w = cv.clientWidth || cv.width / dpr;
+            const hh = cv.clientHeight || cv.height / dpr;
+            CC.scene.drawName(ctx, w / 2, hh - 26, '이름표',
+              { bg: AV.plate(draft), size: 9 });
+            ctx.restore();
+          } catch (e) { /* 미리보기 이름표는 실패해도 괜찮아요 */ }
+          label.textContent = AV.CHAR_NAMES[draft.sp - 1] + ' · ' + nameOf(AV.HATS, draft.hat) +
+            ' · ' + nameOf(AV.GLASSES, draft.glasses);
         };
-        root.querySelectorAll('.opt[data-v]').forEach(btn => {
+        const sync = () => {
+          root.querySelectorAll('.opt[data-kind]').forEach(x => {
+            x.classList.toggle('is-on', draft[x.dataset.kind] ===
+              (x.dataset.kind === 'sp' ? parseInt(x.dataset.v, 10) : x.dataset.v));
+          });
+          root.querySelectorAll('.sw[data-kind]').forEach(x => {
+            x.classList.toggle('is-on', draft.plate === x.dataset.v);
+          });
+        };
+        root.querySelectorAll('.opt[data-kind], .sw[data-kind]').forEach(btn => {
           btn.onclick = () => {
-            draft.sp = parseInt(btn.dataset.v, 10);
+            const kind = btn.dataset.kind;
+            draft[kind] = kind === 'sp' ? parseInt(btn.dataset.v, 10) : btn.dataset.v;
             CC.sfx.click();
-            root.querySelectorAll('.opt[data-v]').forEach(x => x.classList.toggle('is-on', x === btn));
+            sync();
             draw();
           };
         });
         root.querySelector('#av-random').onclick = () => {
+          const pickI = (a) => a[CC.randInt(0, a.length - 1)];
           draft.sp = CC.randInt(1, 8);
+          draft.hat = pickI(AV.HATS).id;
+          draft.glasses = pickI(AV.GLASSES).id;
+          draft.plate = pickI(AV.PLATES).id;
           CC.sfx.pop();
-          root.querySelectorAll('.opt[data-v]').forEach(x => {
-            x.classList.toggle('is-on', parseInt(x.dataset.v, 10) === draft.sp);
-          });
+          sync();
           draw();
         };
         root.querySelector('#av-cancel').onclick = () => { CC.sfx.click(); UI.closeModal(); };
         root.querySelector('#av-save').onclick = () => {
           CC.sfx.pop();
-          CC.saveAvatar(draft);
-          if (CC.me) { CC.me.v = Object.assign({}, draft); CC.rt.setMe(CC.me, true); }
-          if (CC.app && CC.app.refreshMe) CC.app.refreshMe();
-          UI.renderMe();
+          const saved = AV.norm(draft);
+          /* 교실 캔버스 · 상단 미니 아바타 · 실시간 친구 화면에 한 번에 반영 */
+          if (CC.app && CC.app.applyMyAvatar) CC.app.applyMyAvatar(saved);
+          else { CC.saveAvatar(saved); UI.renderMe(); }
           UI.closeModal();
           UI.toast('아바타를 저장했어요!');
         };
@@ -657,6 +731,8 @@
              학생 화면에 가짜 이름의 반이 남지 않게 합니다. */
           if (!incomingDemo) {
             Object.keys(CC.roster.classes).forEach(cn => {
+              /* 기본 10개 반(자격A~D · 토요자격 포함)은 지우지 않고, 사용자가 만든 데모 반만 정리 */
+              if (CC.CLASS_NAMES.indexOf(cn) >= 0) return;
               if (!data.classes[cn] && isDemoList(CC.roster.classes[cn])) delete CC.roster.classes[cn];
             });
           }
@@ -894,7 +970,7 @@
       <div class="hint-box" style="margin-bottom:8px"><b>입장</b> 반을 고르고 이름을 입력하면 명단의 <b>번호 자리</b>로 안내해요. <b>명단에 없는 이름은 입장할 수 없어요</b> — 선생님께 명단 등록을 부탁해요.</div>
       <div class="hint-box" style="margin-bottom:8px"><b>출석 전광판</b> 그 반의 실제 수강인원 기준 <b>출석 N명 / 전체 T명 · 결석 M명</b>으로 표시돼요.</div>
       <div class="hint-box" style="margin-bottom:8px"><b>선생님</b> 상단 반 표시(▣)를 누르면 <b>반 이동</b> · 출석 명단에서 <b>[명단 수정]</b>으로 이름을 바로 고칠 수 있어요(교실을 나가지 않아도 됩니다).</div>
-      <div class="hint-box"><b>미니게임</b> ⌨ 타자연습(1~8단계) · ▤ 블록 코딩 미로 · 🌍 지구 타이핑 · 🖱️ 마우스 게임 5종 · ⚡ 타자 대결</div>`;
+      <div class="hint-box"><b>미니게임</b> ▤ 블록코딩 미로 · ⚡ 타자대결 · 🌍 지구타이핑 · 그리고 오른쪽 위 <b>🎮 틈새 놀이터</b>에서 초성 퀴즈 · 타자 놀이 · 미로 · 숨은 그림 · 지오메트리 대시 · 공포 게임 3종과 <b>AI 그림 선생님</b>까지 즐길 수 있어요.</div>`;
     UI.openModal({
       icon: '?', title: '도움말', sub: 'AI 말랑 컴퓨터 교실 v3', size: 'sm', body: html,
       foot: `<span class="grow"></span><button class="btn btn-sm btn-gray" onclick="CC.ui.closeModal()">닫기</button>`

@@ -266,25 +266,7 @@ a.pill-play,a.panel-play{text-decoration:none;color:inherit;box-sizing:border-bo
 .panel-play .pl-ico{background:linear-gradient(160deg,#FFE3EF,#FFC9DE);color:#C24676}
 .panel-play .pl-txt b{color:#B8377A}
 
-/* 크리스마스 영상 · AI 그림 선생님 진입 */
-a.pill-xmas,a.panel-xmas,a.panel-art{text-decoration:none;color:inherit;box-sizing:border-box}
-.pill-xmas{background:linear-gradient(160deg,#FFF1F3,#FFDCE3);color:#B8374E;padding:0 14px}
-.pill-xmas .pill-ico{font-size:15px}
-.pill-xmas:hover{box-shadow:0 8px 18px rgba(224,87,108,.24)}
-.panel-xmas{background:linear-gradient(160deg,#FFF8FA,#FFEDF0);border-color:#FFE0E6}
-.panel-xmas .pl-ico{background:linear-gradient(160deg,#FFE4E9,#FFC4D0);color:#B8374E}
-.panel-xmas .pl-txt b{color:#B8374E}
-.panel-art{background:linear-gradient(160deg,#FBF8FF,#F1EAFF);border-color:#E9DFFF}
-.panel-art .pl-ico{background:linear-gradient(160deg,#F1E9FF,#DDD0FF);color:#6C4FC9}
-.panel-art .pl-txt b{color:#5B3FB0}
-.login-xmas{
-  display:flex;align-items:center;gap:7px;margin-top:11px;padding:11px 14px;border-radius:14px;
-  background:linear-gradient(160deg,#FFF6F8,#FFE9EE);border:1.5px solid #FFDCE4;color:#B8374E;
-  font-size:12px;font-weight:800;text-decoration:none;box-shadow:0 6px 14px rgba(224,87,108,.12);
-  transition:transform .12s,box-shadow .12s;
-}
-.login-xmas:hover{transform:translateY(-1px);box-shadow:0 9px 18px rgba(224,87,108,.2)}
-.login-xmas b{margin-left:auto;font-size:15px;color:#D98CA0}
+/* 크리스마스 영상은 교실 메뉴에서 내렸습니다 (필요할 때 주소로 직접 접속) */
 
 .panel-status{background:linear-gradient(160deg,#F3FBF6,#E9F7FF);border:1.5px solid #E4F3EC}
 .status-row{display:flex;align-items:center;gap:7px}
@@ -456,6 +438,9 @@ a.pill-xmas,a.panel-xmas,a.panel-art{text-decoration:none;color:inherit;box-sizi
 .roster-bar .rb-total b{color:#5B9AD6}
 .roster-bar .spacer{flex:1}
 .roster-bar .rb-class{font-size:10.5px;color:#B3A6C6}
+.att-reset{padding:5px 10px;font-size:10px;font-weight:800;color:#A4761E;background:#FFF6DE;border:1.5px solid #FFE7B0;border-radius:999px;transition:all .12s;white-space:nowrap}
+.att-reset:hover{background:#FFEFC9}
+.att-reset.is-armed{background:#FFE0D6;border-color:#FFB49E;color:#B8374E}
 .roster-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
 .stu{display:flex;align-items:center;gap:6px;padding:8px 8px;background:#FCFBFF;border:1.5px solid #F3EEFB;border-radius:12px;font-size:11px;font-weight:600;min-width:0}
 .stu .n{width:21px;height:21px;flex:0 0 21px;display:grid;place-items:center;font-size:9.5px;font-weight:800;border-radius:7px;background:#F3F0FA;color:#9C90B4}
@@ -516,6 +501,15 @@ a.pill-xmas,a.panel-xmas,a.panel-art{text-decoration:none;color:inherit;box-sizi
 .opt img{width:100%;height:66px;object-fit:contain}
 .opt:hover{background:#FFFFFF;box-shadow:0 6px 14px rgba(126,104,86,.12)}
 .opt.is-on{border-color:#FFB49E;background:#FFF7F3;color:#B85134;box-shadow:0 0 0 3px #FFE3D8}
+.opt-row.opt-row-3{grid-template-columns:repeat(3,1fr)}
+.opt-row.opt-row-6{grid-template-columns:repeat(6,1fr)}
+.opt.opt-emo{padding:9px 3px;min-height:58px;justify-content:center}
+.opt .opt-ico{font-size:20px;line-height:1}
+.opt .opt-mini{width:100%;height:38px;border-radius:10px;border:1.5px solid #E7DFF3}
+.sw-row{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.sw{height:30px;border-radius:10px;border:2px solid #EFE8FA;box-shadow:inset 0 -2px 0 rgba(0,0,0,.05);position:relative}
+.sw.is-on{border-color:#FFB49E;box-shadow:0 0 0 3px #FFE3D8}
+.sw::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:rgba(32,22,44,.35)}
 
 /* ══════════════════════════════════════════════════════════
    게임 공통

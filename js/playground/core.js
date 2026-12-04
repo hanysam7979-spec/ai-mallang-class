@@ -297,7 +297,11 @@
     typing: { name: '타자 놀이', short: '타자', ico: '⌨️', unit: '점' },
     maze: { name: '미로 찾기', short: '미로', ico: '🌀', unit: '점' },
     spot: { name: '틀린 그림', short: '틀린그림', ico: '🔍', unit: '점' },
-    hidden: { name: '숨은 그림', short: '숨은그림', ico: '🕵️', unit: '점' }
+    hidden: { name: '숨은 그림', short: '숨은그림', ico: '🕵️', unit: '점' },
+    dash: { name: '지오메트리 대시', short: '대시', ico: '🚀', unit: '%' },
+    escape: { name: '학교 괴담 방탈출', short: '방탈출', ico: '👻', unit: '점' },
+    ghost: { name: '으스스 유령 피하기', short: '유령', ico: '🕯️', unit: '점' },
+    house: { name: '귀신의 집 퀴즈', short: '귀신집', ico: '🎃', unit: '점' }
   };
   const GAME_IDS = Object.keys(GAME_META);
 

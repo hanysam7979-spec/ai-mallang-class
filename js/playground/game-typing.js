@@ -33,6 +33,9 @@
         playing: false, words: [], hearts: 3, level: 1, score: 0, cleared: 0,
         chars: 0, startedAt: 0, spawnAt: 0, cpm: 0, lastT: 0, flash: 0, best: PG.rank.personalBest('typing')
       };
+      this.composing = false;
+      this.pendingClear = false;
+      this.lastHit = '';
       root.innerHTML = PG.gameHead('typing', `
         <span class="chip is-hot">⭐ <b id="tp-score">0</b></span>
         <span class="chip is-mint">Lv <b id="tp-level">1</b></span>
@@ -62,6 +65,18 @@
       this.input.addEventListener('input', check);
       this.input.addEventListener('keydown', e => {
         if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); self.check(true); }
+      });
+      /* 한글 IME — 조합이 끝나는 순간을 놓치면 마지막 글자가 입력창에 남습니다. */
+      this.input.addEventListener('compositionstart', () => {
+        self.composing = true;
+      });
+      this.input.addEventListener('compositionend', () => {
+        self.composing = false;
+        if (self.pendingClear) {
+          self.input.value = '';
+          self.pendingClear = false;
+          try { self.input.focus(); self.input.setSelectionRange(0, 0); } catch (e) {}
+        }
       });
       PG.$('#tp-go', root).addEventListener('click', () => self.check(true));
 
@@ -120,6 +135,9 @@
       st.spawnAt = performance.now() + 500;
       st.lastT = performance.now();
       st.flash = 0;
+      this.composing = false;
+      this.pendingClear = false;
+      this.lastHit = '';
       PG.$('#tp-ovl').hidden = true;
       this.input.disabled = false;
       PG.$('#tp-go').disabled = false;
@@ -276,7 +294,8 @@
         st.cleared++;
         st.chars += hit.text.length;
         st.score += hit.text.length * 10 + st.level * 5;
-        this.input.value = '';
+        this.lastHit = hit.text;
+        this.clearInput();          /* 조합 중에 지워도 마지막 글자가 남지 않도록 */
         this.popAt(hit);
         PG.sfx.pop();
         if (st.cleared % 8 === 0) this.levelUp();
@@ -287,6 +306,26 @@
         PG.sfx.wrong();
         this.input.select();
       }
+    },
+
+    /* 한글 IME 조합 잔여 글자까지 확실히 지우는 입력창 초기화 */
+    clearInput() {
+      const el = this.input;
+      if (!el) return;
+      this.pendingClear = true;
+      try { el.blur(); } catch (e) {}      /* 조합 중이면 확정시키고 포커스를 잠시 뗀다 */
+      el.value = '';
+      const done = () => {
+        if (!el) return;
+        /* 새 낱말을 이미 치기 시작했으면 지우지 않습니다 */
+        const v = el.value || '';
+        const residual = !v || (this.lastHit && this.lastHit.length > v.length && this.lastHit.endsWith(v));
+        if (residual) el.value = '';
+        this.pendingClear = false;
+        try { el.focus(); el.setSelectionRange(0, 0); } catch (e) {}
+      };
+      requestAnimationFrame(done);
+      setTimeout(done, 60);
     },
 
     popAt(w) {

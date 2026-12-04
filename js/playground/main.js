@@ -7,15 +7,20 @@
   const PG = window.PG;
 
   const DESC = {
-    chosung: '초성만 보고 낱말 맞히기 · 57문제',
+    chosung: '초성만 보고 낱말 맞히기 · 케이팝까지',
     typing: '떨어지는 낱말을 타자로 없애기',
     maze: '매번 새로 생기는 미로 탈출',
     spot: '두 그림의 다른 곳 5곳 찾기',
-    hidden: '그림 속 숨은 물건 7개 찾기'
+    hidden: '그림 속 숨은 물건 7개 찾기',
+    dash: '가시를 피해 100%까지 리듬 점프',
+    escape: '단서를 모아 4자리 비밀번호로 탈출',
+    ghost: '손전등으로 유령을 피해 열쇠 찾기',
+    house: '귀여운 귀신 퀴즈 6개 통과하기'
   };
   const COLOR = {
     chosung: 'gc-chosung', typing: 'gc-typing', maze: 'gc-maze',
-    spot: 'gc-spot', hidden: 'gc-hidden'
+    spot: 'gc-spot', hidden: 'gc-hidden',
+    dash: 'gc-dash', escape: 'gc-escape', ghost: 'gc-ghost', house: 'gc-house'
   };
 
   PG.hubPaint = function () {

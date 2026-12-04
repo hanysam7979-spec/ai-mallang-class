@@ -128,6 +128,8 @@
   function applyRoster(r) {
     const norm = CC.normalizeRoster(r);
     if (!norm) return false;
+    /* 서버 명단에 아직 없는 새 반(자격A~D · 토요자격)은 기본 명단으로 채웁니다. */
+    CC.ensureClasses(norm);
     const same = JSON.stringify(norm) === JSON.stringify(CC.roster);
     const watching = CC.roster && CC.roster.activeClass;
     CC.roster = norm;
@@ -155,9 +157,10 @@
     if (!ids.length) return;
     const total = ids.reduce((a, c) => a + CC.classList(c).length, 0);
     const allDemo = ids.every(id => CC.isDemoClass(id));
+    const label = ids.length > 4 ? ids.slice(0, 3).join('·') + ' 등 ' + ids.length + '개 반' : ids.join('·');
     el.innerHTML = allDemo
-      ? '명단에 있는 이름이면 <b>1~42번</b> 중 내 번호가 자동으로 정해져요.<br>지금은 <b>데모 명단</b>(' + CC.esc(ids.join('·')) + ')이 들어 있어요. 선생님이 실제 명단을 올리면 모든 PC에 그대로 적용돼요.'
-      : '명단에 있는 이름이면 <b>1~42번</b> 중 내 번호가 자동으로 정해져요.<br>등록된 반: <b>' + CC.esc(ids.join('·')) + '</b> · 모두 <b>' + total + '명</b>. 명단에 없는 이름은 입장할 수 없어요.';
+      ? '명단에 있는 이름이면 <b>1~42번</b> 중 내 번호가 자동으로 정해져요. 지금은 <b>데모 명단</b>(' + CC.esc(label) + ')이 들어 있어요. 선생님이 실제 명단을 올리면 모든 PC에 그대로 적용돼요.'
+      : '명단에 있는 이름이면 <b>1~42번</b> 중 내 번호가 자동으로 정해져요. 등록된 반: <b>' + CC.esc(label) + '</b> · 모두 <b>' + total + '명</b>. 명단에 없는 이름은 입장할 수 없어요.';
   }
   APP.refreshLoginNote = updateLoginNote;
 
@@ -255,34 +258,38 @@
   function enterStudent(classId, num, name) {
     CC.store.set(CC.KEYS.last, { name, classId });
     const seat = CC.seat(num);
+    /* 입장 = 출석. 그날이 바뀌거나 선생님이 초기화하기 전까지 이 PC에 남습니다. */
+    CC.attendance.add(classId, [num]);
     const me = CC.player.make({
       id: CC.uid(), num, name, v: CC.myAvatar,
-      x: CC.DOOR.x, y: CC.DOOR.y + 60, seated: false
+      x: seat ? seat.x : CC.DOOR.x,
+      y: seat ? seat.y : CC.DOOR.y + 60,
+      seated: !!seat,
+      pose: seat ? 'sit' : 'stand'
     });
     me.isMe = true;
     state.mePlayer = me;
     state.players.set(me.id, me);
     CC.me = {
       id: me.id, num, name, teacher: false, v: me.v,
-      x: me.x, y: me.y, seatRow: null, seated: false, pose: 'stand', dir: 'front'
+      x: me.x, y: me.y, seatRow: seat ? seat.row : null,
+      seated: !!seat, pose: seat ? 'sit' : 'stand', dir: 'front'
     };
 
     startClass();
     CC.sfx.join();
-    CC.ui.toast(`${name}님, ${num}번 자리로 안내할게요!`);
     CC.scene.spawnSparkle(me.x, me.y - 60, 18);
 
-    /* 문에서 내 자리로 걸어가기 */
     if (seat) {
-      CC.player.walkTo(me, seat.x, seat.y + 46, () => {
-        CC.player.sit(me, seat);
-        CC.player.bubble(me, '자리 도착!', 2.2);
-        CC.scene.spawnSparkle(seat.x, seat.y - 90, 12);
-        CC.ui.renderMe();
-        syncMe();
-      });
+      /* 문 앞에서 걸어오지 않고, 자기 번호 자리에 바로 앉아서 시작 */
+      CC.player.bubble(me, '출석!', 2.2);
+      CC.scene.spawnSparkle(seat.x, seat.y - 90, 12);
+      CC.ui.toast(`${name}님, ${num}번 자리에 앉았어요!`);
+      updateActionStates();
+      syncMe();
     } else {
       /* 42명 초과 — 통로에 서 있기 */
+      CC.ui.toast(`${name}님, 자리가 없어 통로로 안내할게요`);
       CC.player.walkTo(me, 700, 1050 - 20, () => {
         CC.player.bubble(me, '자리가 없어 통로에 섰어요', 3);
       });
@@ -351,6 +358,35 @@
 
   APP.refreshMe = function () { buildDemoPeers(); };
 
+  /* 아바타 저장 — 교실 캔버스 · 상단 미니 아바타 · 실시간 친구 화면에 즉시 반영 */
+  APP.applyMyAvatar = function (v) {
+    const norm = CC.avatar.norm(v);
+    CC.saveAvatar(norm);
+    if (state.mePlayer) state.mePlayer.v = Object.assign({}, norm);
+    state.players.forEach(p => { if (p.isMe) p.v = Object.assign({}, norm); });
+    if (CC.me) {
+      CC.me.v = Object.assign({}, norm);
+      /* 루프의 syncMe()가 플레이어 값으로 덮어쓰므로, 플레이어 쪽도 같이 맞춰 둡니다. */
+      if (state.mePlayer) { CC.me.x = state.mePlayer.x; CC.me.y = state.mePlayer.y; }
+      if (CC.rt && CC.rt.setMe) CC.rt.setMe(CC.me, true);
+    }
+    CC.ui.renderMe();
+    return norm;
+  };
+
+  /* 지금 접속한 친구들을 오늘 출석으로 흡수 (선생님 PC에도 출석이 쌓입니다) */
+  let absorbSig = '';
+  function absorbPeers() {
+    if (!CC.roster || !CC.roster.activeClass) return;
+    const list = CC.rt.peersList();
+    const sig = CC.roster.activeClass + '|' + list
+      .filter(p => p && p.num && !p.demo && !p.teacher)
+      .map(p => p.num).sort((a, b) => a - b).join(',');
+    if (sig === absorbSig) return;
+    absorbSig = sig;
+    CC.attendance.absorb(CC.roster.activeClass, list);
+  }
+
   /* ══════════════════════════════════════════════════════════
      교실 안에서 반 이동 (선생님 전용)
      · 교실을 나가지 않고 상단 반 표시(#btn-class) → 반 이동 창에서
@@ -366,6 +402,7 @@
 
     const before = CC.roster.activeClass;
     if (before === classId) return { ok: true, classId, before, same: true };
+    absorbSig = '';
 
     CC.roster.activeClass = classId;
     CC.saveRoster();
@@ -411,7 +448,7 @@
     if (rtWired) return;          /* 다시 연결해도 핸들러는 한 번만 (중복 처리 방지) */
     rtWired = true;
     CC.rt.on('status', () => CC.ui.updateConn());
-    CC.rt.on('peers', () => CC.ui.updateCounts(APP.presentSet().size, CC.classTotal()));
+    CC.rt.on('peers', () => { absorbPeers(); CC.ui.updateCounts(APP.presentSet().size, CC.classTotal()); });
     CC.rt.on('race', (p) => CC.games.race.handle(p));
     CC.rt.on('notice', (p) => { if (p) APP.setScreen({ mode: 'notice', notice: p.notice }); });
     CC.rt.on('screen', (p) => { if (p) APP.setScreen(p); });
@@ -464,7 +501,11 @@
 
   APP.presentSet = function () {
     const s = new Set();
+    /* ① 오늘 이 반에서 한 번이라도 출석한 번호 (이 PC에 저장됨) */
+    CC.attendance.list(CC.roster.activeClass).forEach(n => s.add(n));
+    /* ② 지금 내가 이 교실에 있으면 내 번호 */
     if (CC.me && !CC.me.teacher && CC.me.num) s.add(CC.me.num);
+    /* ③ 지금 접속 중인 친구 */
     CC.rt.peersList().forEach(p => { if (p.num) s.add(p.num); });
     return s;
   };
@@ -514,6 +555,8 @@
       if (id === (CC.me && CC.me.id)) return;
       if (!seen.has(id)) state.players.delete(id);
     });
+
+    absorbPeers();
 
     state.players.forEach(pl => {
       if (pl.isMe) return;
@@ -624,7 +667,7 @@
 
     if (state.started && state.mePlayer && !state.mePlayer.teacher) {
       const p = state.mePlayer;
-      if (!p.seated) CC.scene.drawName(ctx, p.x, p.y + 22, p.name + ' (나)', { bg: '#FFF0B8' });
+      if (!p.seated) CC.scene.drawName(ctx, p.x, p.y + 22, p.name + ' (나)', { bg: CC.avatar.plate(p.v) });
     }
   }
 

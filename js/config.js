@@ -82,8 +82,11 @@
   CC.ROW_Y = ROW_DEF.map(r => r.y);
   CC.MAX_SEAT = 42;
 
-  /* ── 기본 명단: 5개 반 × 42명 (모든 반 같은 데모 이름, 7번 = 박성희) ── */
-  CC.CLASS_NAMES = ['꾸러기', '컴박사A', '컴박사B', '컴스타', '토요박사'];
+  /* ── 기본 명단: 10개 반 × 42명 (모든 반 같은 데모 이름, 7번 = 박성희) ── */
+  CC.CLASS_NAMES = [
+    '꾸러기', '컴박사A', '컴박사B', '컴스타', '토요박사',
+    '자격A', '자격B', '자격C', '자격D', '토요자격'
+  ];
   CC.DEMO_NAMES = [
     '김민준', '이서연', '박도윤', '최지우', '정하준', '강수아', '박성희', '임하은',
     '한예준', '오지호', '서지우', '신유준', '권민서', '황도현', '안서윤', '송지안',
@@ -135,8 +138,25 @@
     return sameList(cls.students, LEGACY_DEMO_NAMES) || sameList(cls.students, CC.DEMO_NAMES);
   };
 
+  /* 저장된 명단에 빠진 반(새로 추가한 자격A~D · 토요자격 등)을 기본 데모 명단으로 채웁니다.
+     이미 있는 반의 명단은 절대 건드리지 않습니다. */
+  CC.ensureClasses = function (r) {
+    if (!r || !r.classes || typeof r.classes !== 'object') return false;
+    const teacher = (CC.settings && CC.settings.teacherName) || '하니쌤';
+    let added = false;
+    CC.CLASS_NAMES.forEach(name => {
+      if (r.classes[name]) return;
+      r.classes[name] = {
+        teacher,
+        students: CC.DEMO_NAMES.map((n, i) => ({ num: i + 1, name: n }))
+      };
+      added = true;
+    });
+    return added;
+  };
+
   /* 예전 기본 명단(5개 반 × 36명 데모 이름, 선생님 ‘김하늘’)이 그대로 남아 있는지
-     → 새 기본 명단(5개 반 × 42명, ‘하니쌤’)으로 자동 갱신하기 위한 판별.
+     → 새 기본 명단(10개 반 × 42명, ‘하니쌤’)으로 자동 갱신하기 위한 판별.
      반 이름·이름·선생님 이름 중 하나라도 손댔으면 사용자 명단으로 보고 건드리지 않습니다. */
   CC.isLegacyDemoRoster = function (r) {
     if (!r || !r.classes) return false;
@@ -246,10 +266,13 @@
     CC.store.set(K.roster, CC.roster);
   } else if (CC.isLegacyDefaultRoster(CC.roster) || CC.isLegacyDemoRoster(CC.roster)) {
     /* 예전 기본 명단(‘파이썬1반’ 한 반 / 5개 반 × 36명)이 저장돼 있으면
-       새 기본 명단(5개 반 × 42명 · 하니쌤)으로 갱신. 보던 반은 그대로 이어 갑니다. */
+       새 기본 명단(10개 반 × 42명 · 하니쌤)으로 갱신. 보던 반은 그대로 이어 갑니다. */
     const watching = CC.roster.classes && CC.roster.activeClass;
     CC.roster = CC.makeDefaultRoster();
     if (watching && CC.roster.classes[watching]) CC.roster.activeClass = watching;
+    CC.store.set(K.roster, CC.roster);
+  } else if (CC.ensureClasses(CC.roster)) {
+    /* 기존 5개 반 명단은 그대로 두고, 새로 추가한 5개 반만 채워 넣습니다. */
     CC.store.set(K.roster, CC.roster);
   }
   CC.saveRoster = function (r) {

@@ -415,7 +415,8 @@
   RT.setMe = function (me, force) {
     st.me = me;
     const idSig = [me.num, me.name, me.teacher, me.seated, me.seatRow, me.pose, me.dir,
-      me.v.sp, me.v.face, me.v.hair, me.v.shirt, me.v.style].join('|');
+      me.v.sp, me.v.hat, me.v.glasses, me.v.plate,
+      me.v.face, me.v.hair, me.v.shirt, me.v.style].join('|');
     const moved = Math.abs(me.x - lastPos.x) + Math.abs(me.y - lastPos.y) > 1.5;
     const now = CC.now();
     if (!force && idSig === lastSig && !(moved && now - lastSend > 150)) return;

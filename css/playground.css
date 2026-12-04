@@ -608,3 +608,271 @@ h2,h3,p{margin:0}
   .hub-grid{grid-template-columns:1fr}
   .hd-items{grid-template-columns:repeat(3,1fr)}
 }
+
+/* ══════════════════════════════════════════════════════════════
+   2026-12-04 추가 — 놀이터 허브 AI 그림 선생님 · 새 게임 카드 색
+   ══════════════════════════════════════════════════════════════ */
+.hub-art{
+  display:flex;align-items:center;gap:12px;margin-top:12px;padding:13px 16px;
+  border-radius:20px;background:linear-gradient(160deg,#FBF8FF,#F1EAFF);
+  border:1.5px solid #E9DFFF;box-shadow:var(--sh-sm);text-decoration:none;color:inherit;
+  transition:transform .14s, box-shadow .14s;
+}
+.hub-art:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(110,80,190,.16)}
+.hub-art .ha-ico{
+  width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;font-size:23px;
+  border-radius:15px;background:linear-gradient(160deg,#F1E9FF,#DDD0FF);
+}
+.hub-art .ha-tx{display:flex;flex-direction:column;line-height:1.3;flex:1;min-width:0}
+.hub-art .ha-tx b{font-size:14px;font-weight:900;color:#5B3FB0}
+.hub-art .ha-tx i{font-size:11.5px;font-style:normal;color:#8C7BB5;font-weight:700}
+.hub-art .ha-go{font-size:20px;color:#B7A5E8}
+
+.gc-dash::before{background:linear-gradient(90deg,#FFE082,#FF9EB5)}
+.gc-escape::before{background:linear-gradient(90deg,#B7A5E8,#6E5AB8)}
+.gc-ghost::before{background:linear-gradient(90deg,#9BB8FF,#5F73C8)}
+.gc-house::before{background:linear-gradient(90deg,#FFC98A,#E4764A)}
+.gc-dash .gc-ico{background:linear-gradient(160deg,#FFF6DA,#FFE3A3)}
+.gc-escape .gc-ico{background:linear-gradient(160deg,#F1ECFF,#DCD0FF)}
+.gc-ghost .gc-ico{background:linear-gradient(160deg,#EDF2FF,#D5DEFF)}
+.gc-house .gc-ico{background:linear-gradient(160deg,#FFF0E0,#FFD8B8)}
+
+/* 초성 퀴즈 — 5초 자동 힌트 */
+.cs-auto{
+  position:relative;display:flex;align-items:center;gap:8px;margin-top:8px;
+  padding:7px 12px;border-radius:12px;background:#FFF8E8;border:1.5px solid #FFEBC2;
+  font-size:11px;font-weight:800;color:#B58A2A;overflow:hidden;
+}
+.cs-auto-bar{
+  position:absolute;left:0;top:0;bottom:0;width:100%;
+  background:linear-gradient(90deg,#FFE9A8,#FFD166);opacity:.55;
+  transition:width .1s linear;
+}
+.cs-auto-tx{position:relative;z-index:1}
+.cs-auto.is-revealed{background:#FFF1F6;border-color:#FFD3E2;color:#C24676}
+.cs-auto.is-revealed .cs-auto-bar{display:none}
+
+/* ── 지오메트리 대시 ─────────────────────────────────────── */
+.dash-wrap{display:flex;flex-direction:column;gap:10px;max-width:980px;margin:0 auto}
+.dash-stage{
+  position:relative;height:min(58vh,470px);min-height:320px;border-radius:22px;overflow:hidden;
+  background:#1B1438;border:2px solid #332A52;box-shadow:var(--sh);touch-action:none;
+}
+.dash-canvas{display:block;width:100%;height:100%}
+.dash-hud{position:absolute;left:14px;right:14px;top:12px;height:8px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+.dash-hud i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#FFCE4A,#FF7A9C);transition:width .08s linear}
+.dash-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--inkSoft);font-weight:700}
+.dash-foot b{margin-left:4px;color:#8A7D9E;font-weight:800}
+.dash-key{
+  padding:4px 9px;border-radius:8px;background:#FFFFFF;border:1.5px solid #EDE4F8;
+  font-size:10px;font-weight:900;color:#7A67A8;box-shadow:0 2px 6px rgba(126,104,86,.08);
+}
+.btn-coral{background:linear-gradient(160deg,#FFB49E,#FF8E6E);color:#fff;border-color:#FFD3C4;box-shadow:0 6px 15px rgba(224,108,78,.26)}
+
+/* ── 학교 괴담 방탈출 ───────────────────────────────────── */
+.esc-wrap{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);gap:14px;max-width:1080px;margin:0 auto}
+.esc-scene{
+  position:relative;min-height:460px;border-radius:22px;overflow:hidden;
+  background:linear-gradient(180deg,#120D22 0%,#221A3C 58%,#17112A 100%);
+  border:2px solid #2C2248;box-shadow:var(--sh);
+}
+.esc-window{position:absolute;left:6%;top:7%;width:22%;height:30%;border-radius:14px;background:linear-gradient(180deg,#2A2450,#1A1636);border:3px solid #3B3266;display:grid;place-items:center}
+.esc-moon{font-size:34px;filter:drop-shadow(0 0 12px rgba(255,240,180,.5))}
+.esc-bat{position:absolute;right:8%;top:6%;font-size:16px;opacity:.75;animation:batFly 4s ease-in-out infinite}
+@keyframes batFly{50%{transform:translate(-8px,-6px)}}
+.esc-board{
+  position:absolute;left:34%;top:8%;width:34%;height:26%;border-radius:10px;cursor:pointer;
+  background:linear-gradient(160deg,#1E3A2E,#16281F);border:4px solid #6B5A3A;
+  display:grid;place-items:center;transition:box-shadow .15s, transform .15s;
+}
+.esc-board:hover,.esc-board.is-hot{box-shadow:0 0 0 4px rgba(255,206,74,.45);transform:translateY(-2px)}
+.esc-chalk{font-family:"Galmuri11","Noto Sans KR",monospace;font-size:38px;color:#EFFFE2;opacity:.85;text-shadow:0 0 10px rgba(220,255,210,.4)}
+.esc-clock{
+  position:absolute;right:6%;top:7%;width:16%;aspect-ratio:1/1;border-radius:50%;cursor:pointer;
+  background:radial-gradient(circle at 40% 35%,#F4F0FF,#C9C0E8);border:4px solid #4A4070;
+  display:grid;place-items:center;transition:box-shadow .15s;
+}
+.esc-clock:hover,.esc-clock.is-hot{box-shadow:0 0 0 4px rgba(255,206,74,.45)}
+.esc-clock-face{font-family:"Galmuri11",monospace;font-size:13px;color:#2C2248;font-weight:900}
+.esc-locker{
+  position:absolute;left:7%;top:44%;width:17%;height:30%;border-radius:10px;cursor:pointer;
+  background:linear-gradient(160deg,#3A3458,#292344);border:3px solid #4E4675;
+  display:grid;place-items:center;transition:box-shadow .15s;
+}
+.esc-locker:hover,.esc-locker.is-hot{box-shadow:0 0 0 4px rgba(255,206,74,.45)}
+.esc-locker-door{font-size:38px}
+.esc-desk{position:absolute;left:30%;bottom:12%;width:34%;height:34%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.esc-monitor{
+  width:74%;aspect-ratio:1.35/1;border-radius:10px;cursor:pointer;border:4px solid #4A4070;
+  background:linear-gradient(160deg,#0E2A22,#0A1D18);display:grid;place-items:center;
+  box-shadow:0 0 0 6px rgba(40,34,66,.6);transition:box-shadow .15s;
+}
+.esc-monitor:hover,.esc-monitor.is-hot{box-shadow:0 0 0 6px rgba(255,206,74,.4),0 0 26px rgba(120,255,200,.25)}
+.esc-screen{font-family:"Galmuri11",monospace;font-size:44px;color:#7CFFC4;text-shadow:0 0 18px rgba(120,255,190,.85);animation:flick 2.6s steps(2) infinite}
+@keyframes flick{0%,100%{opacity:.95}42%{opacity:.55}46%{opacity:1}}
+.esc-desk-top{width:96%;height:12%;margin-top:6px;border-radius:6px;background:linear-gradient(180deg,#4E3F8E,#392E6B);box-shadow:0 8px 16px rgba(0,0,0,.35)}
+.esc-door{
+  position:absolute;right:7%;bottom:10%;width:24%;height:56%;border-radius:12px 12px 4px 4px;
+  background:linear-gradient(180deg,#3A3158,#241D3E);border:4px solid #55497F;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  box-shadow:inset 0 0 24px rgba(0,0,0,.55);transition:all .4s;
+}
+.esc-door.is-open{background:linear-gradient(180deg,#FFF3C4,#FFD166);border-color:#FFE7A8;box-shadow:0 0 34px rgba(255,220,120,.55)}
+.esc-door.is-open .esc-door-sign{color:#7A5410}
+.esc-door-sign{font-size:10.5px;font-weight:900;color:#B9AEE0;text-align:center;line-height:1.4}
+.esc-door-lock{font-size:22px}
+.esc-tag{
+  position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);
+  padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.9);
+  font-size:9px;font-weight:900;color:#5B4A82;white-space:nowrap;
+}
+.esc-ghost{
+  position:absolute;left:44%;bottom:44%;opacity:0;pointer-events:none;
+  transition:opacity .3s, transform .3s;transform:translateY(10px);
+}
+.esc-ghost.is-on{opacity:1;transform:translateY(0)}
+.eg-body{font-size:40px;filter:drop-shadow(0 0 12px rgba(200,210,255,.55));display:block;animation:ghostFloat 2.4s ease-in-out infinite}
+@keyframes ghostFloat{50%{transform:translateY(-7px)}}
+.eg-say{
+  display:block;margin-top:2px;padding:4px 10px;border-radius:12px;background:#FFF6FA;
+  border:1.5px solid #FFD3E2;color:#B8377A;font-size:10.5px;font-weight:800;white-space:nowrap;
+  box-shadow:0 4px 12px rgba(180,80,140,.18);
+}
+.esc-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.esc-note{padding:12px 14px;border-radius:16px;background:#FBF8FF;border:1.5px solid #EDE4F8;box-shadow:var(--sh-sm)}
+.esc-note b{font-size:12px;font-weight:900;color:#5B4A82;display:block}
+.esc-note p{margin:6px 0 0;font-size:11.5px;color:#6B5C88;font-weight:600;line-height:1.6}
+.esc-note p b{display:inline;color:#B8377A;font-size:12px}
+.esc-clues{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.esc-clue{
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;
+  background:#F7F3FF;border:1.5px solid #EDE4F8;color:#B3A6C6;font-size:9px;font-weight:800;
+}
+.esc-clue i{font-family:"Galmuri11",monospace;font-size:18px;font-style:normal;color:#C0B3CE}
+.esc-clue.is-found{background:#FFF3F8;border-color:#FFD3E2;color:#B8377A}
+.esc-clue.is-found i{color:#E4577F}
+.esc-pad{padding:12px;border-radius:18px;background:linear-gradient(160deg,#241D3E,#1B1533);box-shadow:var(--sh)}
+.esc-display{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.esc-display span{
+  height:46px;display:grid;place-items:center;border-radius:10px;background:#120E26;
+  border:2px solid #3B3266;font-family:"Galmuri11",monospace;font-size:24px;color:#7CFFC4;
+}
+.esc-display span.is-on{border-color:#7CFFC4;box-shadow:0 0 12px rgba(124,255,196,.3)}
+.esc-display.is-bad span{border-color:#FF7A9C;color:#FF9EB5}
+.esc-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.esc-keys button{
+  height:42px;border-radius:10px;background:linear-gradient(180deg,#3B3266,#2C254A);
+  border:1.5px solid #4E4675;color:#E8E2FF;font-size:16px;font-weight:900;
+  transition:transform .08s, background .12s;
+}
+.esc-keys button:hover{background:linear-gradient(180deg,#4A407A,#382F5E)}
+.esc-keys button:active{transform:translateY(1px)}
+.esc-keys .k-fn{font-size:14px;color:#FFD166}
+.esc-keys .k-open{background:linear-gradient(160deg,#FFB49E,#FF8E6E);border-color:#FFD3C4;color:#fff;font-size:13px}
+.esc-tools{display:flex;gap:6px}
+.esc-tools .btn{flex:1;height:36px}
+.esc-ovl{z-index:20}
+
+/* ── 으스스 유령 피하기 ─────────────────────────────────── */
+.gh-wrap{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:14px;max-width:1080px;margin:0 auto}
+.gh-stage{
+  position:relative;height:min(62vh,540px);min-height:380px;border-radius:22px;overflow:hidden;
+  background:#07040F;border:2px solid #2C2248;box-shadow:var(--sh);touch-action:none;
+}
+.gh-canvas{display:block;width:100%;height:100%}
+.gh-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.gh-tip{padding:12px 14px;border-radius:16px;background:#FBF8FF;border:1.5px solid #EDE4F8;box-shadow:var(--sh-sm)}
+.gh-tip b{font-size:12px;font-weight:900;color:#5B4A82;display:block}
+.gh-tip p{margin:6px 0 0;font-size:11.5px;color:#6B5C88;font-weight:600;line-height:1.6}
+.gh-tip p b{display:inline;color:#B8377A;font-size:11.5px}
+.gh-legend{display:flex;gap:8px;flex-wrap:wrap}
+.gh-legend span{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:10px;background:#F7F3FF;font-size:10.5px;font-weight:800;color:#7A67A8}
+.gh-legend i{font-style:normal;font-size:14px}
+.gh-keys-hint{margin:0;font-size:10.5px;font-weight:700;color:#A79BBE;line-height:1.6}
+.gh-keys-hint b{color:#7A67A8}
+.gh-dpad{
+  position:absolute;right:14px;bottom:14px;display:grid;gap:5px;
+  grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px);z-index:5;
+}
+.gh-dpad button{
+  border-radius:12px;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.28);
+  color:#EDE6FF;font-size:16px;font-weight:900;backdrop-filter:blur(2px);
+}
+.gh-dpad button:active{background:rgba(255,255,255,.32)}
+.gh-dpad .gh-up{grid-column:2;grid-row:1}
+.gh-dpad .gh-left{grid-column:1;grid-row:2}
+.gh-dpad .gh-down{grid-column:2;grid-row:2}
+.gh-dpad .gh-right{grid-column:3;grid-row:2}
+
+/* ── 귀여운 귀신의 집 퀴즈 ──────────────────────────────── */
+.hh-wrap{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:14px;max-width:1080px;margin:0 auto}
+.hh-stage{
+  position:relative;min-height:420px;border-radius:22px;overflow:hidden;
+  background:radial-gradient(circle at 50% 18%,#E8E2FF,#221838 78%);
+  border:2px solid #332A52;box-shadow:var(--sh);display:grid;place-items:center;
+}
+.hh-stage.shake{animation:hhShake .42s ease}
+@keyframes hhShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
+.hh-ghost{font-size:84px;filter:drop-shadow(0 0 22px rgba(210,200,255,.55));animation:ghostFloat 3s ease-in-out infinite;margin-top:-40px}
+.hh-ghost.hop{animation:hhHop .6s ease}
+@keyframes hhHop{0%,100%{transform:translateY(0) scale(1)}40%{transform:translateY(-16px) scale(1.08)}}
+.hh-say{
+  position:absolute;left:50%;top:58%;transform:translateX(-50%);
+  max-width:86%;padding:8px 14px;border-radius:16px;background:#FFFBF3;border:1.5px solid #F6E8D3;
+  font-size:12px;font-weight:800;color:#6B5C88;text-align:center;line-height:1.5;
+  box-shadow:0 8px 20px rgba(0,0,0,.28);
+}
+.hh-say.is-pop{animation:bubblePop .28s cubic-bezier(.2,1.5,.5,1)}
+.hh-progress{position:absolute;left:14px;right:14px;bottom:12px;display:flex;gap:5px;justify-content:center}
+.hh-dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25)}
+.hh-dot.is-done{background:#FFD166}
+.hh-dot.is-now{background:#FF9EB5;box-shadow:0 0 0 4px rgba(255,158,181,.25)}
+.hh-card{padding:18px;border-radius:22px;display:flex;flex-direction:column;min-height:420px}
+.hh-room-name{font-size:10.5px;font-weight:900;color:#B58A2A;background:#FFF6DE;border-radius:999px;padding:4px 11px;align-self:flex-start}
+.hh-q{margin:12px 0 14px;font-size:17px;font-weight:900;line-height:1.5;color:var(--ink);letter-spacing:-.3px}
+.hh-choices{display:flex;flex-direction:column;gap:8px;flex:1}
+.hh-choice{
+  text-align:left;padding:13px 15px;border-radius:14px;background:#FCFBFF;border:1.5px solid #EDE4F8;
+  font-size:13px;font-weight:800;color:#4E4368;box-shadow:0 3px 9px rgba(126,104,86,.07);
+  transition:transform .1s, border-color .12s, background .12s;
+}
+.hh-choice:hover{transform:translateY(-1px);border-color:#C8B6F5;background:#F8F4FF}
+.hh-choice.is-ok{background:#E6FFF5;border-color:#8FE0C0;color:#1F8A67}
+.hh-choice.is-no{background:#FFF0F2;border-color:#FFC4D0;color:#C24676;opacity:.7}
+.hh-choice.is-out{opacity:.35;text-decoration:line-through}
+.hh-foot{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap}
+.hh-note{font-size:10.5px;font-weight:700;color:#A79BBE;line-height:1.5;flex:1}
+
+@media (max-width:1100px){
+  .esc-wrap,.gh-wrap,.hh-wrap{grid-template-columns:1fr}
+  .esc-scene{min-height:400px}
+  .gh-stage{height:min(58vh,480px)}
+  .hh-card{min-height:0}
+}
+@media (max-width:880px){
+  .esc-wrap,.gh-wrap,.hh-wrap{gap:10px}
+  .esc-scene{min-height:330px}
+  .gh-dpad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px)}
+  .dash-stage{height:min(52vh,380px)}
+}
+
+/* 어두운 게임(대시·유령·귀신집)은 흰 장막 대신 어두운 장막을 씁니다 */
+.dash-stage .ovl{background:rgba(16,11,32,.82);backdrop-filter:blur(3px)}
+.gh-stage .ovl{background:rgba(8,5,18,.84);backdrop-filter:blur(3px)}
+.hh-stage .ovl{background:rgba(22,15,42,.68);backdrop-filter:blur(2px)}
+.dash-stage .ovl-card,.gh-stage .ovl-card,.hh-stage .ovl-card{border-color:#3B2F63;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+
+/* 방탈출 문 손잡이 · 문밑 빛 · 창문 달 */
+.esc-door::before{
+  content:"";position:absolute;right:12%;top:52%;width:9px;height:9px;border-radius:50%;
+  background:#FFD166;box-shadow:0 0 8px rgba(255,206,74,.7);
+}
+.esc-door::after{
+  content:"";position:absolute;left:8%;right:8%;bottom:4px;height:5px;border-radius:99px;
+  background:rgba(255,220,120,.10);transition:background .4s;
+}
+.esc-door.is-open::after{background:rgba(255,226,140,.7);box-shadow:0 0 22px rgba(255,220,120,.65)}
+.esc-moon{font-size:44px;filter:drop-shadow(0 0 16px rgba(255,240,180,.65))}
+a.mini-chip{text-decoration:none}
+.hub-art-chip{background:linear-gradient(160deg,#F5F0FF,#E8DEFF);border-color:#DFD2FF;color:#6A50C8}
+.hub-art-chip:hover{background:#F0E9FF}
