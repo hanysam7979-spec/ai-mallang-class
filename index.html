@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* 교실로 돌아올 때 입장 화면이 잠깐 보이지 않도록 — 로그인 세션이 있으면 먼저 숨깁니다 */
+(function(){try{
+  var s = sessionStorage.getItem('cc.session.v1');
+  if (!s) {
+    var h = localStorage.getItem('cc.session.handoff.v1');
+    if (h) { try { var o = JSON.parse(h); if (!o || Date.now() - (o.at || 0) > 300000) h = null; } catch (e) { h = null; } }
+    s = h;
+  }
+  if (s) document.documentElement.className += ' is-restoring';
+}catch(e){}})();
+</script>
 <title>AI 말랑 컴퓨터 교실 v3 — AI MALLANG COMPUTER CLASS</title>
 <meta name="description" content="세미 픽셀 AI 말랑 컴퓨터 교실. 출석 전광판, 좌석 배치, 아바타 꾸미기, 블록 코딩 미로 탈출, 지구 타이핑, 실시간 타자 대결, 틈새 놀이터.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='14' fill='%23261E3E'/><rect x='14' y='20' width='72' height='48' fill='%23C6CCDC' stroke='%2320162C' stroke-width='5'/><rect x='22' y='28' width='56' height='32' fill='%2378CEFF'/><rect x='38' y='70' width='24' height='8' fill='%23969CB2'/><rect x='26' y='78' width='48' height='7' fill='%23969CB2'/></svg>">

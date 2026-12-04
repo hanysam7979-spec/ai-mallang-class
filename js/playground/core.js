@@ -53,7 +53,20 @@
     shared: 'cc.playground.shared.v1',
     ccLast: 'cc.last.v3',
     ccRoster: 'cc.roster.v3',
-    ccSettings: 'cc.settings.v3'
+    ccSettings: 'cc.settings.v3',
+    ccSession: 'cc.session.v1'      /* 교실 로그인 세션 (sessionStorage) */
+  };
+
+  /* ── 교실 로그인 세션 — 놀이터에서도 '내 정보'가 교실과 같게 ──
+     교실(index.html)에서 들어와 이 탭의 세션에 남은 사람을 먼저 봅니다.
+     (예전에 이 PC를 쓰던 다른 학생의 이름이 보이지 않도록) */
+  PG.classSession = function () {
+    try {
+      const raw = window.sessionStorage.getItem(KEYS.ccSession);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      return (s && s.name && s.classId) ? s : null;
+    } catch (e) { return null; }
   };
 
   /* ── 교실 명단 읽기 (실패해도 안전) ────────────────────── */
@@ -85,8 +98,9 @@
     init() {
       const cc = PG.classroom();
       const saved = PG.store.get(KEYS.who, null) || {};
-      this.cls = saved.cls || cc.lastClass || cc.activeClass || '꾸러기';
-      this.name = saved.name || cc.lastName || '';
+      const ses = PG.classSession();
+      this.cls = (ses && ses.classId) || saved.cls || cc.lastClass || cc.activeClass || '꾸러기';
+      this.name = (ses && ses.name) || saved.name || cc.lastName || '';
       if (!this.name) this.name = '게스트';
       this.paint();
       return this;

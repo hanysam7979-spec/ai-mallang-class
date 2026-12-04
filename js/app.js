@@ -57,6 +57,9 @@
       if (clsSel && last.classId && CC.roster.classes[last.classId]) clsSel.value = last.classId;
     }
 
+    /* 틈새 놀이터·AI 그림 선생님에 다녀온 학생/선생님은 입장 화면 없이 바로 교실로 */
+    restoreSession();
+
     /* 폰트가 준비되면 한 번 더 그린다 (갈무리 픽셀 폰트) */
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => CC.scene.invalidate());
@@ -89,6 +92,42 @@
       if (s.num >= 1 && s.num <= CC.MAX_SEAT) set.add(s.num);
     });
     return set;
+  }
+
+  /* ══════════════════════════════════════════════════════════
+     세션 복원 (2026-12-04) ── 입장 화면 없이 바로 교실로
+     · 틈새 놀이터 · AI 그림 선생님 을 보고 ← 교실로 돌아오면
+       누가 들어와 있었는지를 기억해 그대로 이어서 들어가게 합니다.
+     · 세션이 없거나(첫 접속) 어제 것이거나, [✕ 교실 나가기] 로
+       나간 뒤라면 아무 일도 하지 않고 입장 화면 그대로 둡니다.
+     ══════════════════════════════════════════════════════════ */
+  function restoreSession() {
+    const done = () => {
+      if (document.documentElement) document.documentElement.classList.remove('is-restoring');
+    };
+    const ses = CC.session.read();
+    if (!ses) { done(); return false; }
+
+    const classId = ses.classId;
+    if (!classId || !CC.roster.classes[classId]) { CC.session.clear(); done(); return false; }
+
+    CC.roster.activeClass = classId;
+    CC.saveRoster();
+    CC.player.refreshBoxes();
+    CC.scene.build(occupiedSet(), 0);
+
+    /* 선생님 — 교탁 옆에 바로 서서 시작 */
+    if (ses.teacher) {
+      enterTeacher(classId, ses.name, { restore: true });
+      return true;
+    }
+
+    /* 학생 — 명단에 그 이름이 아직 있는지 확인 (선생님이 명단을 바꿨으면 조용히 입장 화면으로) */
+    const num = CC.findNum(classId, ses.name);
+    if (!num) { CC.session.clear(); done(); return false; }
+
+    enterStudent(classId, num, ses.name, { restore: true });
+    return true;
   }
 
   APP.onRosterChange = function () {
@@ -255,11 +294,15 @@
     });
   }
 
-  function enterStudent(classId, num, name) {
+  function enterStudent(classId, num, name, opt) {
+    const again = !!(opt && opt.restore);
     CC.store.set(CC.KEYS.last, { name, classId });
     const seat = CC.seat(num);
     /* 입장 = 출석. 그날이 바뀌거나 선생님이 초기화하기 전까지 이 PC에 남습니다. */
     CC.attendance.add(classId, [num]);
+    /* 이 탭에 '누가 들어와 있는지'를 남겨, 놀이터에 다녀와도 그대로 이어서 들어갑니다.
+       다시 들어온 경우에는 새 탭용 사본을 새로 만들지 않습니다(한 번 쓰고 지움). */
+    CC.session.save({ teacher: false, name, num, classId }, { noHandoff: again });
     const me = CC.player.make({
       id: CC.uid(), num, name, v: CC.myAvatar,
       x: seat ? seat.x : CC.DOOR.x,
@@ -277,14 +320,18 @@
     };
 
     startClass();
-    CC.sfx.join();
-    CC.scene.spawnSparkle(me.x, me.y - 60, 18);
+    if (!again) {
+      CC.sfx.join();
+      CC.scene.spawnSparkle(me.x, me.y - 60, 18);
+    }
 
     if (seat) {
       /* 문 앞에서 걸어오지 않고, 자기 번호 자리에 바로 앉아서 시작 */
-      CC.player.bubble(me, '출석!', 2.2);
-      CC.scene.spawnSparkle(seat.x, seat.y - 90, 12);
-      CC.ui.toast(`${name}님, ${num}번 자리에 앉았어요!`);
+      CC.player.bubble(me, again ? '다시 왔어요!' : '출석!', 2.2);
+      CC.scene.spawnSparkle(seat.x, seat.y - 90, again ? 8 : 12);
+      CC.ui.toast(again
+        ? `${name}님, 다시 오셨네요! ${num}번 자리 그대로 앉아 있어요`
+        : `${name}님, ${num}번 자리에 앉았어요!`);
       updateActionStates();
       syncMe();
     } else {
@@ -296,9 +343,11 @@
     }
   }
 
-  function enterTeacher(classId, name) {
+  function enterTeacher(classId, name, opt) {
+    const again = !!(opt && opt.restore);
     CC.roster.activeClass = classId;
     CC.store.set(CC.KEYS.last, { name, classId });
+    CC.session.save({ teacher: true, name, num: 0, classId }, { noHandoff: again });
     const me = CC.player.make({
       id: CC.uid(), num: 0, name, teacher: true,
       x: CC.DOOR.x, y: CC.DOOR.y + 60, seated: false
@@ -312,6 +361,15 @@
     };
 
     startClass();
+    if (again) {
+      /* 놀이터에 다녀온 선생님 — 문 앞에서 걷지 않고 교탁 옆에 바로 */
+      me.x = CC.TEACHER.x + 60; me.y = CC.TEACHER.y + 10;
+      CC.me.x = me.x; CC.me.y = me.y;
+      CC.ui.toast(`${name} 선생님, 다시 오셨네요!`);
+      syncMe();
+      CC.ui.renderMe();
+      return;
+    }
     CC.sfx.join();
     CC.ui.toast(`${name} 선생님, 환영합니다!`);
     CC.scene.spawnSparkle(me.x, me.y - 60, 18);
@@ -326,6 +384,7 @@
   function startClass() {
     const login = document.getElementById('login');
     if (login) login.classList.add('hide');
+    if (document.documentElement) document.documentElement.classList.remove('is-restoring');
     state.started = true;
     CC.ui.renderMe();
     CC.ui.updateCounts(APP.presentSet().size, CC.classTotal());
@@ -406,6 +465,8 @@
 
     CC.roster.activeClass = classId;
     CC.saveRoster();
+    /* 세션의 반도 함께 (놀이터에 다녀와도 바뀐 반 그대로) */
+    CC.session.patch({ classId });
     const last = CC.store.get(CC.KEYS.last, null);
     if (last) CC.store.set(CC.KEYS.last, Object.assign({}, last, { classId }));
 
@@ -834,6 +895,8 @@
       if (!state.started) return;
       CC.sfx.click();
       CC.rt.stop();
+      /* [✕ 교실 나가기] — 이때만 로그인 세션을 지웁니다 (새로고침해도 다시 입장 화면) */
+      CC.session.clear();
       state.started = false;
       state.players.clear();
       state.mePlayer = null;

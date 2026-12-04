@@ -185,7 +185,9 @@
     avatar: 'cc.avatar.v3',
     best: 'cc.best.v3',
     last: 'cc.last.v3',
-    supabase: 'cc.supabase.v3'
+    supabase: 'cc.supabase.v3',
+    session: 'cc.session.v1',            /* 로그인 세션 (이 탭) */
+    handoff: 'cc.session.handoff.v1'     /* 새 탭으로 열었을 때 쓰는 짧은 사본 */
   };
   CC.KEYS = K;
 
@@ -202,6 +204,96 @@
       catch (e) { return false; }
     },
     del(key) { try { localStorage.removeItem(key); } catch (e) {} }
+  };
+
+  /* ══════════════════════════════════════════════════════════
+     ── 로그인 세션 (2026-12-04) ─────────────────────────────
+     교실(index.html) ↔ 틈새 놀이터(playground.html) ↔ AI 그림 선생님
+     처럼 같은 사이트 안에서 페이지를 옮겨 다녀도 입장이 풀리지 않도록,
+     누가 들어와 있는지를 아래 두 곳에 남깁니다.
+
+       · sessionStorage['cc.session.v1']  — 이 탭이 열려 있는 동안 유지.
+         같은 탭에서 다른 페이지로 갔다가 돌아오면 그대로 복원됩니다.
+       · localStorage['cc.session.handoff.v1'] — 같은 사이트를 새 탭/새 창으로
+         열었을 때를 위한 사본. 5분 안에 한 번만 쓰이고, 쓰는 즉시 지웁니다.
+
+     · 세션은 '그날' 것만 유효합니다 (날짜가 바뀌면 다음 날 아침에는
+       다시 입장 화면부터 시작 — 어제 앉아 있던 학생으로 자동 입장하지 않음).
+     · [✕ 교실 나가기] 를 눌렀을 때만 지웁니다. → CC.session.clear()
+     ══════════════════════════════════════════════════════════ */
+  CC.HANDOFF_TTL = 5 * 60 * 1000;   /* 새 탭용 사본은 5분 */
+
+  function dayKey(d) {
+    const t = d || new Date();
+    return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  }
+
+  function readJSON(store, key) {
+    try {
+      const raw = store.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function writeJSON(store, key, val) {
+    try { store.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
+  }
+
+  CC.session = {
+    /* me = { teacher, name, num, classId } */
+    save(me, opt) {
+      if (!me) return null;
+      const ses = {
+        v: 1,
+        teacher: !!me.teacher,
+        name: String(me.name || '').trim().slice(0, 12),
+        num: parseInt(me.num, 10) || 0,
+        classId: String(me.classId || (CC.roster && CC.roster.activeClass) || ''),
+        day: dayKey(),
+        at: Date.now()
+      };
+      if (!ses.classId || !ses.name) return null;
+      writeJSON(window.sessionStorage, K.session, ses);
+      if (!opt || !opt.noHandoff) writeJSON(window.localStorage, K.handoff, ses);
+      return ses;
+    },
+
+    /* 지금 세션 (sessionStorage 먼저, 없으면 새 탭용 사본) */
+    read(opt) {
+      const keep = !!(opt && opt.keep);
+      let ses = readJSON(window.sessionStorage, K.session);
+      let src = 'tab';
+      if (!ses) {
+        const copy = readJSON(window.localStorage, K.handoff);
+        if (copy && copy.day === dayKey() && Date.now() - (copy.at || 0) <= CC.HANDOFF_TTL) {
+          ses = copy; src = 'handoff';
+          writeJSON(window.sessionStorage, K.session, ses);   /* 이 탭의 세션으로 승격 */
+        }
+      }
+      /* 새 탭용 사본은 한 번만 — 읽었으면 지웁니다 (다음 학생이 자동 입장하지 않도록) */
+      if (!keep) { try { window.localStorage.removeItem(K.handoff); } catch (e) {} }
+      if (!ses || !ses.classId || !ses.name) return null;
+      if (ses.day !== dayKey()) {          /* 어제 세션은 쓰지 않음 */
+        this.clear();
+        return null;
+      }
+      ses.src = src;
+      return ses;
+    },
+
+    /* 반 이동처럼 세션 일부만 바뀔 때 (새 탭용 사본은 건드리지 않음) */
+    patch(fields) {
+      const ses = readJSON(window.sessionStorage, K.session);
+      if (!ses) return null;
+      Object.assign(ses, fields || {}, { at: Date.now() });
+      writeJSON(window.sessionStorage, K.session, ses);
+      return ses;
+    },
+
+    clear() {
+      try { window.sessionStorage.removeItem(K.session); } catch (e) {}
+      try { window.localStorage.removeItem(K.handoff); } catch (e) {}
+    }
   };
 
   /* ══════════════════════════════════════════════════════════

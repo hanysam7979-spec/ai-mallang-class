@@ -315,6 +315,8 @@ a.pill-play,a.panel-play{text-decoration:none;color:inherit;box-sizing:border-bo
   backdrop-filter:blur(4px);
 }
 .login.hide{display:none}
+/* 로그인 세션이 있는 채로 교실로 돌아올 때 — 입장 화면을 잠깐도 보여 주지 않음 */
+html.is-restoring .login{display:none}
 .login-card{
   width:min(430px,100%);max-height:96vh;overflow-y:auto;
   background:rgba(255,255,255,.95);
