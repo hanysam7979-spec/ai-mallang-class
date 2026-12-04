@@ -312,6 +312,13 @@
     clearInput() {
       const el = this.input;
       if (!el) return;
+      /* 한글 조합 중이 아니면 값만 비웁니다 (포커스를 뗐다 붙이면 다음 타수가 씹힐 수 있어요) */
+      if (!this.composing) {
+        el.value = '';
+        this.pendingClear = false;
+        try { el.setSelectionRange(0, 0); } catch (e) {}
+        return;
+      }
       this.pendingClear = true;
       try { el.blur(); } catch (e) {}      /* 조합 중이면 확정시키고 포커스를 잠시 뗀다 */
       el.value = '';

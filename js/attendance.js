@@ -20,14 +20,24 @@
 
   function blank() { return { date: todayKey(), classes: {} }; }
 
-  /* 오늘 것이 아니면 비우고 새로 시작 */
+  /* 화면이 60프레임으로 물어봐도 매번 JSON 을 읽지 않도록 메모리에 둡니다. */
+  let cache = null;
+
+  function save(s) {
+    cache = s;
+    try { CC.store.set(ATT.KEY, s); } catch (e) {}
+  }
+
+  /* 오늘이 아니면 비우고 새로 시작 */
   ATT.state = function () {
+    if (cache && cache.date === todayKey()) return cache;
     let s = null;
     try { s = CC.store.get(ATT.KEY, null); } catch (e) { s = null; }
     if (!s || typeof s !== 'object' || !s.classes || typeof s.classes !== 'object' || s.date !== todayKey()) {
       s = blank();
       try { CC.store.set(ATT.KEY, s); } catch (e) {}
     }
+    cache = s;
     return s;
   };
 
@@ -53,7 +63,7 @@
     });
     if (cur.size === before) return Array.from(cur).sort((a, b) => a - b);
     s.classes[classId] = Array.from(cur).sort((a, b) => a - b);
-    try { CC.store.set(ATT.KEY, s); } catch (e) {}
+    save(s);
     return s.classes[classId].slice();
   };
 
@@ -68,6 +78,9 @@
     const s = ATT.state();
     if (classId) delete s.classes[classId];
     else s.classes = {};
-    try { CC.store.set(ATT.KEY, s); } catch (e) {}
+    save(s);
   };
+
+  /* 다른 탭에서 바꾼 출석을 다시 읽고 싶을 때 */
+  ATT.reload = function () { cache = null; return ATT.state(); };
 })();
