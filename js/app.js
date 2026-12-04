@@ -58,7 +58,13 @@
     }
 
     /* 틈새 놀이터·AI 그림 선생님에 다녀온 학생/선생님은 입장 화면 없이 바로 교실로 */
-    restoreSession();
+    try { restoreSession(); }
+    catch (e) {
+      /* 복원이 실패하면 교실은 그대로 열리되, 입장 화면은 반드시 보이게 */
+      console.warn('[session] restore', e);
+      if (document.documentElement) document.documentElement.classList.remove('is-restoring');
+      CC.session.clear();
+    }
 
     /* 폰트가 준비되면 한 번 더 그린다 (갈무리 픽셀 폰트) */
     if (document.fonts && document.fonts.ready) {

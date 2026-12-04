@@ -12,6 +12,13 @@
     s = h;
   }
   if (s) document.documentElement.className += ' is-restoring';
+  /* 혹시 스크립트가 늦거나 실패해도 입장 화면을 영원히 숨기지 않도록 안전장치 */
+  setTimeout(function () {
+    try {
+      var ok = window.CC && CC.app && CC.app.state && CC.app.state.started;
+      if (!ok) document.documentElement.classList.remove('is-restoring');
+    } catch (e) {}
+  }, 8000);
 }catch(e){}})();
 </script>
 <title>AI 말랑 컴퓨터 교실 v3 — AI MALLANG COMPUTER CLASS</title>
