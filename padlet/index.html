@@ -978,6 +978,7 @@ end $$;
       if (!document.hidden && S.mode === 'server') reload(true);
     });
   }
+
   function stopLive() {
     if (S.channel && sb) { try { sb.removeChannel(S.channel); } catch (e) {} }
     S.channel = null;
@@ -1112,15 +1113,41 @@ end $$;
             s.icon + ' ' + s.label + ' <b>' + n + '</b></button>';
         }).join('') +
         '</div>' +
-        '<div class="cmts">' + renderComments(p) +
-        '<div class="cmt-form">' +
-        '<input class="cname" list="boardNames" maxlength="12" placeholder="친구 이름" value="' + esc(S.myName) + '">' +
-        '<input class="cbody" maxlength="160" placeholder="칭찬 댓글을 남겨 주세요 (예: 진짜 재밌어요!)">' +
-        '<button data-act="cmt">등록</button>' +
-        '</div></div>' +
-        '</article>';
+        '<div class="cmts">' + renderComments(p) + commentFormHtml() +
+        '</div></article>';
     });
     list.innerHTML = html;
+  }
+
+  function commentFormHtml() {
+    return '<div class="cmt-form">' +
+      '<input class="cname" list="boardNames" maxlength="12" placeholder="친구 이름" value="' + esc(S.myName) + '">' +
+      '<input class="cbody" maxlength="160" placeholder="칭찬 댓글을 남겨 주세요 (예: 진짜 재밌어요!)">' +
+      '<button data-act="cmt">등록</button>' +
+      '</div>';
+  }
+
+  /* 스티커 버튼만 다시 칠하기 (다른 입력을 지우지 않도록) */
+  function paintStickers(card, post) {
+    if (!card) { renderBoard(); return; }
+    var myR = S.reactions[post.id] || {};
+    STICKERS.forEach(function (s) {
+      var btn = card.querySelector('.st[data-st="' + s.k + '"]');
+      if (!btn) return;
+      btn.classList.toggle('on', !!myR[s.k]);
+      var b = btn.querySelector('b');
+      if (b) b.textContent = (post.stickers && post.stickers[s.k]) || 0;
+    });
+  }
+
+  /* 댓글 영역만 다시 그리기 */
+  function paintComments(card, post) {
+    if (!card) { renderBoard(); return; }
+    var box = card.querySelector('.cmts');
+    if (!box) return;
+    box.innerHTML = renderComments(post) + commentFormHtml();
+    var body = box.querySelector('.cbody');
+    if (body) body.focus();
   }
 
   function renderComments(p) {
@@ -1291,7 +1318,7 @@ end $$;
   }
 
   /* ── 스티커 ───────────────────────────────────────────── */
-  async function toggleSticker(p, key) {
+  async function toggleSticker(p, key, card) {
     var mine = S.reactions[p.id] || {};
     var on = !!mine[key];
     var st = Object.assign({}, p.stickers || {});
@@ -1302,17 +1329,23 @@ end $$;
 
     var before = p.stickers;
     p.stickers = st;
-    renderBoard();
+    paintStickers(card, p);
     if (S.mode === 'server') {
       sbq(sb.from('padlet_posts').update({ stickers: st, updated_at: new Date().toISOString() }).eq('id', p.id), 9000)
-        .then(function (r) { if (r.error) { p.stickers = before; renderBoard(); toast('스티커 저장 실패: ' + friendly(r.error)); } });
+        .then(function (r) {
+          if (r.error) {
+            p.stickers = before;
+            paintStickers(card, p);
+            toast('스티커 저장 실패: ' + friendly(r.error));
+          }
+        });
     } else {
       persistLocal();
     }
   }
 
   /* ── 댓글 ─────────────────────────────────────────────── */
-  async function addComment(p, name, body) {
+  async function addComment(p, name, body, card) {
     name = String(name || '').trim().slice(0, 12) || '친구';
     body = String(body || '').trim().slice(0, 160);
     if (!body) { toast('댓글 내용을 적어 주세요'); return; }
@@ -1321,14 +1354,14 @@ end $$;
 
     var rec = { id: uid('c'), post_id: p.id, name: name, body: body, created_at: new Date().toISOString() };
     S.comments.push(rec);
-    renderBoard();
+    paintComments(card, p);
     if (S.mode === 'server') {
       var r = await sbq(sb.from('padlet_comments').insert({
         id: rec.id, post_id: rec.post_id, name: rec.name, body: rec.body, created_at: rec.created_at
       }), 12000);
       if (r.error) {
         S.comments = S.comments.filter(function (c) { return c.id !== rec.id; });
-        renderBoard();
+        paintComments(card, p);
         toast('댓글 등록 실패: ' + friendly(r.error));
         return;
       }
@@ -1582,7 +1615,7 @@ end $$;
     if (!p) return;
 
     var st = e.target.closest('.st');
-    if (st) { toggleSticker(p, st.dataset.st); return; }
+    if (st) { toggleSticker(p, st.dataset.st, artWrap); return; }
 
     var btn = e.target.closest('[data-act]');
     if (!btn) return;
@@ -1596,7 +1629,7 @@ end $$;
       if (c) deleteComment(c);
     } else if (act === 'cmt') {
       var form = btn.closest('.cmt-form');
-      addComment(p, $('.cname', form).value, $('.cbody', form).value);
+      addComment(p, $('.cname', form).value, $('.cbody', form).value, artWrap);
     }
   });
   $('#postList').addEventListener('keydown', function (e) {
