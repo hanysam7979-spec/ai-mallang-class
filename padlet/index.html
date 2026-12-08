@@ -52,7 +52,11 @@ a{color:inherit;text-decoration:none}
 .top{position:sticky;top:0;z-index:30;backdrop-filter:blur(12px);
   background:rgba(255,252,247,.86);border-bottom:1px solid rgba(238,227,211,.9)}
 .top-in{max-width:1240px;margin:0 auto;padding:11px 18px;display:flex;align-items:center;gap:14px}
-.brand{display:flex;align-items:center;gap:11px;flex:0 0 auto}
+.brand{display:flex;align-items:center;gap:11px;flex:0 0 auto;text-align:left;border-radius:16px;
+  transition:transform .15s ease, opacity .15s ease}
+.brand:hover{opacity:.85}
+.brand:active{transform:scale(.97)}
+.brand:focus-visible{outline:3px solid var(--lavSoft);outline-offset:3px}
 .brand-badge{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;font-size:25px;
   background:linear-gradient(150deg,#FFE7D3,#FFD1E2);box-shadow:0 7px 16px rgba(255,122,96,.20)}
 .brand-tx{display:flex;flex-direction:column;line-height:1.15}
@@ -326,10 +330,10 @@ main{padding-bottom:60px}
 
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="../" title="AI 말랑 컴퓨터 교실로">
+    <button type="button" class="brand" id="btnBrandHome" title="45개 게시판 홈으로">
       <span class="brand-badge">🧩</span>
       <span class="brand-tx"><b>45개 게시판</b><small>AI 마인코딩 캠프 · 패들렛</small></span>
-    </a>
+    </button>
     <div class="top-status">
       <span class="chip" id="statusChip"><span class="dot"></span><span id="statusText">연결 확인 중…</span></span>
       <span class="chip" id="teacherChip" hidden>👩‍🏫 교사 모드</span>
@@ -1577,6 +1581,7 @@ end $$;
     S.search = e.target.value;
     renderGrid();
   });
+  $('#btnBrandHome').addEventListener('click', openHome);
   $('#btnBack').addEventListener('click', openHome);
   $('#btnWrite').addEventListener('click', openWrite);
   $('#btnRefresh').addEventListener('click', function () { reload(false); });
