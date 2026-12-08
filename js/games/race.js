@@ -61,9 +61,14 @@
     const m = Math.floor(s / 60);
     return m + ':' + String(s % 60).padStart(2, '0');
   }
+  function teacherPresent() {
+    return CC.rt.peersList().some(p => p && p.teacher && p.present !== false);
+  }
   function isHostAllowed() {
     if (CC.me && CC.me.teacher) return true;
-    return CC.rt.mode() !== 'supabase';   /* 로컬 데모·단독 테스트는 누구나 시작 */
+    if (CC.rt.mode() !== 'supabase') return true;   /* 로컬 데모·단독 테스트 */
+    /* 선생님 PC가 접속해 있으면 학생은 기다리고, 아무도 없으면 혼자서도 연습 */
+    return !teacherPresent();
   }
   function myName() { return (CC.me && CC.me.name) || '나'; }
   function myNum() { return (CC.me && CC.me.num) || 0; }
@@ -591,6 +596,11 @@
     if (ovl) ovl.hidden = true;
     R.paint();
   };
+
+  /* 선생님 접속 여부가 바뀌면 시작 버튼 표시를 다시 계산 */
+  try {
+    CC.rt.on('peers', () => { if (R.root) R.paint(); });
+  } catch (e) {}
 
   /* ── 모달 ─────────────────────────────────────────────── */
   CC.games.race = {
