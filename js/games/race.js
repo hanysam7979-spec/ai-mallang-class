@@ -683,6 +683,8 @@
         onClose() {
           R.root = null;
           bindDone = null;
+          /* 창을 닫으면 낱말 DOM 은 사라지므로, 다시 열 때 새로 만들 수 있게 비워 둡니다 */
+          R.words.forEach(w => { w.el = null; });
           cancelAnimationFrame(loopRaf);
           if (R.mode === 'countdown') {
             /* 시작 전에 창을 닫으면 이번 판은 취소 */
