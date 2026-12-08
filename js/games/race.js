@@ -1,279 +1,698 @@
 /* ══════════════════════════════════════════════════════════════
-   games/race.js — 실시간 타자 대결 (스피드 게임)
-   선생님이 문장 출제 → 동시 입력 → 1등이 교실 대형 스크린에 표시
+   games/race.js — 실시간 타자 대결 「산성비 단어」
+   · 선생님이 [시작하기]만 누르면 3·2·1 카운트다운 후 바로 시작
+   · 위에서 아래로 떨어지는 낱말을 입력창에 쳐서 터뜨려요
+   · 맞힌 낱말 수로 실시간 순위 — 가장 많이 맞힌 친구가 1등!
+   · Supabase Realtime broadcast 로 순위 공유, 로컬(탭/데모)에서도 동작
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   const CC = window.CC;
   CC.games = CC.games || {};
 
-  const SENTENCES = [
-    '손가락이 빨라졌어요!',
-    '오늘도 즐겁게 코딩해요.',
-    '컴퓨터 교실에 모여 봐요!',
-    '파이썬은 정말 재미있어요.',
-    '키보드로 세상을 그려요!',
-    '한 글자도 틀리지 않고 쳐 봐요.',
-    '우리 반 최고 타자는 누구일까?',
-    '거북이야 앞으로 걸어가!',
-    '별이처럼 반짝이는 아이디어!',
-    '타자 대결 시작! 준비됐나요?'
+  /* 낱말 사전 — 짧고 재미있는 낱말 + 컴퓨터·수업 낱말 */
+  const WORDS_1 = [
+    '나무', '사과', '구름', '하늘', '바다', '토끼', '연필', '가방', '우유', '웃음', '노래', '그림',
+    '친구', '학교', '교실', '책상', '의자', '창문', '꽃잎', '딸기', '수박', '김치', '만두', '국수',
+    '라면', '피자', '치킨', '바나나', '고양이', '강아지', '다람쥐', '자전거', '호랑이', '거북이',
+    '무지개', '햄버거', '아이스크림', '축구공', '비행기', '고구마'
   ];
+  const WORDS_2 = [
+    '타자대결', '즐거운날', '운동장', '도서관', '알림장', '숙제하기', '손을들기', '함께놀기',
+    '노래부르기', '그림그리기', '줄넘기', '발표하기', '친구사랑', '웃음꽃', '행복한시간',
+    '신나는하루', '박수치기', '정리정돈', '우리반최고', '키보드', '마우스', '모니터',
+    '프린터', '인공지능', '인터넷', '스마트폰', '이어폰', '저장하기', '검색하기',
+    '소프트웨어', '하드웨어', '데이터', '알고리즘', '컴퓨터', '블록코딩', '타자연습'
+  ];
+  const DUR = 90000;          /* 한 판 90초 */
+  const COUNTDOWN_MS = 3200;  /* 3 · 2 · 1 */
 
   const R = (CC.race = {
-    mode: 'idle',
-    text: '',
-    startLocal: 0,
-    winner: null,
-    ranks: [],
+    mode: 'idle',             /* idle | countdown | running | done */
+    roundId: '',
+    startAt: 0,
+    dur: DUR,
+    words: [],
+    players: new Map(),
+    myClears: 0,
+    myScore: 0,
+    misses: 0,
+    level: 1,
+    host: false,
     root: null
   });
 
+  let loopRaf = 0;
+  let lastT = 0;
+  let spawnAt = 0;
+  let countTimer = 0;
+  let stateTimer = 0;
+  let endTimer = 0;
+  let botTimer = 0;
   let botTimers = [];
+  let sendAt = 0, pendingScore = null;
+  let bindDone = null;
+  let composing = false, pendingClear = false, lastHitText = '';
 
-  function clearBots() { botTimers.forEach(t => clearTimeout(t)); botTimers = []; }
+  /* ── 작은 도우미 ───────────────────────────────────────── */
+  function $id(id) { return document.getElementById(id); }
+  function fmtSec(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000));
+    const m = Math.floor(s / 60);
+    return m + ':' + String(s % 60).padStart(2, '0');
+  }
+  function isHostAllowed() {
+    if (CC.me && CC.me.teacher) return true;
+    return CC.rt.mode() !== 'supabase';   /* 로컬 데모·단독 테스트는 누구나 시작 */
+  }
+  function myName() { return (CC.me && CC.me.name) || '나'; }
+  function myNum() { return (CC.me && CC.me.num) || 0; }
 
-  function emit(payload, local) {
+  /* ── 순위 ─────────────────────────────────────────────── */
+  R.ranks = function () {
+    const arr = Array.from(R.players.values()).filter(p => p && p.clears > 0 || (p && p.me));
+    arr.sort((a, b) => b.clears - a.clears || b.score - a.score || a.name.localeCompare(b.name));
+    return arr;
+  };
+  R.myRank = function () {
+    const list = R.ranks();
+    const i = list.findIndex(p => p.me);
+    return i < 0 ? 0 : i + 1;
+  };
+
+  function ensureMe() {
+    const id = CC.rt.id();
+    let p = R.players.get(id);
+    if (!p) {
+      p = { id, name: myName(), num: myNum(), clears: 0, score: 0, me: true };
+      R.players.set(id, p);
+    }
+    return p;
+  }
+
+  /* ── 실시간 전송 ──────────────────────────────────────── */
+  function send(payload) {
     CC.rt.send('race', payload);
-    if (local) R.handle(payload, true);
+  }
+
+  function queueScore() {
+    const me = ensureMe();
+    pendingScore = {
+      kind: 'score', id: me.id, name: me.name, num: me.num,
+      clears: me.clears, score: me.score, roundId: R.roundId
+    };
+    const now = Date.now();
+    if (now - sendAt > 400) {
+      sendAt = now;
+      send(pendingScore);
+      pendingScore = null;
+    } else if (!R._flushTimer) {
+      R._flushTimer = setTimeout(() => {
+        R._flushTimer = 0;
+        if (pendingScore) { send(pendingScore); pendingScore = null; sendAt = Date.now(); }
+      }, 420);
+    }
   }
 
   /* ── 시작 ─────────────────────────────────────────────── */
-  R.start = function (text, opts) {
-    const o = opts || {};
-    if (!text) text = CC.pick(SENTENCES);
-    const payload = {
-      kind: 'start',
-      text,
-      by: o.by || (CC.me ? CC.me.name : '선생님'),
-      at: Date.now()
+  R.start = function (payload) {
+    const p = payload || {};
+    const roundId = p.roundId || ('r' + Date.now().toString(36));
+    R.roundId = roundId;
+    R.startAt = p.at || Date.now();
+    R.dur = p.dur || DUR;
+    R.mode = 'countdown';
+    R.host = !!p.host;
+    R.words = [];
+    R.players = new Map();
+    R.myClears = 0; R.myScore = 0; R.misses = 0; R.level = 1;
+    clearBots();
+    ensureMe();
+    if (R.host && CC.rt.mode() === 'local') spawnBots();
+    R.paint();
+    R.paintWords();
+
+    /* 카운트다운 → 시작 */
+    clearTimeout(countTimer);
+    clearTimeout(endTimer);
+    const remain = Math.max(0, (R.startAt + COUNTDOWN_MS) - Date.now());
+    countdownTick();
+    countTimer = setTimeout(() => beginRun(), remain);
+    /* 호스트는 늦게 들어온 친구에게 지금 상태를 알려 줍니다 */
+    if (R.host) {
+      clearInterval(stateTimer);
+      stateTimer = setInterval(() => {
+        if (R.mode !== 'running' && R.mode !== 'countdown') return;
+        send({ kind: 'state', roundId: R.roundId, at: R.startAt, dur: R.dur, host: true });
+      }, 2500);
+    }
+  };
+
+  function countdownTick() {
+    const el = $id('rc-count');
+    if (!el) return;
+    el.hidden = false;
+    const left = Math.ceil((R.startAt + COUNTDOWN_MS - Date.now()) / 1000);
+    el.textContent = left > 0 ? String(Math.min(left, 3)) : '시작!';
+    if (left > 0 && R.mode === 'countdown') setTimeout(countdownTick, 120);
+  }
+
+  function beginRun() {
+    if (R.mode !== 'countdown') return;
+    R.mode = 'running';
+    R.startAt = Date.now();
+    lastT = performance.now();
+    spawnAt = 0;
+    clearTimeout(endTimer);
+    endTimer = setTimeout(() => finish(), R.dur);
+    const el = $id('rc-count');
+    if (el) {
+      el.textContent = '시작!';
+      setTimeout(() => { if (el) el.hidden = true; }, 600);
+    }
+    R.paint();
+    focusInput();
+    startLoop();
+    if (CC.sfx) CC.sfx.pop();
+  }
+
+  function startLoop() {
+    cancelAnimationFrame(loopRaf);
+    lastT = performance.now();
+    const loop = (t) => {
+      if (R.mode !== 'running') return;
+      step(t);
+      loopRaf = requestAnimationFrame(loop);
     };
-    emit(payload, !o.remote);
-    if (!o.remote) {
-      CC.sfx.pop();
-      CC.ui.toast('⚡ 타자 대결 시작! 문장을 정확히 입력하세요');
+    loopRaf = requestAnimationFrame(loop);
+  }
+
+  /* ── 종료 ─────────────────────────────────────────────── */
+  function finish(early) {
+    if (R.mode !== 'running' && R.mode !== 'countdown') return;
+    R.mode = 'done';
+    cancelAnimationFrame(loopRaf);
+    clearTimeout(endTimer);
+    clearInterval(stateTimer);
+    clearBots();
+    if (pendingScore) { send(pendingScore); pendingScore = null; }
+    const me = ensureMe();
+    send({ kind: 'end', roundId: R.roundId, id: me.id, name: me.name, num: me.num, clears: me.clears, score: me.score });
+    const el = $id('rc-count');
+    if (el) el.hidden = true;
+    R.paint();
+    R.paintWords();
+    if (CC.sfx) CC.sfx.cheer();
+    if (R.root) resultOverlay();
+  }
+
+  /* ── 떨어지는 낱말 ────────────────────────────────────── */
+  function fieldSize() {
+    const f = $id('rc-field');
+    const r = f ? f.getBoundingClientRect() : { width: 640, height: 320 };
+    return { w: Math.max(280, r.width), h: Math.max(200, r.height) };
+  }
+
+  function pool() {
+    if (R.level <= 2) return WORDS_1;
+    if (R.level <= 4) return WORDS_1.concat(WORDS_2);
+    return WORDS_2.concat(WORDS_1);
+  }
+
+  function spawnWord() {
+    const { w, h } = fieldSize();
+    const text = CC.pick(pool());
+    if (R.words.some(o => o.text === text)) return;
+    const width = Math.min(w - 40, 34 + text.length * 22);
+    let x = 24 + Math.random() * Math.max(10, w - width - 44);
+    for (let i = 0; i < 12; i++) {
+      const clash = R.words.some(o => o.y < 84 && Math.abs((o.x + o.w / 2) - (x + width / 2)) < (o.w + width) / 2 + 10);
+      if (!clash) break;
+      x = 24 + Math.random() * Math.max(10, w - width - 44);
     }
+    const fallSec = Math.max(2.7, 5.2 - R.level * 0.4);
+    R.words.push({
+      text, x, y: -46, w: width, h: 40,
+      vy: h / fallSec * 1000,   /* px per second */
+      color: CC.pick(['#FFB3C7', '#8FD3FF', '#9BDD8A', '#FFD166', '#BDA9FF', '#FFB38A', '#7FE3C0'])
+    });
+    R.paintWords();
+  }
+
+  function step(t) {
+    const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
+    lastT = t;
+    const { h } = fieldSize();
+    const bottom = h - 34;
+
+    if (!spawnAt) spawnAt = t + 450;
+    if (t >= spawnAt) {
+      spawnWord();
+      const gap = Math.max(360, 780 - R.level * 50);
+      spawnAt = t + gap * (0.75 + Math.random() * 0.5);
+    }
+
+    const nodes = $id('rc-words');
+    for (let i = R.words.length - 1; i >= 0; i--) {
+      const w = R.words[i];
+      w.y += w.vy * dt / 1000;
+      if (w.y >= bottom) {
+        R.words.splice(i, 1);
+        R.misses++;
+        if (w.el && w.el.parentNode) w.el.remove();
+        continue;
+      }
+      if (w.el) w.el.style.transform = `translate(${w.x}px, ${w.y}px)`;
+    }
+    /* 시간 표시 */
+    const left = R.startAt + R.dur - Date.now();
+    const tm = $id('rc-time');
+    if (tm) tm.textContent = fmtSec(left);
+    const bar = $id('rc-bar');
+    if (bar) bar.style.width = Math.max(0, Math.min(100, (left / R.dur) * 100)) + '%';
+    if (nodes) nodes.dataset.n = String(R.words.length);
+    if (left <= 0) finish();
+  }
+
+  function wordEl(w) {
+    const d = document.createElement('span');
+    d.className = 'race2-word';
+    d.style.borderColor = w.color;
+    d.style.color = w.color;
+    d.textContent = w.text;
+    return d;
+  }
+
+  R.paintWords = function () {
+    const box = $id('rc-words');
+    if (!box) return;
+    /* 지워진 낱말 DOM 정리 */
+    Array.from(box.children).forEach(el => {
+      if (!R.words.some(w => w.el === el)) el.remove();
+    });
+    R.words.forEach(w => {
+      if (!w.el) {
+        w.el = wordEl(w);
+        w.el.style.transform = `translate(${w.x}px, ${w.y}px)`;
+        box.appendChild(w.el);
+      }
+      w.el.style.borderColor = w.color;
+      w.el.style.color = w.color;
+    });
+    highlightTyped();
   };
 
-  R.handle = function (payload, fromMe) {
-    if (!payload) return;
-    if (payload.kind === 'start') {
-      R.mode = 'running';
-      R.text = payload.text;
-      R.startLocal = Date.now();
-      R.winner = null;
-      R.ranks = [];
-      clearBots();
-      if (CC.rt.isDemo() || CC.rt.mode() === 'local') scheduleBots(R.text);
-      R.paint();
-      if (R.root && !fromMe) CC.sfx.pop();
-      return;
-    }
-    if (payload.kind === 'finish') {
-      const entry = {
-        name: payload.name, num: payload.num,
-        ms: payload.ms, cpm: payload.cpm || 0, me: payload.id === CC.rt.id()
-      };
-      if (R.ranks.some(r => r.name === entry.name && r.num === entry.num)) return;
-      R.ranks.push(entry);
-      R.ranks.sort((a, b) => a.ms - b.ms);
-      R.winner = R.ranks[0];
-      if (R.mode === 'idle') R.mode = 'running';
-      R.paint();
-      if (!fromMe) CC.sfx.tick();
-      return;
-    }
-    if (payload.kind === 'reset') {
-      R.mode = 'idle'; R.text = ''; R.winner = null; R.ranks = [];
-      clearBots();
-      R.paint();
-    }
-  };
+  function highlightTyped() {
+    const inp = $id('rc-input');
+    const v = (inp && inp.value || '').trim();
+    R.words.forEach(w => {
+      if (!w.el) return;
+      w.el.classList.toggle('is-match', !!v && w.text === v);
+      w.el.classList.toggle('is-near', !!v && v.length > 0 && w.text.startsWith(v));
+    });
+  }
 
-  function scheduleBots(text) {
-    const peers = CC.rt.peersList().filter(p => !p.teacher);
-    const pool = peers.slice();
-    const n = Math.min(4, pool.length);
-    for (let i = 0; i < n; i++) {
-      const p = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
-      if (!p) continue;
-      const perChar = CC.rand(170, 320);
-      const ms = Math.round(text.length * perChar + CC.rand(140, 900));
-      const t = setTimeout(() => {
-        R.handle({
-          kind: 'finish', name: p.name, num: p.num, ms,
-          cpm: Math.round((text.length / ms) * 60000), id: p.id
-        }, false);
-      }, ms);
-      botTimers.push(t);
+  /* ── 입력 ─────────────────────────────────────────────── */
+  function focusInput() {
+    const inp = $id('rc-input');
+    if (!inp) return;
+    try { inp.focus(); } catch (e) {}
+  }
+
+  function clearInput() {
+    const el = $id('rc-input');
+    if (!el) return;
+    if (!composing) {
+      el.value = '';
+      pendingClear = false;
+      try { el.setSelectionRange(0, 0); } catch (e) {}
+      return;
     }
-    /* 아주 가끔 봇이 늦게 도착 */
-    if (n === 0) {
-      const ms = Math.round(text.length * 260 + 900);
-      botTimers.push(setTimeout(() => {
-        R.handle({ kind: 'finish', name: '연습 봇', num: 0, ms, cpm: Math.round((text.length / ms) * 60000), id: 'bot' }, false);
-      }, ms));
+    pendingClear = true;
+    el.value = '';
+    const done = () => {
+      if (!el) return;
+      const v = el.value || '';
+      const residual = !v || (lastHitText && lastHitText.length > v.length && lastHitText.endsWith(v));
+      if (residual) el.value = '';
+      pendingClear = false;
+      try { el.setSelectionRange(0, 0); } catch (e) {}
+      focusInput();
+    };
+    requestAnimationFrame(done);
+    setTimeout(done, 60);
+  }
+
+  function check() {
+    if (R.mode !== 'running') return;
+    const inp = $id('rc-input');
+    if (!inp) return;
+    const v = (inp.value || '').trim();
+    if (!v) return;
+    const hits = R.words.filter(w => w.text === v).sort((a, b) => b.y - a.y);
+    const hit = hits[0];
+    if (!hit) { highlightTyped(); return; }
+    /* 터뜨리기 */
+    R.words.splice(R.words.indexOf(hit), 1);
+    lastHitText = hit.text;
+    R.myClears++;
+    R.level = 1 + Math.floor(R.myClears / 8);
+    const gained = 10 + hit.text.length * 5;
+    R.myScore += gained;
+    const me = ensureMe();
+    me.clears = R.myClears; me.score = R.myScore;
+    popWord(hit, gained);
+    clearInput();
+    queueScore();
+    if (CC.sfx) CC.sfx.pop();
+    R.paint();
+    if (R.myClears % 8 === 0 && CC.sfx) {
+      CC.sfx.level();
+      const badge = $id('rc-level');
+      if (badge) badge.textContent = 'Lv ' + R.level;
     }
   }
 
-  /* ── 내 기록 ──────────────────────────────────────────── */
-  R.myFinish = function () {
-    if (R.mode !== 'running' || !R.text) return;
-    if (R.ranks.some(r => r.me)) return;
-    const ms = Date.now() - R.startLocal;
-    const cpm = Math.round((R.text.length / ms) * 60000);
-    const payload = {
-      kind: 'finish', id: CC.rt.id(),
-      name: CC.me ? CC.me.name : '나',
-      num: CC.me ? CC.me.num : 0,
-      ms, cpm
-    };
-    if (cpm > (CC.best.race || 0)) CC.saveBest({ race: cpm });
-    emit(payload, true);
-    CC.sfx.cheer();
-    const myRank = R.ranks.findIndex(r => r.me) + 1;
-    CC.ui.toast(myRank === 1 ? '🏆 1등! 대결에서 이겼어요!' : `${myRank}등! ${(ms / 1000).toFixed(2)}초`);
-  };
+  function popWord(w, gained) {
+    const box = $id('rc-words');
+    if (!box) return;
+    if (w.el) w.el.remove();
+    const sp = document.createElement('span');
+    sp.className = 'race2-spark';
+    sp.textContent = '+' + gained;
+    sp.style.left = (w.x + w.w / 2) + 'px';
+    sp.style.top = (w.y + 6) + 'px';
+    box.appendChild(sp);
+    setTimeout(() => sp.remove(), 700);
+  }
 
-  /* ── 화면 갱신 ────────────────────────────────────────── */
+  function bindInput() {
+    const inp = $id('rc-input');
+    const go = $id('rc-go');
+    if (!inp || bindDone === inp) return;
+    bindDone = inp;
+    inp.addEventListener('input', () => { check(); });
+    inp.addEventListener('compositionstart', () => { composing = true; });
+    inp.addEventListener('compositionend', () => { composing = false; check(); });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); check(); }
+    });
+    if (go) go.onclick = () => { check(); focusInput(); };
+    focusInput();
+  }
+
+  /* ── 봇 (로컬 데모에서만) ─────────────────────────────── */
+  function spawnBots() {
+    const peers = CC.rt.peersList().filter(p => p && !p.teacher && !p.me && p.name);
+    const pool = CC.shuffle(peers).slice(0, 4);
+    const names = pool.map(p => ({ name: p.name, num: p.num, id: p.id }));
+    if (!names.length) names.push({ name: '연습 봇', num: 0, id: 'bot' });
+    names.forEach((n, i) => {
+      const p = { id: 'bot_' + n.id, name: n.name, num: n.num, clears: 0, score: 0, demo: true };
+      R.players.set(p.id, p);
+      const speed = 1500 + i * 260 + Math.random() * 500;
+      const tick = () => {
+        if (R.mode !== 'running') {
+          if (R.mode === 'countdown') botTimers.push(setTimeout(tick, 700));
+          return;
+        }
+        if (Math.random() < 0.86) {
+          p.clears++;
+          p.score += 10 + 2 * (2 + Math.floor(Math.random() * 3)) * 5;
+          R.paint();
+        }
+        botTimers.push(setTimeout(tick, speed * (0.7 + Math.random() * 0.7)));
+      };
+      botTimers.push(setTimeout(tick, 500 + i * 400));
+    });
+  }
+
+  function clearBots() {
+    botTimers.forEach(t => clearTimeout(t));
+    botTimers = [];
+    clearTimeout(botTimer);
+    botTimer = 0;
+  }
+
+  /* ── 화면 ─────────────────────────────────────────────── */
   R.paint = function () {
-    const root = R.root;
-    if (root) {
-      const status = root.querySelector('#rc-status');
-      const sent = root.querySelector('#rc-sentence');
-      const inputWrap = root.querySelector('#rc-input-wrap');
-      const list = root.querySelector('#rc-list');
-      if (!status) return;
+    const list = $id('rc-list');
+    const status = $id('rc-status');
+    if (!list || !status) return;
+    const host = isHostAllowed();
 
-      if (R.mode === 'idle') {
-        status.innerHTML = `<div class="race-wait">⌨️ 아직 대결이 시작되지 않았어요.<br><b>선생님이 문장을 출제</b>하면 모두 함께 시작해요!</div>`;
-        sent.textContent = '';
-        inputWrap.innerHTML = '';
-        list.innerHTML = '';
-      } else {
-        const meEntry = R.ranks.find(r => r.me);
-        if (R.mode === 'running' && !meEntry) {
-          status.innerHTML = `<div class="race-win"><span class="rw-ico">⚡</span><div><b>대결 중!</b><br><span>가장 먼저 정확히 입력하면 1등이에요</span></div></div>`;
-        } else if (R.winner) {
-          status.innerHTML = `<div class="race-win"><span class="rw-ico">🏆</span><div>
-            <b>1등 ${CC.esc(R.winner.name)}</b> · ${(R.winner.ms / 1000).toFixed(2)}초
-            <br><span>${R.winner.cpm}타/분 · 교실 대형 스크린에 표시돼요</span></div></div>`;
-        }
-        sent.textContent = R.text;
-        /* 입력창은 최초 1회만 생성 */
-        if (!inputWrap.querySelector('#rc-input')) {
-          inputWrap.innerHTML = `<input class="race-input" id="rc-input" placeholder="여기를 누르고 문장을 따라 치세요!" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">`;
-          bindInput(root);
-        }
-        bindInput(root);
-      }
+    const startBtn = $id('rc-start');
+    if (startBtn) startBtn.hidden = !host;
+    const stopBtn = $id('rc-stop');
+    if (stopBtn) stopBtn.hidden = !(host && (R.mode === 'running' || R.mode === 'countdown'));
 
-      /* 순위표 */
-      if (R.ranks.length) {
-        list.innerHTML = R.ranks.slice(0, 8).map((r, i) => `
-          <div class="rank p${i + 1} ${r.me ? 'me' : ''}">
-            <span class="pos">${i + 1}</span>
-            <span class="nm">${CC.esc(r.name)}${r.me ? ' (나)' : ''}</span>
-            <span class="tm">${(r.ms / 1000).toFixed(2)}초</span>
-          </div>`).join('');
-      } else if (R.mode !== 'idle') {
-        list.innerHTML = `<div class="race-wait" style="padding:11px">아직 결승선을 통과한 사람이 없어요. 첫 번째 주자가 되어 보세요!</div>`;
-      }
+    if (R.mode === 'idle') {
+      status.innerHTML = `<div class="race2-wait">${host
+        ? '👩‍🏫 <b>시작하기</b>를 누르면 3·2·1 후 바로 시작해요!'
+        : '⏳ 선생님이 시작하기를 누르면 바로 시작돼요. 조금만 기다려요!'}</div>`;
+    } else if (R.mode === 'countdown') {
+      status.innerHTML = `<div class="race2-live"><span class="rl-ico">⌨️</span><b>곧 시작해요!</b><i>손가락을 키보드에!</i></div>`;
+    } else if (R.mode === 'running') {
+      const left = Math.max(0, R.startAt + R.dur - Date.now());
+      status.innerHTML = `<div class="race2-live"><span class="rl-ico">⌨️</span><b>대결 중!</b>
+        <i>남은 시간 <b id="rc-time">${fmtSec(left)}</b> · <span id="rc-level">Lv ${R.level}</span></i>
+        <div class="race2-progress"><i id="rc-bar" style="width:${(left / R.dur) * 100}%"></i></div></div>`;
+    } else {
+      const ranks = R.ranks();
+      const win = ranks[0];
+      status.innerHTML = `<div class="race2-done"><span class="rl-ico">🏆</span>
+        <b>${win ? CC.esc(win.name) + ' 1등!' : '대결 끝'}</b>
+        <i>${win ? '낱말 ' + win.clears + '개 · ' + win.score + '점' : ''}</i></div>`;
     }
-    /* 교실 스크린 */
+
+    const mine = ensureMe();
+    const mc = $id('rc-myclears'); if (mc) mc.textContent = mine.clears;
+    const ms = $id('rc-myscore'); if (ms) ms.textContent = mine.score;
+    const mr = $id('rc-myrank');
+    if (mr) {
+      const r = R.myRank();
+      mr.textContent = r ? r + '위' : '-위';
+    }
+    const mi = $id('rc-miss'); if (mi) mi.textContent = R.misses;
+
+    const ranks = R.ranks();
+    if (!ranks.length) {
+      list.innerHTML = `<div class="race2-rank-empty">아직 점수가 없어요.<br>첫 낱말을 터뜨려 보세요!</div>`;
+    } else {
+      list.innerHTML = ranks.slice(0, 8).map((p, i) => `
+        <div class="race2-row p${i + 1}${p.me ? ' me' : ''}">
+          <span class="rr-pos">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+          <span class="rr-nm">${CC.esc(p.name)}${p.me ? ' <em>(나)</em>' : ''}</span>
+          <span class="rr-sc"><b>${p.clears}</b>개</span>
+        </div>`).join('');
+    }
+
+    const hint = $id('rc-hint');
+    if (hint) {
+      hint.hidden = R.mode === 'running' || R.mode === 'countdown';
+      hint.textContent = R.mode === 'done' ? '한 판 더 하려면 선생님이 다시 시작하기를 눌러요!' : '';
+    }
+    const inp = $id('rc-input');
+    if (inp) inp.disabled = R.mode !== 'running';
+    const go = $id('rc-go');
+    if (go) go.disabled = R.mode !== 'running';
+
     if (CC.app && CC.app.syncScreen) CC.app.syncScreen();
   };
 
-  function bindInput(root) {
-    const input = root.querySelector('#rc-input');
-    if (!input || input.dataset.bound === '1') {
-      if (input && R.mode === 'running') input.focus();
+  function resultOverlay() {
+    const ovl = $id('rc-result');
+    if (!ovl) return;
+    const ranks = R.ranks();
+    const me = ranks.find(p => p.me);
+    const rank = me ? ranks.indexOf(me) + 1 : 0;
+    ovl.hidden = false;
+    ovl.innerHTML = `<div class="race2-card">
+      <span class="rc-emoji">${rank === 1 ? '🏆' : rank && rank <= 3 ? '🎉' : '⌨️'}</span>
+      <h3>${rank === 1 ? '우리 반 1등!' : '대결 끝!'}</h3>
+      <p>${me ? `낱말 <b>${me.clears}개</b> · <b>${me.score}점</b> · ${rank}위` : '다음 판에서 만나요!'}</p>
+      <div class="race2-podium">
+        ${ranks.slice(0, 3).map((p, i) => `<span class="rp p${i + 1}">${i + 1}위 ${CC.esc(p.name)} <b>${p.clears}</b>개</span>`).join('')}
+      </div>
+      <div class="ovl-actions"><button class="btn btn-sky" id="rc-close">확인</button></div>
+    </div>`;
+    const b = $id('rc-close');
+    if (b) b.onclick = () => { ovl.hidden = true; };
+  }
+
+  /* ── 받기 ─────────────────────────────────────────────── */
+  R.handle = function (payload) {
+    if (!payload) return;
+    if (payload.kind === 'start') {
+      if (payload.roundId && payload.roundId === R.roundId && R.mode === 'running') return;
+      if (R.mode === 'running') return;     /* 이미 진행 중이면 무시 */
+      R.start({ roundId: payload.roundId, at: payload.at, dur: payload.dur, host: false });
       return;
     }
-    input.dataset.bound = '1';
-    const sentEl = root.querySelector('#rc-sentence');
+    if (payload.kind === 'state') {
+      if (payload.roundId === R.roundId) return;
+      /* 늦게 들어온 친구: 지금 진행 중인 판에 합류 */
+      const endAt = (payload.at || 0) + COUNTDOWN_MS + ((payload.dur || DUR));
+      if (Date.now() > endAt) return;
+      R.start({ roundId: payload.roundId, at: payload.at, dur: payload.dur, host: false });
+      return;
+    }
+    if (payload.kind === 'ping') {
+      /* 늦게 들어온 친구의 물음 — 호스트가 지금 판 정보를 알려 줍니다 */
+      if (R.host && (R.mode === 'running' || R.mode === 'countdown')) {
+        send({ kind: 'state', roundId: R.roundId, at: R.startAt, dur: R.dur, host: true });
+      }
+      return;
+    }
+    if (payload.kind === 'score') {
+      if (payload.roundId && R.roundId && payload.roundId !== R.roundId) return;
+      const id = payload.id;
+      if (!id || id === CC.rt.id()) return;
+      const prev = R.players.get(id) || { id, name: payload.name, num: payload.num };
+      prev.name = payload.name || prev.name;
+      prev.num = payload.num != null ? payload.num : prev.num;
+      prev.clears = Math.max(prev.clears || 0, payload.clears || 0);
+      prev.score = Math.max(prev.score || 0, payload.score || 0);
+      R.players.set(id, prev);
+      if (R.mode === 'running' || R.mode === 'done') R.paint();
+      return;
+    }
+    if (payload.kind === 'end') {
+      if (payload.roundId && R.roundId && payload.roundId !== R.roundId) return;
+      if (payload.id && payload.id !== CC.rt.id()) {
+        const prev = R.players.get(payload.id) || { id: payload.id };
+        prev.name = payload.name || prev.name;
+        prev.clears = Math.max(prev.clears || 0, payload.clears || 0);
+        prev.score = Math.max(prev.score || 0, payload.score || 0);
+        R.players.set(payload.id, prev);
+      }
+      if (R.mode === 'running' || R.mode === 'countdown') finish();
+      else R.paint();
+      return;
+    }
+    if (payload.kind === 'reset') {
+      R.reset();
+    }
+  };
 
-    input.addEventListener('input', () => {
-      if (R.mode !== 'running') return;
-      let v = input.value;
-      if (R.text.startsWith(v)) {
-        /* 올바른 진행 */
-      }
-      /* 글자별 색칠 */
-      if (sentEl) {
-        sentEl.innerHTML = R.text.split('').map((ch, i) => {
-          if (i >= v.length) return CC.esc(ch);
-          return v[i] === ch ? `<span class="ok">${CC.esc(ch)}</span>` : `<span class="bad">${CC.esc(ch)}</span>`;
-        }).join('');
-      }
-      if (v === R.text) {
-        input.disabled = true;
-        input.value = '';
-        setTimeout(() => R.myFinish(), 60);
-      }
-    });
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && R.mode === 'running') {
-        e.preventDefault();
-        if (input.value === R.text) R.myFinish();
-      }
-    });
-    setTimeout(() => { try { input.focus(); } catch (e) {} }, 40);
-  }
+  R.reset = function () {
+    R.mode = 'idle';
+    R.roundId = '';
+    R.words = [];
+    R.players = new Map();
+    R.myClears = 0; R.myScore = 0; R.misses = 0; R.level = 1;
+    cancelAnimationFrame(loopRaf);
+    clearTimeout(countTimer); clearTimeout(endTimer); clearTimeout(stateTimer);
+    clearBots();
+    bindDone = null;
+    const box = $id('rc-words');
+    if (box) box.innerHTML = '';
+    const ovl = $id('rc-result');
+    if (ovl) ovl.hidden = true;
+    R.paint();
+  };
 
   /* ── 모달 ─────────────────────────────────────────────── */
   CC.games.race = {
     open() {
-      const isTeacher = CC.me && CC.me.teacher;
-      const demo = CC.rt.isDemo() || CC.rt.mode() === 'local';
+      const host = isHostAllowed();
       const html = `
-        <div class="race-wrap">
-          <div id="rc-status"></div>
-          <div class="race-sentence" id="rc-sentence"></div>
-          <div id="rc-input-wrap"></div>
-          <div id="rc-list" class="race-list"></div>
-
-          <div class="race-set" id="rc-set">
-            ${(isTeacher || demo) ? `
-              <div class="row-inline" style="gap:6px;flex-wrap:wrap">
-                <input id="rc-text" placeholder="출제할 문장을 입력하세요 (비우면 랜덤)" maxlength="60">
-                <button class="btn btn-sm btn-yellow" id="rc-start">⚡ 출제하고 시작</button>
-                <button class="btn btn-sm btn-sky" id="rc-random">🎲 랜덤 시작</button>
-              </div>
-              <p style="margin:0;font-size:10.5px;color:#8A7566">${isTeacher
-                ? '선생님이 시작하면 우리 반 전체 화면에 같은 문장이 뜨고, 교실 대형 스크린에 1등이 표시돼요.'
-                : '데모 모드에서는 내가 시작해 봇 친구 4명과 대결할 수 있어요. (Supabase 연결 시 선생님이 출제)'}</p>
-            ` : `<p style="margin:0;font-size:11px;color:#8A7566">선생님이 문장을 출제하면 자동으로 시작돼요. 조금만 기다려 주세요!</p>`}
+        <div class="race2">
+          <div class="race2-top">
+            <div id="rc-status"></div>
+            <div class="race2-mine">
+              <span class="rm-chip is-hot"><b id="rc-myclears">0</b>개</span>
+              <span class="rm-chip is-mint"><b id="rc-myscore">0</b>점</span>
+              <span class="rm-chip is-sky"><b id="rc-myrank">-위</b></span>
+              <span class="rm-chip">놓침 <b id="rc-miss">0</b></span>
+            </div>
           </div>
+
+          <div class="race2-main">
+            <div class="race2-field" id="rc-field">
+              <div class="race2-words" id="rc-words"></div>
+              <div class="race2-line"></div>
+              <div class="race2-count" id="rc-count" hidden>3</div>
+              <div class="race2-hint" id="rc-hint">선생님이 <b>시작하기</b>를 누르면 낱말이 떨어져요</div>
+            </div>
+            <aside class="race2-rank">
+              <h4>🏆 실시간 순위 <small>맞힌 낱말</small></h4>
+              <div class="race2-list" id="rc-list"></div>
+              <p class="race2-note">낱말을 많이 터뜨린 친구가 1등!<br>교실 칠판에 1등이 크게 나와요.</p>
+            </aside>
+          </div>
+
+          <div class="race2-inputrow">
+            <input class="race2-input" id="rc-input" type="text" maxlength="12" autocomplete="off"
+              autocapitalize="off" spellcheck="false" placeholder="떨어지는 낱말을 치고 Enter!" disabled>
+            <button class="race2-go" id="rc-go" disabled>치기!</button>
+          </div>
+
+          <div class="race2-set" id="rc-set">
+            <button class="btn btn-yellow" id="rc-start" ${host ? '' : 'hidden'}>▶ 시작하기</button>
+            <button class="btn btn-gray" id="rc-stop" hidden>⏹ 그만하기</button>
+            <span class="race2-set-note">${host
+              ? '주제를 낼 필요 없어요. <b>시작하기</b>만 누르면 낱말이 떨어집니다.'
+              : '선생님이 시작하면 자동으로 시작돼요.'}</span>
+          </div>
+
+          <div class="race2-result" id="rc-result" hidden></div>
         </div>`;
 
       CC.ui.openModal({
-        icon: '⚡', title: '타자 대결', sub: '실시간 스피드 대결 — 가장 먼저 정확히!',
-        size: 'md', body: html,
+        icon: '⚡', title: '타자 대결 — 산성비 낱말', sub: '떨어지는 낱말을 쳐서 터뜨려요 · 가장 많이 맞힌 친구가 1등!',
+        size: 'lg', body: html,
         onMount(root) {
           R.root = root;
-          const t = root.querySelector('#rc-text');
+          bindInput();
           const startBtn = root.querySelector('#rc-start');
-          const randBtn = root.querySelector('#rc-random');
           if (startBtn) startBtn.onclick = () => {
-            CC.sfx.click();
-            const val = (t.value || '').trim();
-            R.start(val || CC.pick(SENTENCES));
+            if (CC.sfx) CC.sfx.click();
+            const roundId = 'r' + Date.now().toString(36);
+            const payload = { kind: 'start', roundId, at: Date.now(), dur: DUR, host: true, by: myName() };
+            send(payload);
+            R.start(payload);
           };
-          if (randBtn) randBtn.onclick = () => {
-            CC.sfx.click();
-            if (t) t.value = CC.pick(SENTENCES);
-            R.start((t && t.value) || CC.pick(SENTENCES));
+          const stopBtn = root.querySelector('#rc-stop');
+          if (stopBtn) stopBtn.onclick = () => {
+            if (CC.sfx) CC.sfx.click();
+            send({ kind: 'end', roundId: R.roundId, early: true });
+            finish(true);
           };
-          if (R.mode === 'running' && !CC.rt.isDemo() && !isTeacher && R.winner == null) {
-            /* 진행 중이면 바로 입력 가능 */
+          R.paint();
+          R.paintWords();
+          if (R.mode === 'running') {
+            startLoop();
+            setTimeout(focusInput, 60);
+          } else if (R.mode === 'done') {
+            resultOverlay();
           }
-          setTimeout(() => R.paint(), 30);
+          /* 들어오자마자 진행 중인 판이 있는지 물어봐요 */
+          setTimeout(() => send({ kind: 'ping' }), 260);
         },
-        onClose() { R.root = null; }
+        onClose() {
+          R.root = null;
+          bindDone = null;
+          cancelAnimationFrame(loopRaf);
+          if (R.mode === 'countdown') {
+            /* 시작 전에 창을 닫으면 이번 판은 취소 */
+            clearTimeout(countTimer); clearTimeout(endTimer); clearInterval(stateTimer);
+            clearBots();
+            R.mode = 'idle';
+          }
+          /* 대결 중에 창을 닫아도 순위는 계속 돼요 (교실 칠판에 현황 표시) */
+        }
       });
     },
     start: R.start,
-    handle: R.handle
+    handle: R.handle,
+    reset: R.reset,
+    /* 테스트용 */
+    state() {
+      return {
+        mode: R.mode, roundId: R.roundId, words: R.words.length,
+        myClears: R.myClears, ranks: R.ranks().map(p => ({ name: p.name, clears: p.clears, me: !!p.me }))
+      };
+    }
   };
 })();

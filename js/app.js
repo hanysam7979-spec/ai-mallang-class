@@ -485,7 +485,8 @@
 
     /* 반 이름 · 좌석 · 전광판 */
     fillClassSelect();
-    CC.race.mode = 'idle'; CC.race.winner = null; CC.race.ranks = [];
+    if (CC.games.race && CC.games.race.reset) CC.games.race.reset();
+    else { CC.race.mode = 'idle'; }
     state.screen = { mode: 'welcome' };
     CC.player.refreshBoxes();
     CC.scene.build(occupiedSet(), 0);
@@ -658,8 +659,11 @@
 
   function currentScreen() {
     const r = CC.race;
-    if (r && (r.mode === 'running' || r.mode === 'done')) {
-      return { mode: r.winner ? 'race' : 'race-wait', text: r.text, winner: r.winner, rank: r.ranks };
+    if (r && (r.mode === 'running' || r.mode === 'countdown' || r.mode === 'done')) {
+      const ranks = (CC.games.race && CC.games.race.state)
+        ? CC.games.race.state().ranks : (r.ranks || []);
+      return { mode: r.mode === 'done' ? 'race' : 'race-wait', phase: r.mode,
+        winner: r.mode === 'done' ? ranks[0] : null, rank: ranks };
     }
     if (state.screen.mode === 'notice' && state.screen.notice) {
       return { mode: 'notice', notice: state.screen.notice };
@@ -907,7 +911,8 @@
       state.players.clear();
       state.mePlayer = null;
       CC.me = null;
-      CC.race.mode = 'idle'; CC.race.winner = null; CC.race.ranks = [];
+      if (CC.games.race && CC.games.race.reset) CC.games.race.reset();
+      else { CC.race.mode = 'idle'; }
       const login = document.getElementById('login');
       if (login) login.classList.remove('hide');
       CC.ui.updateCounts(0, CC.classTotal());

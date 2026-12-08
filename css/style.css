@@ -625,6 +625,13 @@ html.is-restoring .login{display:none}
 
 /* ── 블록 코딩 ────────────────────────────────────────── */
 .mz-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mz-levels{display:flex;gap:6px;flex-wrap:wrap}
+.mz-lv{padding:7px 12px;border-radius:12px;font-size:12px;font-weight:900;color:#8F82A6;background:#F5F1FF;border:1.5px solid transparent;transition:all .14s}
+.mz-lv small{font-size:10px;font-weight:800;color:#B3A6C6;margin-left:3px}
+.mz-lv:hover{background:#EFE9FF}
+.mz-lv.is-on{color:#14547A;background:linear-gradient(160deg,#CBEDFF,#8FD3FF);border-color:#7FC8EE;box-shadow:0 4px 10px rgba(80,160,220,.22)}
+.mz-lv.is-on small{color:#3D7D9C}
+.mz-lv-desc{font-size:10.5px;font-weight:700;color:#8A9A78;line-height:1.4}
 .mz-stages{display:flex;gap:5px;flex-wrap:wrap}
 .mz-stage{width:29px;height:28px;font-size:11px;font-weight:800;color:#A79BBE;background:#F5F1FF;border-radius:9px;transition:all .12s}
 .mz-stage.is-on{background:linear-gradient(160deg,#CBEDFF,#8FD3FF);color:#14547A;box-shadow:0 4px 10px rgba(80,160,220,.25)}
@@ -786,6 +793,86 @@ html.is-restoring .login{display:none}
 .rank.me{box-shadow:0 0 0 2px rgba(255,156,130,.45)}
 .race-wait{padding:16px;text-align:center;font-size:11.5px;font-weight:600;color:#8C82A6;background:#FBFAFF;border-radius:15px;line-height:1.7}
 .race-set{display:flex;flex-direction:column;gap:7px}
+
+/* ── 타자 대결 — 산성비 낱말 (v2) ─────────────────────── */
+.race2{display:flex;flex-direction:column;gap:9px;position:relative}
+.race2-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.race2-top>#rc-status{flex:1;min-width:200px}
+.race2-mine{display:flex;gap:5px;flex-wrap:wrap}
+.rm-chip{padding:5px 9px;border-radius:10px;background:#F7F3FF;font-size:10.5px;font-weight:800;color:#7A6C94}
+.rm-chip b{font-family:"Galmuri11","Noto Sans KR",monospace;font-size:13px;color:#5B4D72}
+.rm-chip.is-hot{background:#FFF1F5;color:#D8537E} .rm-chip.is-hot b{color:#D8537E}
+.rm-chip.is-mint{background:#EEFCF6;color:#1E8F72} .rm-chip.is-mint b{color:#1E8F72}
+.rm-chip.is-sky{background:#EFF8FF;color:#2E8CC4} .rm-chip.is-sky b{color:#2E8CC4}
+.race2-wait{padding:10px 14px;border-radius:14px;background:#FBFAFF;font-size:11.5px;font-weight:700;color:#8C82A6;line-height:1.6}
+.race2-wait b{color:#E4694A}
+.race2-live{display:flex;align-items:center;gap:9px;padding:8px 13px;border-radius:14px;background:linear-gradient(160deg,#FFF8DF,#FFEDBC);box-shadow:0 4px 12px rgba(220,169,47,.14);position:relative;overflow:hidden}
+.race2-live .rl-ico{font-size:19px}
+.race2-live b{font-size:13px;font-weight:900;color:#8A5C10}
+.race2-live i{font-size:11px;font-style:normal;font-weight:700;color:#A4761E}
+.race2-live i b{color:#8A5C10;font-family:"Galmuri11",monospace}
+.race2-progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(220,169,47,.18)}
+.race2-progress i{display:block;height:100%;background:linear-gradient(90deg,#FFCE4A,#FF9C7A);transition:width .2s linear}
+.race2-done{display:flex;align-items:center;gap:9px;padding:9px 13px;border-radius:14px;background:linear-gradient(160deg,#EFE9FF,#DCD0FF)}
+.race2-done b{font-size:14px;font-weight:900;color:#5A44A8}
+.race2-done i{font-size:11px;font-style:normal;color:#7A67B8;font-weight:700}
+.race2-main{display:grid;grid-template-columns:minmax(0,1fr) 214px;gap:10px}
+.race2-field{position:relative;height:clamp(230px,33vh,300px);border-radius:18px;overflow:hidden;
+  background:linear-gradient(170deg,#2B2350,#3E3170 55%,#241C46);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14)}
+.race2-words{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.race2-word{position:absolute;left:0;top:0;padding:7px 14px;border-radius:12px;background:rgba(255,255,255,.96);
+  font-size:19px;font-weight:900;letter-spacing:.5px;white-space:nowrap;border:2.5px solid #FFB3C7;will-change:transform;
+  box-shadow:0 4px 10px rgba(20,12,40,.28)}
+.race2-word.is-near{border-color:#FFD166;background:#FFFDF2}
+.race2-word.is-match{border-color:#FF5C8A;background:#FFFFFF;transform-origin:center}
+.race2-line{position:absolute;left:0;right:0;bottom:28px;height:0;border-top:2px dashed rgba(255,140,170,.45)}
+.race2-hint{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:12px;font-weight:800;color:rgba(255,255,255,.72);padding:0 16px;line-height:1.6}
+.race2-hint b{color:#FFD166}
+.race2-count{position:absolute;inset:0;display:grid;place-items:center;font-family:"Galmuri11",monospace;font-size:86px;font-weight:900;
+  color:#FFD166;text-shadow:0 6px 0 rgba(0,0,0,.28);animation:rcPop .45s ease}
+.race2-spark{position:absolute;font-family:"Galmuri11",monospace;font-size:15px;font-weight:900;color:#7FE3C0;
+  text-shadow:0 2px 0 rgba(0,0,0,.3);animation:rcSpark .7s ease-out forwards;pointer-events:none}
+.race2-rank{padding:10px;border-radius:16px;background:#FFFFFF;border:1.5px solid #F3EDE2;display:flex;flex-direction:column;gap:6px;min-height:200px}
+.race2-rank h4{margin:0;font-size:11.5px;font-weight:900;color:#8A7A93;display:flex;align-items:baseline;gap:4px}
+.race2-rank h4 small{font-size:9.5px;font-weight:700;color:#B3A6C6}
+.race2-list{display:flex;flex-direction:column;gap:4px;max-height:240px;overflow-y:auto}
+.race2-row{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:9px;background:#FBFAFF;font-size:11px;font-weight:700;color:#5B4D72}
+.race2-row .rr-pos{width:18px;text-align:center;font-size:10.5px;font-weight:900;color:#A79BBE}
+.race2-row .rr-nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.race2-row .rr-nm em{font-style:normal;color:#E4694A;font-weight:900;font-size:9.5px}
+.race2-row .rr-sc{font-family:"Galmuri11",monospace;font-size:10px;color:#8A7A93}
+.race2-row .rr-sc b{font-size:12.5px;color:#5A44A8}
+.race2-row.p1{background:linear-gradient(160deg,#FFF8DF,#FFEDBC)}
+.race2-row.p1 .rr-sc b{color:#8A5C10}
+.race2-row.p2{background:linear-gradient(160deg,#F7FBFF,#EAF4FB)}
+.race2-row.p3{background:linear-gradient(160deg,#FFF7F2,#FBEBDD)}
+.race2-row.me{box-shadow:inset 0 0 0 1.6px rgba(255,156,130,.55)}
+.race2-rank-empty{font-size:10.5px;font-weight:600;color:#B3A6C6;text-align:center;line-height:1.7;padding:18px 4px}
+.race2-note{margin:auto 0 0;font-size:9.5px;font-weight:600;color:#B3A6C6;line-height:1.5}
+.race2-inputrow{display:flex;gap:7px}
+.race2-input{flex:1;height:52px;padding:0 16px;border-radius:14px;border:1.6px solid #F0E4D8;background:#FFFFFF;
+  font-size:20px;font-weight:900;color:#2A2140;outline:none;text-align:center}
+.race2-input:focus{border-color:#FFB49E;box-shadow:0 0 0 4px rgba(255,180,158,.22)}
+.race2-input:disabled{background:#F7F4FA;color:#B3A6C6}
+.race2-go{width:92px;border-radius:14px;font-size:14px;font-weight:900;color:#7A4A18;
+  background:linear-gradient(160deg,#FFE9A8,#FFC75A);box-shadow:0 4px 10px rgba(206,138,24,.22)}
+.race2-go:disabled{background:#EFEAF4;color:#B3A6C6;box-shadow:none}
+.race2-set{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.race2-set-note{font-size:10px;font-weight:600;color:#8A7D9E}
+.race2-set-note b{color:#E4694A}
+.race2-result{position:absolute;inset:0;display:grid;place-items:center;background:rgba(26,18,46,.72);border-radius:22px;z-index:20}
+.race2-result .race2-card{padding:20px 26px;border-radius:20px;background:#FFFFFF;text-align:center;box-shadow:0 16px 40px rgba(20,10,40,.35);max-width:330px}
+.race2-card .rc-emoji{font-size:40px;line-height:1}
+.race2-card h3{margin:6px 0 2px;font-size:19px;font-weight:900;color:#2A2140}
+.race2-card p{margin:0;font-size:12.5px;font-weight:700;color:#6B5C88}
+.race2-card p b{color:#E4694A}
+.race2-podium{display:flex;flex-direction:column;gap:4px;margin-top:11px}
+.race2-podium .rp{padding:6px 10px;border-radius:9px;background:#FBFAFF;font-size:11px;font-weight:700;color:#5B4D72}
+.race2-podium .rp.p1{background:linear-gradient(160deg,#FFF8DF,#FFEDBC);color:#8A5C10}
+.race2-podium .rp b{font-family:"Galmuri11",monospace;color:#5A44A8}
+@keyframes rcPop{from{transform:scale(.4);opacity:.3}to{transform:scale(1);opacity:1}}
+@keyframes rcSpark{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
+@media (max-width:900px){.race2-main{grid-template-columns:1fr}.race2-rank{min-height:0}}
 
 /* ── 반응형 ───────────────────────────────────────────── */
 @media (max-width:1340px){

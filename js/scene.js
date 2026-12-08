@@ -234,16 +234,20 @@
       chalk('타자 대결', b.x + b.w / 2, b.y + 34, 30, CHALK2);
       box(ctx, b.x + 40, b.y + 52, b.w - 80, 2, 'rgba(255,255,255,.35)');
       if (scr.mode === 'race-wait') {
-        ctx.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(now / 380));
-        chalk('곧 시작!', b.x + b.w / 2, b.y + b.h / 2 + 6, 46, CHALK);
+        const running = scr.phase === 'running';
+        ctx.globalAlpha = running ? 0.75 + 0.25 * Math.abs(Math.sin(now / 520)) : 0.6 + 0.4 * Math.abs(Math.sin(now / 380));
+        chalk(running ? '대결 중!' : '곧 시작!', b.x + b.w / 2, b.y + b.h / 2 + 6, 46, CHALK);
         ctx.globalAlpha = 1;
-        chalk('모두 키보드에 손을 올려요', b.x + b.w / 2, b.y + b.h - 32, 16, CHALK);
+        const lead = (scr.rank || [])[0];
+        chalk(running
+          ? (lead && lead.clears ? '현재 1등 ' + lead.name + ' ' + lead.clears + '개' : '낱말을 쳐서 터뜨려요!')
+          : '모두 키보드에 손을 올려요', b.x + b.w / 2, b.y + b.h - 32, 16, CHALK);
       } else if (scr.winner) {
         chalk('1등  ' + scr.winner.name, b.x + b.w / 2, b.y + 96, 40, CHALK);
-        chalk((scr.winner.ms / 1000).toFixed(2) + '초 · ' + (scr.winner.cpm || 0) + '타',
+        chalk('낱말 ' + (scr.winner.clears || 0) + '개 · ' + (scr.winner.score || 0) + '점',
           b.x + b.w / 2, b.y + 142, 18, CHALK2);
         (scr.rank || []).slice(1, 3).forEach((r, i) => {
-          chalk((i + 2) + '위 ' + r.name, b.x + b.w / 2 + (i ? 90 : -90), b.y + 176, 15, CHALK);
+          chalk((i + 2) + '위 ' + r.name + ' ' + (r.clears || 0) + '개', b.x + b.w / 2 + (i ? 90 : -90), b.y + 176, 15, CHALK);
         });
       } else {
         chalk('대결 중...', b.x + b.w / 2, b.y + b.h / 2, 32, CHALK);

@@ -1,7 +1,8 @@
 /* ══════════════════════════════════════════════════════════════
    playground/game-typing.js — ⌨️ 재미있는 타자 놀이 (산성비 스타일)
-   · 위에서 떨어지는 한국어 낱말을 입력창에 쳐서 없애요
-   · 하트 3개 · 레벨업(8개마다) · 점수 · 분당 타수(타/분)
+   · 위에서 떨어지는 낱말을 입력창에 쳐서 없애요
+   · 한글 / 영어 두 가지 버전 (상단에서 바로 바꾸기)
+   · 하트 3개 · 레벨업(7개마다) · 점수 · 분당 타수(타/분)
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -18,6 +19,20 @@
       '이어폰', '폴더', '파일', '저장하기', '검색하기', '로봇', '코딩', '소프트웨어',
       '하드웨어', '데이터', '알고리즘', '화면보호기', '클릭하기', '컴퓨터']
   };
+  /* 영어 버전 — 초등 수준 3~8글자 (기초 → 심화) */
+  const POOL_EN = {
+    1: ['cat', 'dog', 'sun', 'sky', 'sea', 'cup', 'box', 'egg', 'fox', 'bus', 'red', 'blue',
+      'milk', 'book', 'tree', 'fish', 'bird', 'cake', 'star', 'moon', 'rain', 'frog', 'lamp',
+      'desk', 'lion', 'snow', 'game', 'hand', 'park', 'sand', 'king', 'ship', 'gold', 'nine'],
+    2: ['apple', 'smile', 'happy', 'music', 'water', 'green', 'robot', 'cloud', 'mouse', 'tiger',
+      'panda', 'candy', 'dance', 'dream', 'earth', 'friend', 'garden', 'guitar', 'honey', 'jelly',
+      'lemon', 'magic', 'ocean', 'paint', 'piano', 'queen', 'river', 'snack', 'train', 'whale',
+      'pencil', 'orange', 'sunset', 'planet', 'rocket'],
+    3: ['computer', 'keyboard', 'elephant', 'dinosaur', 'football', 'hospital', 'birthday', 'butterfly',
+      'chocolate', 'crocodile', 'detective', 'adventure', 'beautiful', 'wonderful', 'pineapple',
+      'sandwich', 'sunshine', 'treasure', 'notebook', 'painting', 'rainbow', 'science', 'teacher',
+      'together', 'tomorrow', 'umbrella', 'vacation', 'mountain', 'festival', 'exercise']
+  };
   const COLORS = ['#FFB3C7', '#8FD3FF', '#9BDD8A', '#FFD166', '#BDA9FF', '#FFB38A', '#7FE3C0'];
   const FONT = "700 27px Galmuri11, 'Noto Sans KR', sans-serif";
 
@@ -29,6 +44,7 @@
 
     mount(root) {
       const self = this;
+      this.lang = PG.store.get('cc.playground.typing.lang.v1', 'ko') === 'en' ? 'en' : 'ko';
       this.st = {
         playing: false, words: [], hearts: 3, level: 1, score: 0, cleared: 0,
         chars: 0, startedAt: 0, spawnAt: 0, cpm: 0, lastT: 0, flash: 0, best: PG.rank.personalBest('typing')
@@ -37,6 +53,10 @@
       this.pendingClear = false;
       this.lastHit = '';
       root.innerHTML = PG.gameHead('typing', `
+        <span class="tp-lang" id="tp-lang" role="group" aria-label="한글 / 영어 고르기">
+          <button type="button" data-lang="ko" class="is-on">한글</button>
+          <button type="button" data-lang="en">영어</button>
+        </span>
         <span class="chip is-hot">⭐ <b id="tp-score">0</b></span>
         <span class="chip is-mint">Lv <b id="tp-level">1</b></span>
         <span class="chip">⌨️ <b id="tp-cpm">0</b> 타/분</span>
@@ -56,6 +76,13 @@
       </div>`;
 
       PG.bindBack(root);
+      const langBox = PG.$('#tp-lang', root);
+      this.paintLang();
+      if (langBox) langBox.addEventListener('click', e => {
+        const b = e.target.closest('[data-lang]');
+        if (!b) return;
+        this.setLang(b.dataset.lang);
+      });
       this.canvas = PG.$('#tp-canvas', root);
       this.ctx = this.canvas.getContext('2d');
       this.stage = PG.$('#tp-stage', root);
@@ -119,7 +146,7 @@
         <span class="oc-emoji">⌨️</span>
         <h3>재미있는 타자 놀이</h3>
         <p>위에서 떨어지는 낱말을 입력창에 치면 <b>펑!</b> 하고 사라져요.</p>
-        <div class="oc-keys">· 하트는 <b>3개</b> — 낱말이 바닥에 닿으면 하나 줄어요<br>· <b>8개</b>를 없애면 레벨업! 점점 빨라져요<br>· 컴퓨터 용어 낱말도 나와요</div>
+        <div class="oc-keys">· 위쪽 <b>한글 / 영어</b> 버튼으로 낱말을 바꿀 수 있어요<br>· 하트는 <b>3개</b> — 낱말이 바닥에 닿으면 하나 줄어요<br>· <b>7개</b>를 없애면 레벨업! 점점 빨라져요</div>
         <div class="ovl-actions"><button class="btn btn-sky" id="tp-start">시작하기 →</button></div>
       </div>`;
       PG.$('#tp-start', ovl).addEventListener('click', () => this.start());
@@ -156,12 +183,30 @@
       this.spawn();
     },
 
+    setLang(lang) {
+      const next = lang === 'en' ? 'en' : 'ko';
+      if (next === this.lang) return;
+      this.lang = next;
+      PG.store.set('cc.playground.typing.lang.v1', next);
+      this.paintLang();
+      PG.sfx.click();
+      PG.toast(next === 'en' ? '영어 낱말로 바꿨어요! 🔤' : '한글 낱말로 바꿨어요! 🇰🇷');
+      if (this.st && this.st.playing) this.draw();
+    },
+
+    paintLang() {
+      const box = PG.$('#tp-lang');
+      if (!box) return;
+      PG.$$('[data-lang]', box).forEach(b => b.classList.toggle('is-on', b.dataset.lang === this.lang));
+    },
+
     pool() {
       const lv = this.st.level;
-      if (lv <= 2) return POOL[1];
-      if (lv <= 4) return POOL[1].concat(POOL[2]);
-      if (lv <= 6) return POOL[2].concat(POOL[3]);
-      return POOL[3].concat(POOL[2]);
+      const P = this.lang === 'en' ? POOL_EN : POOL;
+      if (lv <= 2) return P[1];
+      if (lv <= 4) return P[1].concat(P[2]);
+      if (lv <= 6) return P[2].concat(P[3]);
+      return P[3].concat(P[2]);
     },
 
     spawn() {
@@ -183,11 +228,11 @@
       }
       st.words.push({
         text, x, y: -26, w, h: 46,
-        vy: 58 + st.level * 11 + Math.random() * 12,
+        vy: (this.lang === 'en' ? 60 : 64) + st.level * 12 + Math.random() * 12,
         color: COLORS[(st.words.length + st.level) % COLORS.length],
         born: performance.now()
       });
-      const gap = Math.max(500, 1050 - st.level * 80);
+      const gap = Math.max(450, 900 - st.level * 80);
       st.spawnAt = performance.now() + gap * (0.75 + Math.random() * 0.5);
     },
 
@@ -213,7 +258,8 @@
       if (!ctx) return;
       ctx.clearRect(0, 0, this.W, this.H);
       const st = this.st;
-      const prefix = (this.input && this.input.value || '').replace(/\s+/g, '');
+      const rawPrefix = (this.input && this.input.value || '').replace(/\s+/g, '');
+      const prefix = this.lang === 'en' ? rawPrefix.toLowerCase() : rawPrefix;
       // 바닥 위험선
       ctx.save();
       ctx.strokeStyle = 'rgba(255,140,170,.35)';
@@ -227,7 +273,8 @@
 
       st.words.forEach(w => {
         const x = w.x, y = w.y;
-        const match = prefix && w.text.startsWith(prefix);
+        const cmp = this.lang === 'en' ? w.text.toLowerCase() : w.text;
+        const match = prefix && cmp.startsWith(prefix);
         ctx.save();
         // 그림자
         ctx.fillStyle = 'rgba(126,104,86,.10)';
@@ -284,10 +331,12 @@
     check(force) {
       const st = this.st;
       if (!st.playing) return;
-      const v = (this.input.value || '').replace(/\s+/g, '');
+      const raw = (this.input.value || '').replace(/\s+/g, '');
+      const v = this.lang === 'en' ? raw.toLowerCase() : raw;
       if (!v) return;
       // 아래쪽(먼저 떨어지는) 낱말부터
-      const hits = st.words.filter(w => w.text === v).sort((a, b) => b.y - a.y);
+      const hits = st.words.filter(w => (this.lang === 'en' ? w.text.toLowerCase() === v : w.text === v))
+        .sort((a, b) => b.y - a.y);
       const hit = hits[0];
       if (hit) {
         st.words.splice(st.words.indexOf(hit), 1);
@@ -298,7 +347,7 @@
         this.clearInput();          /* 조합 중에 지워도 마지막 글자가 남지 않도록 */
         this.popAt(hit);
         PG.sfx.pop();
-        if (st.cleared % 8 === 0) this.levelUp();
+        if (st.cleared % 7 === 0) this.levelUp();
         this.updateCpm();
         this.paint();
         this.draw();
@@ -413,7 +462,7 @@
       this.raf = 0;
       this.updateCpm();
       const total = st.score + st.level * 20;
-      const detail = st.cpm + '타/분 · Lv' + st.level;
+      const detail = (this.lang === 'en' ? '영어 · ' : '한글 · ') + st.cpm + '타/분 · Lv' + st.level;
       const prev = PG.rank.personalBest('typing');
       PG.rank.add({ game: 'typing', score: total, detail });
       const best = PG.rank.personalBest('typing');

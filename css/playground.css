@@ -410,7 +410,7 @@ h2,h3,p{margin:0}
 /* ══ 2. 타자 놀이 ═════════════════════════════════════════ */
 .tp-wrap{display:flex;flex-direction:column;gap:11px;max-width:960px;margin:0 auto}
 .tp-stage{
-  position:relative;height:min(52vh,420px);min-height:300px;border-radius:22px;overflow:hidden;
+  position:relative;height:min(44vh,370px);min-height:290px;border-radius:22px;overflow:hidden;
   background:linear-gradient(180deg,#E8F6FF 0%,#F3FAFF 45%,#FFFBF0 100%);
   border:2px solid #FFFFFF;box-shadow:var(--sh);
 }
@@ -876,3 +876,20 @@ h2,h3,p{margin:0}
 a.mini-chip{text-decoration:none}
 .hub-art-chip{background:linear-gradient(160deg,#F5F0FF,#E8DEFF);border-color:#DFD2FF;color:#6A50C8}
 .hub-art-chip:hover{background:#F0E9FF}
+
+/* ── 한글/영어 · 난이도 · 로봇 모양 고르기 (공통 세그먼트) ── */
+.tp-lang{display:inline-flex;gap:2px;padding:2px;border-radius:11px;background:#F1ECFA;border:1.5px solid #E7DFF6}
+.tp-lang button{padding:4px 10px;border-radius:9px;background:transparent;font-size:11px;font-weight:900;color:#8F82A6;transition:all .14s;white-space:nowrap}
+.tp-lang button:hover{color:#5B4D72}
+.tp-lang button.is-on{background:#FFFFFF;color:#2E8CC4;box-shadow:0 2px 6px rgba(120,100,150,.16)}
+.hd-diff-note,.sd-diff-note{margin:0;font-size:10.5px;font-weight:700;color:#A99CB9;line-height:1.6}
+.hd-diff-note b,.sd-diff-note b{color:#D8537E}
+.hd-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 4px}
+.hd-pick-btn{display:flex;flex-direction:column;gap:2px;padding:9px 6px;border-radius:13px;background:#F7F3FF;
+  border:1.8px solid transparent;text-align:center;transition:all .14s}
+.hd-pick-btn b{font-size:12px;font-weight:900;color:#5B4D72}
+.hd-pick-btn i{font-style:normal;font-size:9.5px;font-weight:700;color:#A99CB9;line-height:1.3}
+.hd-pick-btn:hover{background:#F1ECFA}
+.hd-pick-btn.is-on{background:linear-gradient(160deg,#FFF1F5,#FFE3EE);border-color:#FFB3C7;box-shadow:0 4px 10px rgba(216,83,126,.14)}
+.hd-pick-btn.is-on b{color:#D8537E}
+.dash-shape button{font-size:10.5px}

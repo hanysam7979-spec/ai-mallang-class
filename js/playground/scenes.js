@@ -206,12 +206,12 @@
     /* 다른 곳 5개 */
     const diffs = [
       {
-        id: 'clock', hot: { x: 258, y: 74, r: 23 },
+        id: 'clock', lv: 1, hot: { x: 258, y: 74, r: 23 },
         left: A.ln(258, 74, 258, 61, '#5B4D72', 3.2) + A.ln(258, 74, 269, 79, '#E4694A', 2.6),
         right: A.ln(258, 74, 247, 64, '#5B4D72', 3.2) + A.ln(258, 74, 268, 64, '#E4694A', 2.6)
       },
       {
-        id: 'sun', hot: { x: 362, y: 62, r: 24 },
+        id: 'sun', lv: 1, hot: { x: 362, y: 62, r: 24 },
         left: A.ci(362, 62, 15, '#FFCE4A', { sw: 2 }) +
           [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
             const a = i * Math.PI / 4;
@@ -221,18 +221,29 @@
         right: A.ci(362, 62, 13, '#FFF3C4', { sw: 2 }) + A.ci(372, 56, 11, '#CBEFFF', { sw: 2 })
       },
       {
-        id: 'poster', hot: { x: 262, y: 184, r: 22 },
+        id: 'poster', lv: 1, hot: { x: 262, y: 184, r: 22 },
         left: A.star5(262, 184, 12, '#FFD166', { sw: 1.8 }),
         right: A.heart(262, 182, 11, '#FF9EB5', { sw: 1.8 })
       },
       {
-        id: 'plant', hot: { x: 424, y: 238, r: 26 },
+        id: 'plant', lv: 2, hot: { x: 424, y: 238, r: 26 },
         left: A.flower(412, 232, 7, '#FFB3C7') + A.flower(436, 226, 7, '#FFD166') + A.flower(424, 244, 6, '#BDA9FF'),
         right: A.flower(412, 232, 7, '#FFB3C7') + A.flower(436, 226, 7, '#FFD166')
       },
       {
-        id: 'laptop', hot: { x: 129, y: 240, r: 28 },
+        id: 'laptop', lv: 1, hot: { x: 129, y: 240, r: 28 },
         left: laptop('#8FD3FF'), right: laptop('#FFC2D2')
+      },
+      /* ── 어려움 전용: 아주 작은 차이 ── */
+      {
+        id: 'h-eraser', lv: 3, hot: { x: 266, y: 260, r: 20 },
+        left: '',
+        right: A.sh(254, 254, 24, 10, '#FFD166', { r: 3, sw: 1.6, rot: -8 })
+      },
+      {
+        id: 'h-sticker', lv: 3, hot: { x: 452, y: 212, r: 20 },
+        left: '',
+        right: A.heart(452, 212, 7, '#FF9EB5', { sw: 1.2 })
       }
     ];
     function laptop(screen) {
@@ -298,29 +309,39 @@
 
     const diffs = [
       {
-        id: 'ring', hot: { x: 84, y: 100, r: 54 },
+        id: 'ring', lv: 1, hot: { x: 84, y: 100, r: 54 },
         left: A.el(84, 104, 72, 20, 'none', { stroke: '#FFD166', sw: 5, rot: -14 }),
         right: `<g opacity="0"></g>`
       },
       {
-        id: 'window', hot: { x: 206, y: 150, r: 20 },
+        id: 'window', lv: 1, hot: { x: 206, y: 150, r: 20 },
         left: A.ci(206, 150, 11, '#8FD3FF', { sw: 2.2 }) + A.ci(202, 146, 3.4, '#FFFFFF', { stroke: 'none', op: 0.8 }),
         right: A.ci(206, 150, 11, '#FFB3C7', { sw: 2.2 }) + A.ci(202, 146, 3.4, '#FFFFFF', { stroke: 'none', op: 0.8 })
       },
       {
-        id: 'visor', hot: { x: 334, y: 206, r: 19 },
+        id: 'visor', lv: 1, hot: { x: 334, y: 206, r: 19 },
         left: A.el(334, 206, 12, 10, '#3A5B8C', { sw: 1.8 }) + A.el(329, 202, 4, 3, '#FFFFFF', { stroke: 'none', op: 0.7 }),
         right: A.el(334, 206, 12, 10, '#FF9EC4', { sw: 1.8 }) + A.el(329, 202, 4, 3, '#FFFFFF', { stroke: 'none', op: 0.7 })
       },
       {
-        id: 'lights', hot: { x: 112, y: 276, r: 40 },
+        id: 'lights', lv: 2, hot: { x: 112, y: 276, r: 40 },
         left: A.ci(88, 276, 4.6, '#FFD166', { sw: 1.6 }) + A.ci(112, 278, 4.6, '#FFD166', { sw: 1.6 }) + A.ci(136, 276, 4.6, '#FFD166', { sw: 1.6 }),
         right: A.ci(88, 276, 4.6, '#7FE3C0', { sw: 1.6 }) + A.ci(112, 278, 4.6, '#7FE3C0', { sw: 1.6 }) + A.ci(136, 276, 4.6, '#7FE3C0', { sw: 1.6 }) + A.ci(124, 280, 3, '#7FE3C0', { sw: 1.2 })
       },
       {
-        id: 'comet', hot: { x: 428, y: 292, r: 26 },
+        id: 'comet', lv: 1, hot: { x: 428, y: 292, r: 26 },
         left: A.pa('M410 302 L440 288 L444 294 L414 308 Z', '#FFD166', { sw: 1.6, op: 0.9 }),
         right: A.pa('M410 302 L456 274 L460 282 L414 308 Z', '#FFB3C7', { sw: 1.6, op: 0.95 })
+      },
+      {
+        id: 'h-stars', lv: 3, hot: { x: 168, y: 262, r: 22 },
+        left: '',
+        right: A.star5(164, 258, 4, '#FFF8DC', { sw: 0.8 }) + A.star5(176, 266, 3, '#FFF8DC', { sw: 0.8 })
+      },
+      {
+        id: 'h-fin', lv: 3, hot: { x: 232, y: 186, r: 18 },
+        left: '',
+        right: A.ci(232, 186, 3.4, '#FFD166', { sw: 1 })
       }
     ];
     A.spotScenes.push({ id: 'space', name: '우주 탐험', w: 460, h: 340, base, diffs });
@@ -369,22 +390,22 @@
 
     const diffs = [
       {
-        id: 'fish', hot: { x: 300, y: 92, r: 26 },
+        id: 'fish', lv: 1, hot: { x: 300, y: 92, r: 26 },
         left: A.fish(300, 92, 24, '#FFD166'),
         right: A.fish(300, 92, 24, '#7FE3C0')
       },
       {
-        id: 'bubble', hot: { x: 308, y: 258, r: 26 },
+        id: 'bubble', lv: 2, hot: { x: 308, y: 258, r: 26 },
         left: A.bubble(312, 268, 7) + A.bubble(300, 252, 5),
         right: A.bubble(312, 268, 7) + A.bubble(300, 252, 5) + A.bubble(292, 268, 4) + A.bubble(320, 248, 4)
       },
       {
-        id: 'star', hot: { x: 240, y: 316, r: 24 },
+        id: 'star', lv: 1, hot: { x: 240, y: 316, r: 24 },
         left: A.star5(240, 316, 18, '#FF9C7A', { sw: 2 }),
         right: A.star5(240, 316, 11, '#FF9C7A', { sw: 2 })
       },
       {
-        id: 'weed', hot: { x: 56, y: 226, r: 40 },
+        id: 'weed', lv: 1, hot: { x: 56, y: 226, r: 40 },
         left: A.pa('M46 296 Q30 260 46 226 Q60 194 44 166', 'none', { stroke: '#4E9C46', sw: 9 }) +
           A.pa('M64 298 Q78 264 62 236 Q52 212 66 190', 'none', { stroke: '#6FBF5A', sw: 7 }),
         right: A.pa('M46 296 Q30 260 46 226 Q60 194 44 166', 'none', { stroke: '#4E9C46', sw: 9 }) +
@@ -392,9 +413,19 @@
           A.pa('M80 300 Q90 272 78 250', 'none', { stroke: '#6FBF5A', sw: 6 })
       },
       {
-        id: 'chest', hot: { x: 361, y: 286, r: 26 },
+        id: 'chest', lv: 1, hot: { x: 361, y: 286, r: 26 },
         left: A.sh(330, 278, 62, 13, '#A9682F', { r: 5 }),
         right: A.sh(330, 278, 62, 13, '#FFB3C7', { r: 5 })
+      },
+      {
+        id: 'h-minifish', lv: 3, hot: { x: 86, y: 84, r: 20 },
+        left: '',
+        right: A.fish(86, 84, 8, '#FFD166')
+      },
+      {
+        id: 'h-shell', lv: 3, hot: { x: 430, y: 318, r: 18 },
+        left: '',
+        right: A.pa('M422 320 Q430 308 438 320 Z', '#FFF3E0', { sw: 1.2 })
       }
     ];
     A.spotScenes.push({ id: 'ocean', name: '바다 속', w: 460, h: 340, base, diffs, defs });
@@ -554,18 +585,19 @@
 
     /* ── 숨은 물건 7개 ── */
     const items = [
-      { id: 'key', name: '열쇠', x: 186, y: 184, s: 1.0, rot: 20 },
-      { id: 'star', name: '별', x: 274, y: 96, s: 0.82, rot: -10 },
-      { id: 'apple', name: '사과', x: 123, y: 208, s: 0.86, rot: 8 },
-      { id: 'pencil', name: '연필', x: 360, y: 198, s: 0.9, rot: 16 },
-      { id: 'usb', name: 'USB', x: 390, y: 236, s: 0.85, rot: 0 },
-      { id: 'glasses', name: '안경', x: 58, y: 172, s: 0.9, rot: -8 },
-      { id: 'donut', name: '도넛', x: 216, y: 236, s: 0.85, rot: 0 }
+      { id: 'key', name: '열쇠', x: 186, y: 184, s: 1.0, rot: 20, lv: 1 },
+      { id: 'star', name: '별', x: 274, y: 96, s: 0.82, rot: -10, lv: 1 },
+      { id: 'apple', name: '사과', x: 123, y: 208, s: 0.86, rot: 8, lv: 1 },
+      { id: 'pencil', name: '연필', x: 360, y: 198, s: 0.9, rot: 16, lv: 1 },
+      { id: 'usb', name: 'USB', x: 390, y: 236, s: 0.85, rot: 0, lv: 2 },
+      { id: 'glasses', name: '안경', x: 58, y: 172, s: 0.9, rot: -8, lv: 1 },
+      { id: 'donut', name: '도넛', x: 216, y: 236, s: 0.85, rot: 0, lv: 2 },
+      { id: 'star', name: '작은 별', x: 250, y: 52, s: 0.5, rot: 34, lv: 3 },
+      { id: 'usb', name: '작은 USB', x: 474, y: 332, s: 0.48, rot: 26, lv: 3 }
     ];
     /* 열쇠를 거는 못 */
     b += A.ln(186, 172, 186, 178, '#8A7A93', 2.4);
     b += A.ci(186, 171, 2.4, '#C6BAD4', { sw: 1.2 });
-    items.forEach(it => { b += A.placed(it.id, it.x, it.y, it.s, it.rot); });
 
     A.hiddenScenes.push({ id: 'room', name: '우리 교실', w: 520, h: 380, base: b, items });
   })();
@@ -645,15 +677,16 @@
 
     /* ── 숨은 물건 7개 ── */
     const items = [
-      { id: 'star', name: '별', x: 52, y: 226, s: 0.82, rot: 14 },
-      { id: 'key', name: '열쇠', x: 150, y: 282, s: 0.92, rot: 26 },
-      { id: 'apple', name: '사과', x: 386, y: 234, s: 0.82, rot: -6 },
-      { id: 'pencil', name: '연필', x: 248, y: 262, s: 0.88, rot: 22 },
-      { id: 'usb', name: 'USB', x: 384, y: 270, s: 0.82, rot: -28 },
-      { id: 'glasses', name: '안경', x: 104, y: 264, s: 0.9, rot: -6 },
-      { id: 'donut', name: '도넛', x: 432, y: 266, s: 0.82, rot: 0 }
+      { id: 'star', name: '별', x: 52, y: 226, s: 0.82, rot: 14, lv: 1 },
+      { id: 'key', name: '열쇠', x: 150, y: 282, s: 0.92, rot: 26, lv: 1 },
+      { id: 'apple', name: '사과', x: 386, y: 234, s: 0.82, rot: -6, lv: 1 },
+      { id: 'pencil', name: '연필', x: 248, y: 262, s: 0.88, rot: 22, lv: 2 },
+      { id: 'usb', name: 'USB', x: 384, y: 270, s: 0.82, rot: -28, lv: 2 },
+      { id: 'glasses', name: '안경', x: 104, y: 264, s: 0.9, rot: -6, lv: 1 },
+      { id: 'donut', name: '도넛', x: 432, y: 266, s: 0.82, rot: 0, lv: 1 },
+      { id: 'apple', name: '작은 사과', x: 302, y: 334, s: 0.46, rot: -18, lv: 3 },
+      { id: 'star', name: '작은 별', x: 218, y: 58, s: 0.48, rot: 12, lv: 3 }
     ];
-    items.forEach(it => { b += A.placed(it.id, it.x, it.y, it.s, it.rot); });
 
     A.hiddenScenes.push({ id: 'park', name: '학교 공원', w: 520, h: 380, base: b, items });
   })();
@@ -761,15 +794,16 @@
 
     /* ── 숨은 물건 7개 ── */
     const items = [
-      { id: 'key', name: '열쇠', x: 186, y: 232, s: 0.95, rot: 24 },
-      { id: 'star', name: '별', x: 146, y: 106, s: 0.8, rot: -12 },
-      { id: 'apple', name: '사과', x: 384, y: 218, s: 0.8, rot: 6 },
-      { id: 'pencil', name: '연필', x: 236, y: 196, s: 0.85, rot: 8 },
-      { id: 'usb', name: 'USB', x: 348, y: 230, s: 0.82, rot: -90 },
-      { id: 'glasses', name: '안경', x: 120, y: 214, s: 0.9, rot: -8 },
-      { id: 'donut', name: '도넛', x: 288, y: 56, s: 0.8, rot: 0 }
+      { id: 'key', name: '열쇠', x: 186, y: 232, s: 0.95, rot: 24, lv: 1 },
+      { id: 'star', name: '별', x: 146, y: 106, s: 0.8, rot: -12, lv: 1 },
+      { id: 'apple', name: '사과', x: 384, y: 218, s: 0.8, rot: 6, lv: 1 },
+      { id: 'pencil', name: '연필', x: 236, y: 196, s: 0.85, rot: 8, lv: 1 },
+      { id: 'usb', name: 'USB', x: 348, y: 230, s: 0.82, rot: -90, lv: 2 },
+      { id: 'glasses', name: '안경', x: 120, y: 214, s: 0.9, rot: -8, lv: 1 },
+      { id: 'donut', name: '도넛', x: 288, y: 56, s: 0.8, rot: 0, lv: 2 },
+      { id: 'star', name: '작은 별', x: 468, y: 298, s: 0.46, rot: -22, lv: 3 },
+      { id: 'donut', name: '작은 도넛', x: 58, y: 334, s: 0.44, rot: 14, lv: 3 }
     ];
-    items.forEach(it => { b += A.placed(it.id, it.x, it.y, it.s, it.rot); });
 
     A.hiddenScenes.push({ id: 'bedroom', name: '내 방', w: 520, h: 380, base: b, items });
   })();
