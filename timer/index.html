@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⏱ 40분 미니 타이머 — AI 말랑 컴퓨터 교실</title>
+<meta name="description" content="수업 40분을 재는 학생 PC용 미니 타이머. 크롬·엣지의 문서 화면 속 화면(Document PiP)으로 다른 프로그램 위에 항상 떠 있는 작은 타이머 창을 띄웁니다. 로그인 없이 바로 사용.">
+<meta name="theme-color" content="#FFFDF8">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23EAF9F1'/><text x='50' y='76' font-size='58' text-anchor='middle'>⏱</text></svg>">
+<style>
+/* ══════════════════════════════════════════════════════════════
+   40분 미니 타이머 — AI 말랑 컴퓨터 교실 (독립 페이지 /timer/)
+   · 로그인·서버·외부 CDN 없이 이 파일 하나로 동작
+   · 📌 상단 미니 창 띄우기 → Document PiP(항상 위) / 안 되는 브라우저는 작은 팝업
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --ink:#3B3152; --ink2:#5B5075; --muted:#8A7F9E; --soft:#B3A9C4;
+  --paper:#FFFFFF; --cream:#FFF9EF; --line:#EDE3D6;
+  --mint:#2E8B7A; --mintD:#1C6E60; --mintSoft:#E9F9F1;
+  --sky:#4C9BE8; --skySoft:#EAF3FE;
+  --orange:#E8891C; --orangeSoft:#FFF3DF;
+  --red:#E0455E; --redSoft:#FFEFF2;
+  --sh:0 12px 30px rgba(96,74,120,.10);
+  --sh-sm:0 4px 12px rgba(96,74,120,.09);
+  --r:20px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Noto Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  color:var(--ink); letter-spacing:-.2px; -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(circle at 4% -8%, #EAF7F2 0, transparent 40%),
+    radial-gradient(circle at 98% 0%, #EAF3FE 0, transparent 38%),
+    radial-gradient(circle at 50% 110%, #FFF5E2 0, transparent 55%),
+    #FBFCFE;
+  min-height:100dvh;
+  display:grid; place-items:center;
+  padding:18px 14px;
+}
+button,input{font-family:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+h1,p{margin:0}
+
+.wrap{width:100%;max-width:440px}
+
+/* ── 머리글 ─────────────────────────────────────────── */
+.hd{display:flex;align-items:center;gap:11px;margin:0 4px 12px}
+.badge{
+  width:42px;height:42px;flex:0 0 auto;border-radius:14px;display:grid;place-items:center;font-size:22px;
+  background:linear-gradient(150deg,#E9F9F1,#CFEFE4);box-shadow:0 6px 14px rgba(46,139,122,.18);
+}
+.hd h1{font-size:19px;font-weight:900;line-height:1.2}
+.hd p{font-size:12px;color:var(--muted);margin-top:3px;font-weight:600}
+.back{
+  margin-left:auto;flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--ink2);text-decoration:none;
+  padding:7px 10px;border-radius:11px;background:#fff;border:1.5px solid var(--line);box-shadow:var(--sh-sm);
+}
+.back:hover{background:var(--cream)}
+
+/* ── 카드 ───────────────────────────────────────────── */
+.card{
+  --c:var(--mint); --cSoft:var(--mintSoft);
+  background:var(--paper); border-radius:var(--r); box-shadow:var(--sh);
+  border:1.5px solid #fff; padding:16px 16px 13px; display:grid; gap:10px;
+  transition:box-shadow .2s, border-color .2s;
+}
+.card[data-state="warn"]{--c:var(--orange); --cSoft:var(--orangeSoft)}
+.card[data-state="danger"]{--c:var(--red); --cSoft:var(--redSoft); border-color:#FFE0E6}
+.card[data-state="done"]{--c:var(--red); --cSoft:var(--redSoft); border-color:#FFD3DC; box-shadow:0 0 0 3px #FFE6EB, var(--sh)}
+
+.time{
+  font-variant-numeric:tabular-nums; text-align:center; font-weight:900;
+  font-size:clamp(52px, 15vw, 76px); line-height:1; letter-spacing:-3px;
+  color:var(--c); padding:6px 0 2px; transition:color .2s;
+  user-select:none;
+}
+.card[data-state="danger"] .time{animation:blink 1.25s ease-in-out infinite}
+.card[data-state="done"]{animation:glow 1.5s ease-in-out infinite}
+
+.bar{height:9px;border-radius:99px;background:#F1EEF7;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--c);transition:width .2s linear, background .2s}
+
+.msg{
+  text-align:center;font-size:12.5px;font-weight:800;color:var(--ink2);
+  min-height:18px; line-height:1.35;
+}
+.card[data-state="warn"] .msg{color:#B36A08}
+.card[data-state="danger"] .msg,.card[data-state="done"] .msg{color:#C22B45}
+
+/* ── 시작 / 초기화 ───────────────────────────────────── */
+.ctrl{display:grid;grid-template-columns:1.55fr 1fr;gap:8px}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  height:48px;border-radius:15px;font-size:15.5px;font-weight:900;
+  transition:transform .08s, filter .15s;
+}
+.btn:active{transform:translateY(1px)}
+.btn-play{background:var(--c);color:#fff;box-shadow:0 8px 18px rgba(46,139,122,.22)}
+.card[data-state="warn"] .btn-play{box-shadow:0 8px 18px rgba(232,137,28,.24)}
+.card[data-state="danger"] .btn-play,.card[data-state="done"] .btn-play{box-shadow:0 8px 18px rgba(224,69,94,.24)}
+.btn-ghost{background:#F6F3FA;color:var(--ink2);border:1.5px solid #EDE7F5}
+.btn-ghost:hover{background:#EFEAF8}
+
+/* ── 프리셋 · 직접 입력 ──────────────────────────────── */
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.presets button{
+  height:36px;border-radius:12px;background:#F8F6FC;border:1.5px solid #EFEAF7;
+  font-size:13px;font-weight:800;color:var(--ink2);
+}
+.presets button:hover{background:#F1ECFA}
+.presets button[aria-pressed="true"]{
+  background:var(--mintSoft);border-color:#AFDFCD;color:var(--mintD);
+  box-shadow:inset 0 0 0 1px #AFDFCD;
+}
+.custom{display:flex;align-items:center;gap:7px;background:#FAF9FD;border:1.5px solid #EFEAF7;border-radius:13px;padding:6px 7px 6px 11px}
+.custom label{font-size:12px;font-weight:800;color:var(--muted);flex:0 0 auto}
+.custom input{
+  flex:1 1 auto;min-width:0;height:30px;border:0;background:transparent;text-align:right;
+  font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;outline:none;
+}
+.custom .unit{font-size:12px;font-weight:800;color:var(--muted);flex:0 0 auto}
+.custom button{
+  flex:0 0 auto;height:30px;padding:0 12px;border-radius:9px;background:var(--ink);color:#fff;
+  font-size:12.5px;font-weight:800;
+}
+
+/* ── 미니 창 · 소리 ──────────────────────────────────── */
+.rows{display:grid;gap:7px;margin-top:2px}
+.btn-pip{
+  height:52px;border-radius:15px;font-size:14px;font-weight:900;
+  background:linear-gradient(135deg,#FFF0E2,#FFE4EE);color:#8A3E59;
+  border:1.5px solid #FFD9E6; display:flex;align-items:center;justify-content:center;gap:7px;
+  text-align:center; padding:0 10px;
+}
+.btn-pip:hover{filter:brightness(1.02)}
+.btn-pip[aria-pressed="true"]{background:#EFEAF7;color:var(--ink2);border-color:#E3DBF0}
+.btn-sound{
+  height:38px;border-radius:12px;font-size:12.5px;font-weight:800;
+  background:#F8F6FC;border:1.5px solid #EFEAF7;color:var(--ink2);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn-sound[aria-pressed="true"]{background:#FFF8E7;border-color:#F3DEAE;color:#8A6413}
+
+.hint{font-size:11px;color:var(--soft);font-weight:700;line-height:1.5;text-align:center;margin:0 2px}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(224,69,94,0), var(--sh)}50%{box-shadow:0 0 0 7px rgba(224,69,94,.13), var(--sh)}}
+
+/* ── 작은 창(높이 낮을 때) ──────────────────────────── */
+@media (max-height:660px){
+  body{padding:10px;place-items:start center}
+  .hd{margin-bottom:8px}
+  .hd p{display:none}
+  .card{padding:12px;gap:8px}
+  .time{font-size:clamp(44px,13vw,62px)}
+  .btn{height:44px;font-size:14.5px}
+  .btn-pip{height:46px;font-size:13px}
+  .hint{font-size:10.5px}
+}
+@media (max-height:540px){
+  body{padding:8px}
+  .hd{gap:9px;margin-bottom:6px}
+  .hd .badge{width:34px;height:34px;font-size:17px;border-radius:11px}
+  .hd h1{font-size:15.5px}
+  .back{padding:5px 8px;font-size:11px}
+  .card{padding:10px;gap:6px}
+  .time{font-size:42px;padding:2px 0}
+  .btn{height:40px;font-size:14px}
+  .presets button{height:30px;font-size:11.5px}
+  .custom{padding:4px 5px 4px 9px}
+  .custom input{height:26px;font-size:14px}
+  .custom button{height:26px;padding:0 10px}
+  .btn-pip{height:40px;font-size:12.5px}
+  .btn-sound{height:32px;font-size:11.5px}
+  .msg{font-size:11.5px;min-height:15px}
+  .hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .card[data-state="danger"] .time,.card[data-state="done"] .time{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hd">
+    <div class="badge" aria-hidden="true">⏱</div>
+    <div>
+      <h1>40분 미니 타이머</h1>
+      <p>다른 창에 가려지지 않는 작은 타이머를 띄워 두세요</p>
+    </div>
+    <a class="back" href="../">← 교실로</a>
+  </header>
+
+  <main class="card" id="card" data-state="normal">
+    <div class="time" id="time" role="timer" aria-live="off">40:00</div>
+    <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+    <p class="msg" id="msg" aria-live="polite">시작을 누르면 40:00부터 줄어들어요</p>
+
+    <div class="ctrl">
+      <button class="btn btn-play" id="play" type="button" data-action="toggle">▶ 시작</button>
+      <button class="btn btn-ghost" id="reset" type="button" title="현재 고른 시간으로 되돌려요">↺ 초기화</button>
+    </div>
+
+    <div class="presets" id="presets" role="group" aria-label="시간 고르기">
+      <button type="button" data-min="10" aria-pressed="false">10분</button>
+      <button type="button" data-min="20" aria-pressed="false">20분</button>
+      <button type="button" data-min="30" aria-pressed="false">30분</button>
+      <button type="button" data-min="40" aria-pressed="true">40분</button>
+    </div>
+
+    <div class="custom">
+      <label for="minInput">직접 입력</label>
+      <input id="minInput" type="number" inputmode="numeric" min="1" max="180" step="1" value="40" aria-label="분 단위로 시간 입력">
+      <span class="unit">분</span>
+      <button id="apply" type="button">적용</button>
+    </div>
+
+    <div class="rows">
+      <button class="btn-pip" id="pip" type="button" aria-pressed="false">📌 상단 미니 창 띄우기 (항상 위)</button>
+      <button class="btn-sound" id="sound" type="button" aria-pressed="false" title="종료·1분 남음 알림 소리">🔇 소리 꺼짐</button>
+    </div>
+
+    <p class="hint" id="hint">크롬·엣지에서 ‘항상 위’ 미니 창이 열려요. 지원하지 않는 브라우저는 작은 팝업으로 열립니다.</p>
+  </main>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ══════════ 1. 상태 ══════════ */
+var DEFAULT_MIN = 40, MIN_MIN = 1, MAX_MIN = 180;
+var LS_SOUND = 'cc.timer.sound.v1';
+
+var S = {
+  total: DEFAULT_MIN * 60000,
+  remain: DEFAULT_MIN * 60000,
+  running: false,
+  endsAt: 0,
+  sound: false,
+  warned5: false,
+  warned1: false
+};
+try { S.sound = localStorage.getItem(LS_SOUND) === '1'; } catch(e){}
+
+var card   = document.getElementById('card');
+var timeEl = document.getElementById('time');
+var fillEl = document.getElementById('fill');
+var msgEl  = document.getElementById('msg');
+var playEl = document.getElementById('play');
+var resetEl= document.getElementById('reset');
+var presetBox = document.getElementById('presets');
+var minInput = document.getElementById('minInput');
+var applyEl  = document.getElementById('apply');
+var pipEl    = document.getElementById('pip');
+var soundEl  = document.getElementById('sound');
+var hintEl   = document.getElementById('hint');
+
+var PRESETS = [].slice.call(presetBox.querySelectorAll('button'));
+
+/* ══════════ 2. 시간 계산 ══════════ */
+function fmt(ms){
+  var t = Math.max(0, Math.ceil(ms / 1000));
+  var m = Math.floor(t / 60), s = t % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+function clockText(ts){
+  var d = new Date(ts);
+  return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes();
+}
+function stateOf(){
+  if (S.remain <= 0) return 'done';
+  if (S.remain <= 60000) return 'danger';
+  if (S.remain <= 300000) return 'warn';
+  return 'normal';
+}
+
+/* ══════════ 3. 소리 (Web Audio, 외부 음원 없음) ══════════ */
+var ac = null;
+function audioCtx(){
+  if (ac) { if (ac.state === 'suspended') { try { ac.resume(); } catch(e){} } return ac; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  try { ac = new AC(); } catch(e){ return null; }
+  return ac;
+}
+function chime(kind){
+  if (!S.sound) return;
+  var ctx = audioCtx(); if (!ctx) return;
+  var notes = kind === 'end' ? [660, 880, 1174] : [988, 1318];
+  var base = ctx.currentTime + 0.02;
+  notes.forEach(function(f, i){
+    var t0 = base + i * 0.17;
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t0); o.stop(t0 + 0.6);
+  });
+}
+
+/* ══════════ 4. 화면 그리기 ══════════ */
+function render(){
+  var st = stateOf();
+  var txt = fmt(S.remain);
+  var pct = S.total > 0 ? Math.min(100, Math.max(0, (1 - S.remain / S.total) * 100)) : 0;
+
+  timeEl.textContent = txt;
+  fillEl.style.width = pct.toFixed(2) + '%';
+  card.dataset.state = st;
+
+  /* 시작/일시정지 버튼 */
+  if (S.running) {
+    playEl.textContent = '⏸ 일시정지';
+    playEl.dataset.action = 'pause';
+  } else if (S.remain <= 0) {
+    playEl.textContent = '▶ 다시 시작';
+    playEl.dataset.action = 'restart';
+  } else {
+    playEl.textContent = '▶ 시작';
+    playEl.dataset.action = 'start';
+  }
+
+  /* 안내 문구 */
+  var m;
+  if (S.remain <= 0) {
+    m = '시간 종료! 다음 활동으로 넘어가요 🎉';
+  } else if (S.running && S.remain <= 60000) {
+    m = '1분 남았어요! 마무리해 주세요';
+  } else if (S.running && S.remain <= 300000) {
+    m = '5분 남았어요';
+  } else if (S.running) {
+    m = '진행 중 · ' + clockText(S.endsAt) + '에 끝나요';
+  } else if (S.remain === S.total) {
+    m = '시작을 누르면 ' + txt + '부터 줄어들어요';
+  } else {
+    m = '일시정지 · 시작을 누르면 이어져요';
+  }
+  msgEl.textContent = m;
+
+  /* 탭 제목 (창이 가려져도 작업 표시줄에서 보이게) */
+  document.title = (S.running || S.remain <= 0 ? txt + ' ⏱ ' : '⏱ ') + '40분 미니 타이머 — AI 말랑 컴퓨터 교실';
+
+  /* 프리셋 선택 표시 */
+  PRESETS.forEach(function(b){
+    b.setAttribute('aria-pressed', String(S.total === Number(b.dataset.min) * 60000));
+  });
+  if (document.activeElement !== minInput) minInput.value = String(Math.round(S.total / 60000));
+
+  renderMini(st);
+}
+
+/* ══════════ 5. 동작 ══════════ */
+function start(){
+  if (S.running) return;
+  if (S.remain <= 0) { S.remain = S.total; S.warned5 = S.warned1 = false; }
+  S.endsAt = Date.now() + S.remain;
+  S.running = true;
+  audioCtx();               /* 사용자 조작 때 오디오 잠금 해제 */
+  chime('start');
+  render();
+}
+function pause(){
+  if (!S.running) return;
+  S.remain = Math.max(0, S.endsAt - Date.now());
+  S.running = false;
+  render();
+}
+function toggle(){
+  S.running ? pause() : start();
+}
+function reset(){
+  S.running = false;
+  S.remain = S.total;
+  S.warned5 = S.warned1 = false;
+  render();
+}
+function setMinutes(min){
+  min = Math.round(Number(min));
+  if (!isFinite(min)) min = DEFAULT_MIN;
+  min = Math.min(MAX_MIN, Math.max(MIN_MIN, min));
+  S.total = min * 60000;
+  S.remain = S.total;
+  S.running = false;
+  S.warned5 = S.warned1 = false;
+  render();
+  return min;
+}
+function finish(){
+  S.running = false;
+  S.remain = 0;
+  chime('end');
+  render();
+}
+function tick(){
+  if (!S.running) return;
+  var before = S.remain;
+  S.remain = Math.max(0, S.endsAt - Date.now());
+  if (before > 300000 && S.remain <= 300000 && !S.warned5) { S.warned5 = true; chime('warn'); }
+  if (before > 60000 && S.remain <= 60000 && !S.warned1) { S.warned1 = true; chime('warn'); }
+  if (S.remain <= 0) { finish(); return; }
+  render();
+}
+
+/* ══════════ 6. 미니 창 (Document PiP / 팝업) ══════════ */
+var MINI_CSS = [
+':root{color-scheme:light}',
+'*{box-sizing:border-box}',
+'html,body{height:100%;margin:0;overflow:hidden}',
+'body{font-family:"Noto Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:#FFFFFF;-webkit-font-smoothing:antialiased}',
+'.mini{--c:#2E8B7A;height:100%;padding:9px 11px;display:flex;flex-direction:column;justify-content:center;gap:7px;background:linear-gradient(150deg,#FFFDF8,#F2FBF7)}',
+'.mini[data-state="warn"]{--c:#E8891C;background:linear-gradient(150deg,#FFFBF2,#FFF3E0)}',
+'.mini[data-state="danger"],.mini[data-state="done"]{--c:#E0455E;background:linear-gradient(150deg,#FFF7F9,#FFEEF1)}',
+'.m-top{display:flex;align-items:center;gap:8px}',
+'.m-left{flex:1 1 auto;min-width:0}',
+'.m-lbl{font-size:9.5px;font-weight:800;color:#8A7F9E;letter-spacing:.2px;line-height:1;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+'.m-time{font-variant-numeric:tabular-nums;font-weight:900;font-size:29px;line-height:1;color:var(--c);letter-spacing:-1px}',
+'.m-btns{flex:0 0 auto;display:flex;gap:5px}',
+'.m-b{width:34px;height:34px;border-radius:11px;border:0;cursor:pointer;font-size:14px;font-weight:900;line-height:1;display:grid;place-items:center}',
+'#mPlay{background:var(--c);color:#fff;box-shadow:0 4px 10px rgba(46,139,122,.22)}',
+'#mReset{background:#F2EEF9;color:#5B5075}',
+'.m-b:active{transform:translateY(1px)}',
+'.m-bar{height:6px;border-radius:99px;background:#EFEBF6;overflow:hidden}',
+'.m-bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--c);transition:width .2s linear}',
+'.mini[data-state="danger"] .m-time{animation:blink 1.25s ease-in-out infinite}',
+'@keyframes mglow{0%,100%{box-shadow:inset 0 0 0 0 rgba(224,69,94,0)}50%{box-shadow:inset 0 0 0 3px rgba(224,69,94,.35)}}',
+'.mini[data-state="done"]{animation:mglow 1.5s ease-in-out infinite}',
+'@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}',
+'@media (prefers-reduced-motion:reduce){.m-time{animation:none!important}}'
+].join('\n');
+
+var MINI_HTML = [
+'<div class="mini" id="mWrap" data-state="normal">',
+'  <div class="m-top">',
+'    <div class="m-left">',
+'      <div class="m-lbl" id="mLbl">남은 시간</div>',
+'      <div class="m-time" id="mTime" role="timer">40:00</div>',
+'    </div>',
+'    <div class="m-btns">',
+'      <button class="m-b" id="mPlay" type="button" title="시작 / 일시정지" aria-label="시작">▶</button>',
+'      <button class="m-b" id="mReset" type="button" title="초기화" aria-label="초기화">↺</button>',
+'    </div>',
+'  </div>',
+'  <div class="m-bar"><i id="mFill"></i></div>',
+'</div>'
+].join('\n');
+
+var mini = null;         /* { win, doc, kind, els, watch } */
+
+function buildMini(win, kind){
+  var d = win.document;
+  try { d.title = '⏱ 40분 타이머'; } catch(e){}
+  d.documentElement.lang = 'ko';
+  var st = d.createElement('style');
+  st.textContent = MINI_CSS;
+  (d.head || d.documentElement).appendChild(st);
+  d.body.innerHTML = MINI_HTML;
+
+  var els = {
+    wrap: d.getElementById('mWrap'),
+    lbl:  d.getElementById('mLbl'),
+    time: d.getElementById('mTime'),
+    play: d.getElementById('mPlay'),
+    reset:d.getElementById('mReset'),
+    fill: d.getElementById('mFill')
+  };
+  els.play.addEventListener('click', function(){ toggle(); });
+  els.reset.addEventListener('click', function(){ reset(); });
+
+  mini = { win: win, doc: d, kind: kind, els: els, watch: 0 };
+  win.addEventListener('pagehide', function(){ closeMini(); });
+  if (kind === 'popup') {
+    mini.watch = setInterval(function(){
+      if (!mini) return;
+      if (mini.win.closed) closeMini();
+    }, 700);
+  }
+  render();
+  return mini;
+}
+
+function renderMini(st){
+  if (!mini || !mini.els) return;
+  var e = mini.els;
+  if (!e.time) return;
+  var txt = fmt(S.remain);
+  e.time.textContent = txt;
+  e.wrap.dataset.state = st || stateOf();
+  e.lbl.textContent = S.remain <= 0 ? '시간 종료!' : (S.running ? '진행 중' : '남은 시간');
+  e.fill.style.width = (S.total > 0 ? Math.min(100, Math.max(0, (1 - S.remain / S.total) * 100)) : 0).toFixed(2) + '%';
+  var glyph = S.running ? '⏸' : '▶';
+  if (e.play.textContent !== glyph) e.play.textContent = glyph;
+  e.play.setAttribute('aria-label', S.running ? '일시정지' : '시작');
+  e.play.title = S.running ? '일시정지' : '시작';
+}
+
+function closeMini(){
+  if (!mini) return;
+  if (mini.watch) clearInterval(mini.watch);
+  mini = null;
+  pipEl.setAttribute('aria-pressed', 'false');
+  pipEl.textContent = '📌 상단 미니 창 띄우기 (항상 위)';
+}
+
+function openPopup(){
+  var w = null;
+  try {
+    w = window.open('', 'mallangTimerMini', 'width=260,height=110,left=' +
+      Math.max(0, (screen.width - 260) / 2) + ',top=0');
+  } catch(e){ w = null; }
+  if (!w) {
+    hintEl.textContent = '팝업이 막혀 있어요. 주소창 오른쪽의 팝업 차단을 허용해 주세요.';
+    return false;
+  }
+  buildMini(w, 'popup');
+  pipEl.setAttribute('aria-pressed', 'true');
+  pipEl.textContent = '📌 미니 창 닫기';
+  hintEl.textContent = '작은 팝업 창으로 열었어요. 이 브라우저는 ‘항상 위’가 안 될 수 있어요.';
+  try { w.focus(); } catch(e){}
+  return true;
+}
+
+function openMini(){
+  if (mini) {                       /* 이미 떠 있으면 닫기 */
+    try { mini.win.close(); } catch(e){}
+    closeMini();
+    return;
+  }
+  var dp = window.documentPictureInPicture;
+  if (dp && typeof dp.requestWindow === 'function') {
+    dp.requestWindow({ width: 260, height: 84 }).then(function(w){
+      buildMini(w, 'pip');
+      pipEl.setAttribute('aria-pressed', 'true');
+      pipEl.textContent = '📌 미니 창 닫기';
+      hintEl.textContent = '화면 맨 위에 붙어 있는 미니 타이머가 열렸어요. 다른 창을 눌러도 가려지지 않아요.';
+    }).catch(function(){
+      openPopup();
+    });
+  } else {
+    openPopup();
+  }
+}
+
+/* ══════════ 7. 이벤트 ══════════ */
+playEl.addEventListener('click', toggle);
+resetEl.addEventListener('click', reset);
+applyEl.addEventListener('click', function(){ setMinutes(minInput.value || DEFAULT_MIN); });
+minInput.addEventListener('keydown', function(ev){
+  if (ev.key === 'Enter') { ev.preventDefault(); setMinutes(minInput.value || DEFAULT_MIN); }
+});
+minInput.addEventListener('change', function(){ setMinutes(minInput.value || DEFAULT_MIN); });
+PRESETS.forEach(function(b){
+  b.addEventListener('click', function(){ setMinutes(b.dataset.min); });
+});
+pipEl.addEventListener('click', openMini);
+soundEl.addEventListener('click', function(){
+  S.sound = !S.sound;
+  try { localStorage.setItem(LS_SOUND, S.sound ? '1' : '0'); } catch(e){}
+  paintSound();
+  if (S.sound) chime('warn');
+});
+document.addEventListener('keydown', function(ev){
+  var t = ev.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+  if (ev.code === 'Space') { ev.preventDefault(); toggle(); }
+  else if (ev.key === 'r' || ev.key === 'R') { reset(); }
+});
+document.addEventListener('visibilitychange', function(){
+  if (!document.hidden && S.running) tick();
+});
+window.addEventListener('pagehide', function(){
+  if (mini && mini.kind === 'popup') { try { mini.win.close(); } catch(e){} }
+});
+
+function paintSound(){
+  soundEl.setAttribute('aria-pressed', String(S.sound));
+  soundEl.textContent = S.sound ? '🔔 소리 켜짐 (종료·1분 알림)' : '🔇 소리 꺼짐';
+}
+paintSound();
+render();
+setInterval(tick, 200);
+
+/* ══════════ 8. 확인·자동화용 손잡이 ══════════ */
+window.MiniTimer = {
+  state: S,
+  fmt: fmt,
+  stateOf: stateOf,
+  start: start, pause: pause, toggle: toggle, reset: reset,
+  setMinutes: setMinutes,
+  set: function(remainMs, totalMs){
+    if (typeof totalMs === 'number' && totalMs > 0) S.total = totalMs;
+    S.remain = Math.max(0, remainMs);
+    S.running = false;
+    S.warned5 = false; S.warned1 = false;
+    render();
+  },
+  miniInfo: function(){
+    return mini ? { kind: mini.kind, w: mini.win.innerWidth, h: mini.win.innerHeight, time: mini.els.time.textContent } : null;
+  },
+  openMini: openMini
+};
+})();
+</script>
+</body>
+</html>
