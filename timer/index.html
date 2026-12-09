@@ -457,6 +457,7 @@ function start(){
   S.endsAt = Date.now() + S.remain;
   S.running = true;
   hideVeil();
+  if (miniEnd) exitMiniEnd();
   audioCtx();               /* 사용자 조작 때 오디오 잠금 해제 */
   chime('start');
   render();
@@ -475,6 +476,7 @@ function reset(){
   S.remain = S.total;
   S.warned5 = S.warned1 = false;
   hideVeil();
+  if (miniEnd) exitMiniEnd();
   render();
 }
 function setMinutes(min){
@@ -486,6 +488,7 @@ function setMinutes(min){
   S.running = false;
   S.warned5 = S.warned1 = false;
   hideVeil();
+  if (miniEnd) exitMiniEnd();
   render();
   return min;
 }
