@@ -3,7 +3,8 @@
    · 귀여운 로봇(사각/원형 선택 · 안테나 · 네온 테두리)이 달려요
    · 점프해서 공중에 뜨면 360도 빙글빙글 회전!
    · 가시 · 블록 · 공중 발판 · 움직이는 톱날 · 점프 발판
-   · 뒤로 갈수록 빨라지고 패턴이 빽빽해져요 (100%까지)
+   · 3단계 코스: 1단계(기본) → 2단계(중급) → 3단계(고급)
+     단계가 올라갈수록 빠르고 장애물이 빽빽해져요 (100%까지)
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -11,9 +12,31 @@
 
   const DESIGN_H = 300;
   const GROUND = 236;          /* 디자인 좌표에서 바닥 높이 */
-  const TRACK = 18000;         /* 100% 까지의 거리 (디자인 px) */
   const PLAYER = 36;
   const GRAV = 2200;
+
+  /* ── 단계별 코스 설정 ───────────────────────────────────── */
+  const LEVELS = {
+    1: {
+      n: 1, tag: '기본', ico: '🌱', track: 18000,
+      speed: 390, accel: 2.5, gap: 1.00, minGap: 210,
+      note: '가시·블록·톱날·발판이 고르게 나와요',
+      pal: { sky: ['#1B1438', '#3A2A6A', '#241A48'], ground: '#120E26', line: '#8E7CFF', grid: 'rgba(142,124,255,.28)' }
+    },
+    2: {
+      n: 2, tag: '중급', ico: '🔥', track: 20000,
+      speed: 440, accel: 3.1, gap: 0.90, minGap: 230,
+      note: '더 빠르고, 톱날 2개·높은 가시가 나와요',
+      pal: { sky: ['#0C2130', '#184A60', '#0E2836'], ground: '#07161F', line: '#5FE0D0', grid: 'rgba(95,224,208,.26)' }
+    },
+    3: {
+      n: 3, tag: '고급', ico: '💀', track: 22000,
+      speed: 490, accel: 3.7, gap: 0.80, minGap: 250,
+      note: '최고 속도! 가시 4연속·톱날 지옥을 지나요',
+      pal: { sky: ['#2A0E1B', '#5C1C36', '#2B0F1E'], ground: '#170811', line: '#FF7A9C', grid: 'rgba(255,122,156,.26)' }
+    }
+  };
+  const MAX_LV = 3;
 
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
@@ -24,16 +47,24 @@
 
     mount(root) {
       const self = this;
+      const savedLv = parseInt(PG.store.get('cc.playground.dash.lv.v1', 1), 10);
+      const lv = LEVELS[savedLv] ? savedLv : 1;
       const shape = PG.store.get('cc.playground.dash.shape.v1', 'square') === 'round' ? 'round' : 'square';
       this.st = {
+        lv, cfg: LEVELS[lv],
         playing: false, over: false, won: false,
-        worldX: 0, speed: 390, py: 0, vy: 0, jumps: 0,
+        worldX: 0, speed: LEVELS[lv].speed, py: 0, vy: 0, jumps: 0,
         obstacles: [], progress: 0, startedAt: 0, lastT: 0,
         holding: false, flash: 0, best: PG.rank.personalBest('dash'),
         shape, angle: 0, spinning: false, airT: 0, spinSpeed: 0, landed: 0
       };
 
       root.innerHTML = PG.gameHead('dash', `
+        <span class="tp-lang dash-level" id="dash-levels" role="group" aria-label="단계 고르기">
+          <button type="button" data-lv="1">1단계</button>
+          <button type="button" data-lv="2">2단계</button>
+          <button type="button" data-lv="3">3단계</button>
+        </span>
         <span class="tp-lang dash-shape" id="dash-shape" role="group" aria-label="로봇 모양 고르기">
           <button type="button" data-shape="square">⬛ 사각 로봇</button>
           <button type="button" data-shape="round">⚪ 원형 로봇</button>
@@ -69,8 +100,18 @@
         this.setShape(b.dataset.shape);
       });
 
+      const lvBox = PG.$('#dash-levels', root);
+      this.paintLevels();
+      if (lvBox) lvBox.addEventListener('click', e => {
+        const b = e.target.closest('[data-lv]');
+        if (!b) return;
+        this.setLevel(parseInt(b.dataset.lv, 10), true);
+      });
+
       /* 점프 입력 */
       this._down = (e) => {
+        /* 시작·결과 창의 버튼은 그대로 눌리도록 점프에서 뺀다 */
+        if (e && e.target && e.target.closest && e.target.closest('.ovl')) return;
         if (e && e.cancelable) e.preventDefault();
         self.press(e);
       };
@@ -133,6 +174,28 @@
       PG.$$('[data-shape]', box).forEach(b => b.classList.toggle('is-on', b.dataset.shape === this.st.shape));
     },
 
+    /* ── 단계 바꾸기 ─────────────────────────────────────── */
+    setLevel(lv, restart) {
+      const cfg = LEVELS[lv];
+      if (!cfg || !this.st) return;
+      if (this.st.lv === lv && this.st.playing) return;
+      this.st.lv = lv;
+      this.st.cfg = cfg;
+      PG.store.set('cc.playground.dash.lv.v1', lv);
+      this.paintLevels();
+      PG.sfx.click();
+      if (restart) {
+        PG.toast(cfg.ico + ' ' + cfg.n + '단계로 바꿨어요!');
+        this.showStart();
+      }
+    },
+
+    paintLevels() {
+      const box = PG.$('#dash-levels');
+      if (!box) return;
+      PG.$$('[data-lv]', box).forEach(b => b.classList.toggle('is-on', +b.dataset.lv === this.st.lv));
+    },
+
     resize() {
       if (!this.canvas || !this.stage) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -148,67 +211,160 @@
 
     showStart() {
       const st = this.st;
+      const cfg = st.cfg;
       this.ovl.hidden = false;
       this.ovl.innerHTML = `<div class="ovl-card">
         <span class="oc-emoji">🤖</span>
         <h3>로봇 지오메트리 대시</h3>
         <p>가시·톱날·블록을 피해 <b>100%</b>까지 달려요!</p>
+        <div class="hd-pick dash-pick" id="dash-pick" role="group" aria-label="단계 고르기">
+          ${[1, 2, 3].map(n => {
+            const c = LEVELS[n];
+            return `<button class="hd-pick-btn${n === st.lv ? ' is-on' : ''}" data-lv="${n}" type="button">
+              <b>${c.ico} ${c.n}단계</b><i>${c.tag}</i></button>`;
+          }).join('')}
+        </div>
         <div class="oc-keys">· <b>SPACE</b> · 클릭 · 화면 터치 = 점프<br>· 점프하면 로봇이 <b>360도 회전</b>!<br>· 공중에서 한 번 더 = <b>2단 점프</b><br>· 파란 <b>점프 발판</b>을 밟으면 더 높이!</div>
-        <div class="ovl-actions"><button class="btn btn-coral" id="dash-start">출발! →</button></div>
+        <p class="dash-lv-note" id="dash-lv-note">${cfg.note}</p>
+        <div class="ovl-actions"><button class="btn btn-coral" id="dash-start">${cfg.n}단계 출발! →</button></div>
       </div>`;
-      PG.$('#dash-start', this.ovl).addEventListener('click', () => this.start());
+      PG.$('#dash-start', this.ovl).addEventListener('click', () => this.start(this.st.lv));
+      PG.$$('[data-lv]', PG.$('#dash-pick', this.ovl)).forEach(b => b.addEventListener('click', () => {
+        this.setLevel(parseInt(b.dataset.lv, 10), false);
+        this.showStart();
+      }));
       this.paint();
     },
 
-    /* ── 코스 만들기 (뒤로 갈수록 빽빽) ─────────────────── */
+    /* ── 코스 만들기 (단계별 · 뒤로 갈수록 빽빽) ─────────── */
     buildTrack() {
+      const cfg = this.st.cfg;
+      const lv = cfg.n;
+      const track = cfg.track;
+      const gap = (base, prog) => Math.max(cfg.minGap, (base - prog * 70) * cfg.gap);
       const list = [];
       let x = 880;
-      while (x < TRACK - 520) {
-        const prog = x / TRACK;                 /* 0 ~ 1 */
+      while (x < track - 520) {
+        const prog = x / track;                 /* 0 ~ 1 */
         const r = Math.random();
-        if (r < 0.22) {
-          list.push({ type: 'spike', x, w: 30, h: 34 });
-          if (prog > 0.3) list.push({ type: 'spike', x: x + 34, w: 30, h: 34 });
-          x += rnd(300, 420) - prog * 90;
-        } else if (r < 0.40) {
-          list.push({ type: 'block', x, w: 46, h: 42 });
-          if (prog > 0.55 && Math.random() < 0.5) list.push({ type: 'spike', x: x + 120, w: 30, h: 34 });
-          x += rnd(340, 470) - prog * 80;
-        } else if (r < 0.56) {
-          list.push({ type: 'platform', x, w: 100, h: 16, top: GROUND - 78 });
-          list.push({ type: 'spike', x: x + 34, w: 30, h: 34 });
-          x += rnd(380, 500) - prog * 70;
-        } else if (r < 0.72) {
-          /* 움직이는 톱날 */
-          list.push({ type: 'saw', x, w: 36, h: 36, amp: 34 + prog * 40, sp: 1.5 + prog });
-          x += rnd(400, 520) - prog * 80;
-        } else if (r < 0.86) {
-          /* 점프 발판 + 높은 가시 */
-          list.push({ type: 'pad', x, w: 46, h: 12 });
-          if (prog > 0.25) list.push({ type: 'spike', x: x + 120, w: 30, h: 52 });
-          x += rnd(360, 470) - prog * 60;
+
+        if (lv === 1) {
+          /* 1단계 — 처음 만든 기본 코스 그대로 */
+          if (r < 0.22) {
+            list.push({ type: 'spike', x, w: 30, h: 34 });
+            if (prog > 0.3) list.push({ type: 'spike', x: x + 34, w: 30, h: 34 });
+            x += gap(360, prog);
+          } else if (r < 0.40) {
+            list.push({ type: 'block', x, w: 46, h: 42 });
+            if (prog > 0.55 && Math.random() < 0.5) list.push({ type: 'spike', x: x + 120, w: 30, h: 34 });
+            x += gap(400, prog);
+          } else if (r < 0.56) {
+            list.push({ type: 'platform', x, w: 100, h: 16, top: GROUND - 78 });
+            list.push({ type: 'spike', x: x + 34, w: 30, h: 34 });
+            x += gap(440, prog);
+          } else if (r < 0.72) {
+            list.push({ type: 'saw', x, w: 36, h: 36, amp: 34 + prog * 40, sp: 1.5 + prog });
+            x += gap(460, prog);
+          } else if (r < 0.86) {
+            list.push({ type: 'pad', x, w: 46, h: 12 });
+            if (prog > 0.25) list.push({ type: 'spike', x: x + 120, w: 30, h: 52 });
+            x += gap(410, prog);
+          } else {
+            list.push({ type: 'spike', x, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 66, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 132, w: 30, h: 34 });
+            x += gap(560, prog);
+          }
+        } else if (lv === 2) {
+          /* 2단계 — 촘촘한 가시 · 톱날 2개 · 높은 가시 */
+          if (r < 0.20) {
+            list.push({ type: 'spike', x, w: 30, h: 34 });
+            if (prog > 0.2) list.push({ type: 'spike', x: x + 34, w: 30, h: 34 });
+            if (prog > 0.72) list.push({ type: 'spike', x: x + 68, w: 30, h: 34 });
+            x += gap(370, prog);
+          } else if (r < 0.36) {
+            list.push({ type: 'block', x, w: 46, h: 46 });
+            if (prog > 0.4) list.push({ type: 'spike', x: x + 130, w: 30, h: 34 });
+            x += gap(390, prog);
+          } else if (r < 0.50) {
+            list.push({ type: 'platform', x, w: 108, h: 16, top: GROUND - 86 });
+            list.push({ type: 'spike', x: x + 30, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 64, w: 30, h: 34 });
+            x += gap(430, prog);
+          } else if (r < 0.64) {
+            list.push({ type: 'saw', x, w: 36, h: 36, amp: 30 + prog * 46, sp: 1.8 + prog * 1.2 });
+            x += gap(410, prog);
+          } else if (r < 0.78) {
+            /* 톱날 2개 — 서로 반대로 움직여요 */
+            list.push({ type: 'saw', x, w: 36, h: 36, amp: 26 + prog * 30, sp: 1.9 + prog, ph: 0 });
+            list.push({ type: 'saw', x: x + 78, w: 36, h: 36, amp: 26 + prog * 30, sp: 1.9 + prog, ph: Math.PI });
+            x += gap(500, prog);
+          } else if (r < 0.90) {
+            list.push({ type: 'pad', x, w: 46, h: 12 });
+            list.push({ type: 'spike', x: x + 150, w: 32, h: 60 });
+            x += gap(440, prog);
+          } else {
+            list.push({ type: 'spike', x, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 58, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 116, w: 30, h: 52 });
+            x += gap(520, prog);
+          }
         } else {
-          /* 가시 3개 콤보 */
-          list.push({ type: 'spike', x, w: 30, h: 34 });
-          list.push({ type: 'spike', x: x + 66, w: 30, h: 34 });
-          list.push({ type: 'spike', x: x + 132, w: 30, h: 34 });
-          x += rnd(520, 640) - prog * 70;
+          /* 3단계 — 최고 속도 · 가시 4연속 · 톱날 지옥 */
+          if (r < 0.18) {
+            list.push({ type: 'spike', x, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 46, w: 30, h: 34 });
+            if (prog > 0.35) list.push({ type: 'spike', x: x + 92, w: 30, h: 34 });
+            x += gap(400, prog);
+          } else if (r < 0.32) {
+            list.push({ type: 'block', x, w: 42, h: 46 });
+            list.push({ type: 'spike', x: x + 118, w: 30, h: 52 });
+            x += gap(400, prog);
+          } else if (r < 0.46) {
+            list.push({ type: 'platform', x, w: 120, h: 16, top: GROUND - 96 });
+            list.push({ type: 'spike', x: x + 26, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 60, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 94, w: 30, h: 34 });
+            x += gap(440, prog);
+          } else if (r < 0.60) {
+            list.push({ type: 'saw', x, w: 38, h: 38, amp: 40 + prog * 44, sp: 2.2 + prog * 1.4 });
+            x += gap(400, prog);
+          } else if (r < 0.74) {
+            list.push({ type: 'saw', x, w: 36, h: 36, amp: 22 + prog * 26, sp: 2.1 + prog, ph: 0 });
+            list.push({ type: 'saw', x: x + 66, w: 36, h: 36, amp: 22 + prog * 26, sp: 2.1 + prog, ph: Math.PI });
+            if (prog > 0.5) list.push({ type: 'saw', x: x + 132, w: 36, h: 36, amp: 22 + prog * 26, sp: 2.1 + prog, ph: 0 });
+            x += gap(560, prog);
+          } else if (r < 0.88) {
+            list.push({ type: 'pad', x, w: 46, h: 12 });
+            list.push({ type: 'spike', x: x + 140, w: 32, h: 62 });
+            if (prog > 0.5) list.push({ type: 'spike', x: x + 192, w: 32, h: 62 });
+            x += gap(470, prog);
+          } else {
+            list.push({ type: 'spike', x, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 50, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 100, w: 30, h: 34 });
+            list.push({ type: 'spike', x: x + 150, w: 30, h: 34 });
+            x += gap(620, prog);
+          }
         }
       }
-      list.push({ type: 'goal', x: TRACK, w: 10, h: 300 });
+      list.push({ type: 'goal', x: track, w: 10, h: 300 });
       list.sort((a, b) => a.x - b.x);
       list.forEach(o => { o.cx = o.x; });
       return list;
     },
 
-    start() {
+    start(lv) {
       const st = this.st;
+      if (LEVELS[lv]) { st.lv = lv; st.cfg = LEVELS[lv]; }
+      const cfg = st.cfg;
+      PG.store.set('cc.playground.dash.lv.v1', st.lv);
+      this.paintLevels();
       st.playing = true;
       st.over = false;
       st.won = false;
       st.worldX = 0;
-      st.speed = 390;
+      st.speed = cfg.speed;
       st.py = 0;
       st.vy = 0;
       st.jumps = 0;
@@ -238,7 +394,7 @@
       const st = this.st;
       if (!st) return;
       if (!st.playing) {
-        if (st.over) this.start();
+        if (st.over) this.start(st.lv);
         return;
       }
       st.holding = true;
@@ -273,12 +429,13 @@
 
     step(t) {
       const st = this.st;
+      const cfg = st.cfg;
       const dt = Math.min(0.04, (t - st.lastT) / 1000 || 0.016);
       st.lastT = t;
       if (!st.playing) return;
 
-      st.progress = Math.min(100, st.worldX / TRACK * 100);
-      st.speed = 390 + st.progress * 2.5;
+      st.progress = Math.min(100, st.worldX / cfg.track * 100);
+      st.speed = cfg.speed + st.progress * cfg.accel;
       st.worldX += st.speed * dt;
 
       /* 공중 회전 */
@@ -331,7 +488,7 @@
       /* 움직이는 톱날 위치 */
       const sec = (t - st.startedAt) / 1000;
       st.obstacles.forEach(o => {
-        if (o.type === 'saw') o.cx = o.x + Math.sin(sec * o.sp) * o.amp;
+        if (o.type === 'saw') o.cx = o.x + Math.sin(sec * o.sp + (o.ph || 0)) * o.amp;
       });
 
       /* 장애물 충돌 */
@@ -362,21 +519,23 @@
       set('dash-speed', (st.speed / 390).toFixed(1) + 'x');
       set('dash-best', PG.rank.personalBest('dash'));
       if (this.bar) this.bar.style.width = st.progress + '%';
+      this.paintLevels();
     },
 
     draw() {
       const ctx = this.ctx;
-      if (!ctx) return;
+      if (!ctx || !this.W || !this.H) return;
       const st = this.st;
       const W = this.W, H = this.H, k = this.k;
       const gy = GROUND * k;
       const px = W * 0.24;
+      const pal = (st.cfg && st.cfg.pal) || LEVELS[1].pal;
 
       /* 하늘 · 별 */
       const g = ctx.createLinearGradient(0, 0, 0, H);
-      g.addColorStop(0, '#1B1438');
-      g.addColorStop(0.62, '#3A2A6A');
-      g.addColorStop(1, '#241A48');
+      g.addColorStop(0, pal.sky[0]);
+      g.addColorStop(0.62, pal.sky[1]);
+      g.addColorStop(1, pal.sky[2]);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(255,255,255,.55)';
@@ -388,15 +547,15 @@
       }
 
       /* 바닥 */
-      ctx.fillStyle = '#120E26';
+      ctx.fillStyle = pal.ground;
       ctx.fillRect(0, gy, W, H - gy);
-      ctx.strokeStyle = '#8E7CFF';
+      ctx.strokeStyle = pal.line;
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(0, gy);
       ctx.lineTo(W, gy);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(142,124,255,.28)';
+      ctx.strokeStyle = pal.grid;
       ctx.lineWidth = 2;
       const step = 64 * k;
       const off = (st.worldX * k) % step;
@@ -645,25 +804,29 @@
       this.draw();
       const prev = PG.rank.personalBest('dash');
       const score = Math.round(st.progress);
-      PG.rank.add({ game: 'dash', score, detail: '진행 ' + Math.round(st.progress) + '%' });
+      PG.rank.add({ game: 'dash', score, detail: st.lv + '단계 · 진행 ' + Math.round(st.progress) + '%' });
       const best = PG.rank.personalBest('dash');
       this.paint();
       this.ovl.hidden = false;
+      const nextLv = st.lv < MAX_LV ? LEVELS[st.lv + 1] : null;
       this.ovl.innerHTML = `<div class="ovl-card">
         <span class="oc-emoji">💥</span>
-        <h3>${Math.round(st.progress)}% 에서 멈췄어요</h3>
+        <h3>${st.lv}단계 ${Math.round(st.progress)}% 에서 멈췄어요</h3>
         <p>${st.progress >= 80 ? '거의 다 왔어요! 한 번 더!' : '가시를 보고 미리 점프해 보세요. 톱날은 움직여요!'}</p>
         <div class="oc-score">
-          <span class="ocs"><b>${Math.round(st.progress)}%</b><i>진행</i></span>
+          <span class="ocs"><b>${Math.round(st.progress)}%</b><i>${st.lv}단계 진행</i></span>
           <span class="ocs"><b>${best}</b><i>최고 기록</i></span>
         </div>
         <div class="oc-best">🏆 내 최고 기록 ${best}점${score > prev ? ' · 신기록!' : ''}</div>
         <div class="ovl-actions">
-          <button class="btn btn-coral" id="dash-again">다시 도전</button>
+          <button class="btn btn-coral" id="dash-again">${st.lv}단계 다시 도전</button>
+          ${nextLv ? `<button class="btn" id="dash-next">${nextLv.n}단계 도전</button>` : ''}
           <button class="btn" id="dash-home">놀이터로</button>
         </div>
       </div>`;
-      PG.$('#dash-again', this.ovl).addEventListener('click', () => this.start());
+      PG.$('#dash-again', this.ovl).addEventListener('click', () => this.start(st.lv));
+      const nx = PG.$('#dash-next', this.ovl);
+      if (nx) nx.addEventListener('click', () => { this.setLevel(nextLv.n, false); this.start(nextLv.n); });
       PG.$('#dash-home', this.ovl).addEventListener('click', () => PG.go('hub'));
     },
 
@@ -677,30 +840,34 @@
       cancelAnimationFrame(this.raf);
       this.raf = 0;
       const secs = (performance.now() - st.startedAt) / 1000;
-      const score = 125;
+      const score = st.lv * 100 + 25;          /* 1단계 125 · 2단계 225 · 3단계 325 */
       const prev = PG.rank.personalBest('dash');
-      PG.rank.add({ game: 'dash', score, detail: '클리어 ' + secs.toFixed(1) + '초' });
+      PG.rank.add({ game: 'dash', score, detail: st.lv + '단계 클리어 ' + secs.toFixed(1) + '초' });
       PG.sfx.win();
       this.paint();
       this.draw();
       const best = PG.rank.personalBest('dash');
+      const next = st.lv < MAX_LV ? LEVELS[st.lv + 1] : null;
       this.ovl.hidden = false;
       this.ovl.innerHTML = `<div class="ovl-card">
-        <span class="oc-emoji">🏁</span>
-        <h3>100% 클리어!</h3>
-        <p>${secs.toFixed(1)}초 만에 결승선을 통과했어요.</p>
+        <span class="oc-emoji">${next ? '🏁' : '🏆'}</span>
+        <h3>${st.lv}단계 100% 클리어!</h3>
+        <p>${secs.toFixed(1)}초 만에 결승선을 통과했어요.${next ? ` 이제 <b>${next.n}단계(${next.tag})</b>에 도전해 볼까요?` : ' 3단계까지 모두 통과했어요. 정말 대단해요!'}</p>
         <div class="oc-score">
-          <span class="ocs"><b>100%</b><i>진행</i></span>
+          <span class="ocs"><b>100%</b><i>${st.lv}단계</i></span>
           <span class="ocs"><b>${secs.toFixed(1)}초</b><i>기록</i></span>
           <span class="ocs"><b>${best}</b><i>최고 점수</i></span>
         </div>
         <div class="oc-best">🏆 내 최고 기록 ${best}점${score > prev ? ' · 신기록!' : ''}</div>
         <div class="ovl-actions">
-          <button class="btn btn-coral" id="dash-again">한 판 더</button>
+          ${next ? `<button class="btn btn-primary" id="dash-next">다음 단계(${next.n}단계) 도전! →</button>` : ''}
+          <button class="btn ${next ? '' : 'btn-coral'}" id="dash-again">${st.lv}단계 한 판 더</button>
           <button class="btn" id="dash-home">놀이터로</button>
         </div>
       </div>`;
-      PG.$('#dash-again', this.ovl).addEventListener('click', () => this.start());
+      PG.$('#dash-again', this.ovl).addEventListener('click', () => this.start(st.lv));
+      const nx = PG.$('#dash-next', this.ovl);
+      if (nx) nx.addEventListener('click', () => { this.setLevel(next.n, false); this.start(next.n); });
       PG.$('#dash-home', this.ovl).addEventListener('click', () => PG.go('hub'));
     },
 
@@ -708,6 +875,7 @@
     state() {
       const st = this.st || {};
       return {
+        lv: st.lv, track: st.cfg && st.cfg.track,
         playing: !!st.playing, progress: Math.round(st.progress || 0),
         py: +(st.py || 0).toFixed(2), angle: +(st.angle || 0).toFixed(3),
         shape: st.shape, obstacleTypes: (st.obstacles || []).map(o => o.type)

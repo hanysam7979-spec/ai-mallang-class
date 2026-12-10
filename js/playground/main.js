@@ -12,15 +12,15 @@
     maze: '매번 새로 생기는 미로 탈출',
     spot: '두 그림의 다른 곳 찾기 · 난이도 3단계',
     hidden: '그림 속 숨은 물건 찾기 · 난이도 3단계',
-    dash: '회전하는 로봇으로 가시 피해 100%까지',
-    escape: '단서를 모아 4자리 비밀번호로 탈출',
+    dash: '회전하는 로봇으로 가시 피해 · 1~3단계',
+    memory: '카드 짝 맞추기 · 쉬움·보통·어려움',
     ghost: '손전등으로 유령을 피해 열쇠 찾기',
-    house: '귀여운 귀신 퀴즈 6개 통과하기'
+    mole: '두더지 콕콕! 마우스 클릭 연습 · 5단계'
   };
   const COLOR = {
     chosung: 'gc-chosung', typing: 'gc-typing', maze: 'gc-maze',
     spot: 'gc-spot', hidden: 'gc-hidden',
-    dash: 'gc-dash', escape: 'gc-escape', ghost: 'gc-ghost', house: 'gc-house'
+    dash: 'gc-dash', memory: 'gc-memory', ghost: 'gc-ghost', mole: 'gc-mole'
   };
 
   PG.hubPaint = function () {
