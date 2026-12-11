@@ -488,7 +488,7 @@ h2,h3,p{margin:0}
 .sd-spark{position:absolute;pointer-events:none;font-size:22px;animation:sparkUp .7s ease forwards;z-index:4}
 @keyframes sparkUp{0%{opacity:0;transform:translate(-50%,0) scale(.6)}30%{opacity:1;transform:translate(-50%,-14px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-40px) scale(.9)}}
 
-/* ══ 5. 리듬 펌프 (4레인 A · S · D · F 리듬게임) ═════════ */
+/* ══ 5. 리듬 펌프 (4레인 방향키 ← · → · ↓ · ↑ 리듬게임) ═════════ */
 /* 레이아웃·색은 아래 '2026-12-11 리듬 펌프' 구역에서 정의합니다. */
 
 /* ══ 토스트 / 모달 / 배너 ═════════════════════════════════ */

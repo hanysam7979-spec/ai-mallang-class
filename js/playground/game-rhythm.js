@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════════
    playground/game-rhythm.js — 🎵 리듬 펌프 (4레인 리듬게임)
-   · 4레인 : A · S · D · F  (e.code 기준 판정 → 한/영 상태와 무관)
+   · 4레인 : ← · → · ↓ · ↑  방향키 (왼·오·아래·위 순서, e.code/e.key 판정)
    · 직접 작곡·합성한 오리지널 곡 4곡 (Web Audio, 외부 음원 없음)
        ① 캔디 팝 108 BPM   ② 네온 댄스 124 BPM
        ③ 스타라이트 136 BPM ④ 하이퍼 아케이드 150 BPM
@@ -18,15 +18,16 @@
   const SANS = '"Noto Sans KR","Apple SD Gothic Neo",sans-serif';
 
   /* ── 레인 ───────────────────────────────────────────────── */
-  /* 한국어 자판에서 A=ㅁ, S=ㄴ, D=ㅇ, F=ㄹ — 버튼에 작게 같이 보여 줍니다 */
-  const LANE_KEYS = ['A', 'S', 'D', 'F'];
-  const LANE_TIP  = ['ㅁ', 'ㄴ', 'ㅇ', 'ㄹ'];
-  const LANE_SUB  = ['왼손 새끼', '왼손 약지', '왼손 가운뎃', '왼손 집게'];
+  /* 방향키 4개 — 왼 · 오 · 아래 · 위 순서(레인 0 ~ 3). 버튼에는 화살표와 함께
+     한글 이름(왼·오·아래·위)을 작게 같이 보여 줍니다 */
+  const LANE_KEYS = ['←', '→', '↓', '↑'];
+  const LANE_TIP  = ['왼', '오', '아래', '위'];
+  const LANE_SUB  = ['왼쪽', '오른쪽', '아래', '위'];
   const LANE_N = 4;
-  /* e.code(물리 키) 우선 — 한/영 전환과 무관하게 100% 눌립니다. e.key는 보조 */
+  /* e.code(물리 키) 우선, e.key도 같이 받습니다 — 한/영·입력 상태와 무관하게 눌립니다 */
   const KEY_LANE = {
-    KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3,
-    a: 0, s: 1, d: 2, f: 3, A: 0, S: 1, D: 2, F: 3
+    ArrowLeft: 0, ArrowRight: 1, ArrowDown: 2, ArrowUp: 3,
+    Left: 0, Right: 1, Down: 2, Up: 3
   };
   function laneOfEvent(e) {
     if (!e) return null;
@@ -577,7 +578,7 @@
           </div>
           <div class="rp-pads" id="rp-pads">
             ${LANE_KEYS.map((k, i) => `
-              <button class="rp-pad" data-lane="${i}" type="button" aria-label="${k} 칸 · ${LANE_SUB[i]}손가락">
+              <button class="rp-pad" data-lane="${i}" type="button" aria-label="${LANE_SUB[i]} 방향키 ${k}">
                 <b>${k}</b><i>${LANE_TIP[i]}</i>
               </button>`).join('')}
           </div>
@@ -609,7 +610,7 @@
         b.addEventListener('contextmenu', e => e.preventDefault());
       });
 
-      /* 키보드 — A·S·D·F (e.code 기준이라 한/영 상태와 무관) */
+      /* 키보드 — 방향키 ← → ↓ ↑ (게임 중에는 기본 동작(화면 스크롤)을 막습니다) */
       this._key = e => {
         const st = this.st;
         if (!st) return;
@@ -718,9 +719,9 @@
         b.style.top = padTop + 'px';
         b.style.height = padH + 'px';
         const cap = b.querySelector('b');
-        if (cap) cap.style.fontSize = Math.round(Math.min(laneW * 0.46, padH * 0.58)) + 'px';
+        if (cap) cap.style.fontSize = Math.round(Math.min(laneW * 0.44, padH * 0.52)) + 'px';
         const sub = b.querySelector('i');
-        if (sub) sub.style.fontSize = Math.round(PG.clamp(Math.min(laneW * 0.17, padH * 0.24), 10, 22)) + 'px';
+        if (sub) sub.style.fontSize = Math.round(PG.clamp(Math.min(laneW * 0.16, padH * 0.20), 10, 18)) + 'px';
       }
       this.draw();
     },
@@ -740,7 +741,7 @@
           <span class="oc-emoji">🎵</span>
           <div class="rp-oc-tx">
             <h3>리듬 펌프</h3>
-            <p>노래에 맞춰 <b>A S D F</b> 네 칸을 순서대로 누르세요!</p>
+            <p>노래에 맞춰 <b>← → ↓ ↑</b> 방향키 네 칸을 눌러 주세요!</p>
           </div>
         </div>
         <div class="rp-songs" id="rp-songs" role="group" aria-label="노래 고르기">
@@ -758,7 +759,7 @@
         </div>
         <div class="rp-keys">
           ${LANE_KEYS.map((k, i) => `<span class="rp-key"><b>${k}</b><i>${LANE_TIP[i]}</i></span>`).join('')}
-          <span class="rp-keys-tx">키보드 <b>A · S · D · F</b> · 아래 버튼을 눌러도 돼요</span>
+          <span class="rp-keys-tx">키보드 방향키 <b>← · → · ↓ · ↑</b> · 아래 버튼을 눌러도 돼요</span>
         </div>
         <p class="rp-note" id="rp-note">${PG.esc(st.song.sub)} · ${PG.esc(this.cfg().note)}</p>
         <div class="ovl-actions">
