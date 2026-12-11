@@ -488,7 +488,7 @@ h2,h3,p{margin:0}
 .sd-spark{position:absolute;pointer-events:none;font-size:22px;animation:sparkUp .7s ease forwards;z-index:4}
 @keyframes sparkUp{0%{opacity:0;transform:translate(-50%,0) scale(.6)}30%{opacity:1;transform:translate(-50%,-14px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-40px) scale(.9)}}
 
-/* ══ 5. 리듬 펌프 (5레인 리듬게임) ═══════════════════════ */
+/* ══ 5. 리듬 펌프 (4레인 A · S · D · F 리듬게임) ═════════ */
 /* 레이아웃·색은 아래 '2026-12-11 리듬 펌프' 구역에서 정의합니다. */
 
 /* ══ 토스트 / 모달 / 배너 ═════════════════════════════════ */
@@ -1063,9 +1063,10 @@ a.mini-chip{text-decoration:none}
 .rp-diff.is-on{background:linear-gradient(160deg,#FFF1F5,#FFE3EE);border-color:#FFB3C7;box-shadow:0 5px 12px rgba(216,83,126,.16)}
 .rp-diff.is-on b{color:#D8537E}
 .rp-keys{display:flex;align-items:center;gap:6px;margin-top:11px;flex-wrap:wrap}
-.rp-key{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:34px;padding:0 9px;
+.rp-key{display:inline-flex;align-items:baseline;gap:4px;justify-content:center;min-width:42px;height:36px;padding:0 10px;
   border-radius:10px;background:#FFFDF8;border:1.8px solid #F0E4D2;box-shadow:0 3px 0 #F0E4D2;
-  font-family:"Galmuri11","Noto Sans KR",monospace;font-size:13px;font-weight:900;color:#8A7A93}
+  font-family:"Galmuri11","Noto Sans KR",monospace;font-size:15px;font-weight:900;color:#8A7A93}
+.rp-key i{font-style:normal;font-size:11px;font-weight:800;opacity:.55}
 .rp-keys-tx{margin-left:4px;font-size:clamp(10px,.85vw,12px);font-weight:700;color:#A99CB9}
 .rp-note{margin-top:9px;font-size:clamp(11px,.95vw,13px);font-weight:700;color:#A99CB9}
 .rp-mini{font-size:.8em;opacity:.75;font-weight:800;margin-left:2px}

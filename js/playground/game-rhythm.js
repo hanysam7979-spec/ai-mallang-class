@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════════
-   playground/game-rhythm.js — 🎵 리듬 펌프 (DDR · 펌프 스타일)
-   · 5레인 : ← ↓ SPACE ↑ →
+   playground/game-rhythm.js — 🎵 리듬 펌프 (4레인 리듬게임)
+   · 4레인 : A · S · D · F  (e.code 기준 판정 → 한/영 상태와 무관)
    · 직접 작곡·합성한 오리지널 곡 4곡 (Web Audio, 외부 음원 없음)
        ① 캔디 팝 108 BPM   ② 네온 댄스 124 BPM
        ③ 스타라이트 136 BPM ④ 하이퍼 아케이드 150 BPM
@@ -18,28 +18,40 @@
   const SANS = '"Noto Sans KR","Apple SD Gothic Neo",sans-serif';
 
   /* ── 레인 ───────────────────────────────────────────────── */
-  const LANE_KEYS = ['←', '↓', 'SPACE', '↑', '→'];
-  const LANE_SUB = ['왼쪽', '아래', '가운데', '위', '오른쪽'];
-  const KEY_LANE = { ArrowLeft: 0, ArrowDown: 1, Space: 2, ArrowUp: 3, ArrowRight: 4 };
-  /* 음높이 → 레인 (낮은음 왼쪽, 높은음 오른쪽) */
-  const LANE_OF = [1, 2, 3, 4, 3, 2, 1];
+  /* 한국어 자판에서 A=ㅁ, S=ㄴ, D=ㅇ, F=ㄹ — 버튼에 작게 같이 보여 줍니다 */
+  const LANE_KEYS = ['A', 'S', 'D', 'F'];
+  const LANE_TIP  = ['ㅁ', 'ㄴ', 'ㅇ', 'ㄹ'];
+  const LANE_SUB  = ['왼손 새끼', '왼손 약지', '왼손 가운뎃', '왼손 집게'];
+  const LANE_N = 4;
+  /* e.code(물리 키) 우선 — 한/영 전환과 무관하게 100% 눌립니다. e.key는 보조 */
+  const KEY_LANE = {
+    KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3,
+    a: 0, s: 1, d: 2, f: 3, A: 0, S: 1, D: 2, F: 3
+  };
+  function laneOfEvent(e) {
+    if (!e) return null;
+    if (e.code && KEY_LANE[e.code] != null) return KEY_LANE[e.code];
+    return KEY_LANE[e.key] != null ? KEY_LANE[e.key] : null;
+  }
+  /* 음높이 → 레인 (낮은음 왼쪽, 높은음 오른쪽으로 퍼지게) */
+  const LANE_OF = [0, 1, 1, 2, 2, 3, 3];
 
   /* ── 난이도 ─────────────────────────────────────────────── */
   const DIFF = {
     easy: {
-      key: 'easy', label: '쉬움', ico: '🌱', grid: 4, minGap: 0.40,
-      travel: 1.95, per: 0.105, good: 0.175, miss: 0.23, dbl: false,
-      note: '한 박자에 노트 하나 · 천천히'
+      key: 'easy', label: '쉬움', ico: '🌱', grid: 4, minGap: 0.36,
+      travel: 2.35, per: 0.135, good: 0.225, miss: 0.30, dbl: false,
+      note: '한 박자에 하나 · 아주 천천히 내려와요'
     },
     normal: {
-      key: 'normal', label: '보통', ico: '🌤', grid: 2, minGap: 0.17,
-      travel: 1.50, per: 0.090, good: 0.160, miss: 0.20, dbl: false,
-      note: '8분음표가 섞여요 · 두 박에 하나 더'
+      key: 'normal', label: '보통', ico: '🌤', grid: 2, minGap: 0.19,
+      travel: 1.85, per: 0.115, good: 0.200, miss: 0.27, dbl: false,
+      note: '리듬에 맞춰 적당한 속도 · 겹치는 구간 적어요'
     },
     hard: {
-      key: 'hard', label: '어려움', ico: '🔥', grid: 1, minGap: 0.16,
-      travel: 1.12, per: 0.078, good: 0.140, miss: 0.18, dbl: true,
-      note: '빠른 16분음표 연타 · 두 칸 동시 누르기'
+      key: 'hard', label: '어려움', ico: '🔥', grid: 1, minGap: 0.175,
+      travel: 1.50, per: 0.100, good: 0.175, miss: 0.24, dbl: true,
+      note: '조금 빠르게 · 가끔 두 칸 함께 누르기'
     }
   };
   const DIFF_ORDER = ['easy', 'normal', 'hard'];
@@ -528,7 +540,7 @@
     c: null,
     stars: [],
     fx: [],
-    flash: [0, 0, 0, 0, 0],
+    flash: [0, 0, 0, 0],
 
     /* ── 화면 만들기 ─────────────────────────────────────── */
     mount(root) {
@@ -543,7 +555,7 @@
         startAt: 0, lastCount: 0, missPtr: 0, lastHitAt: -9, acc: 100
       };
       this.fx = [];
-      this.flash = [0, 0, 0, 0, 0];
+      this.flash = [0, 0, 0, 0];
 
       root.innerHTML = PG.gameHead('rhythm', `
         <span class="chip is-hot">🔥 콤보 <b id="rp-combo">0</b></span>
@@ -565,8 +577,8 @@
           </div>
           <div class="rp-pads" id="rp-pads">
             ${LANE_KEYS.map((k, i) => `
-              <button class="rp-pad${i === 2 ? ' is-wide' : ''}" data-lane="${i}" type="button" aria-label="${LANE_SUB[i]}">
-                <b>${k}</b><i>${LANE_SUB[i]}</i>
+              <button class="rp-pad" data-lane="${i}" type="button" aria-label="${k} 칸 · ${LANE_SUB[i]}손가락">
+                <b>${k}</b><i>${LANE_TIP[i]}</i>
               </button>`).join('')}
           </div>
           <div class="ovl" id="rp-ovl"></div>
@@ -597,17 +609,17 @@
         b.addEventListener('contextmenu', e => e.preventDefault());
       });
 
-      /* 키보드 — 방향키·스페이스로 스크롤되지 않게 preventDefault */
+      /* 키보드 — A·S·D·F (e.code 기준이라 한/영 상태와 무관) */
       this._key = e => {
         const st = this.st;
         if (!st) return;
-        if (st.phase === 'idle' && (e.code === 'Space' || e.code === 'Enter' || e.key === 'Enter')) {
+        if (st.phase === 'idle' && (e.code === 'Enter' || e.key === 'Enter' || e.code === 'Space')) {
           e.preventDefault();
           this.start();
           return;
         }
         if (st.phase !== 'play' && st.phase !== 'count') return;
-        const lane = KEY_LANE[e.code] != null ? KEY_LANE[e.code] : KEY_LANE[e.key];
+        const lane = laneOfEvent(e);
         if (lane == null) return;
         e.preventDefault();
         if (e.repeat) return;
@@ -615,7 +627,7 @@
         this.setPad(lane, true);
       };
       this._keyup = e => {
-        const lane = KEY_LANE[e.code] != null ? KEY_LANE[e.code] : KEY_LANE[e.key];
+        const lane = laneOfEvent(e);
         if (lane != null) this.setPad(lane, false);
       };
       window.addEventListener('keydown', this._key);
@@ -677,9 +689,9 @@
       this.canvas.height = Math.round(H * dpr);
       this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const padH = Math.round(PG.clamp(H * 0.115, 42, 74));
-      const laneW = Math.round(PG.clamp(Math.min(W * 0.135, H * 0.155), 52, 156));
-      const hw = laneW * 5;
+      const padH = Math.round(PG.clamp(H * 0.115, 44, 92));
+      const laneW = Math.round(PG.clamp(Math.min(W * 0.19, H * 0.26), 60, 210));
+      const hw = laneW * LANE_N;
       const left = Math.round((W - hw) / 2);
       const padTop = H - padH - Math.round(PG.clamp(H * 0.02, 8, 18));
       this.geo = { padH, laneW, hw, left, lineY: padTop - 2, padTop };
@@ -698,7 +710,7 @@
 
       /* 판정 버튼 위치·글자 크기 */
       const pads = this.padsEl ? this.padsEl.children : [];
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < LANE_N; i++) {
         const b = pads[i];
         if (!b) continue;
         b.style.left = (left + i * laneW + 2) + 'px';
@@ -706,9 +718,9 @@
         b.style.top = padTop + 'px';
         b.style.height = padH + 'px';
         const cap = b.querySelector('b');
-        if (cap) cap.style.fontSize = Math.round((i === 2 ? laneW * 0.215 : laneW * 0.46)) + 'px';
+        if (cap) cap.style.fontSize = Math.round(Math.min(laneW * 0.46, padH * 0.58)) + 'px';
         const sub = b.querySelector('i');
-        if (sub) sub.style.fontSize = Math.round(PG.clamp(laneW * 0.15, 8, 12)) + 'px';
+        if (sub) sub.style.fontSize = Math.round(PG.clamp(Math.min(laneW * 0.17, padH * 0.24), 10, 22)) + 'px';
       }
       this.draw();
     },
@@ -721,14 +733,14 @@
       cancelAnimationFrame(this.raf);
       this.raf = 0;
       this.fx = [];
-      this.flash = [0, 0, 0, 0, 0];
+      this.flash = [0, 0, 0, 0];
       this.ovl.hidden = false;
       this.ovl.innerHTML = `<div class="ovl-card rp-card">
         <div class="rp-oc-head">
           <span class="oc-emoji">🎵</span>
           <div class="rp-oc-tx">
             <h3>리듬 펌프</h3>
-            <p>노래에 맞춰 <b>← ↓ SPACE ↑ →</b> 다섯 칸을 누르세요!</p>
+            <p>노래에 맞춰 <b>A S D F</b> 네 칸을 순서대로 누르세요!</p>
           </div>
         </div>
         <div class="rp-songs" id="rp-songs" role="group" aria-label="노래 고르기">
@@ -745,12 +757,12 @@
           }).join('')}
         </div>
         <div class="rp-keys">
-          ${LANE_KEYS.map((k, i) => `<span class="rp-key"><b>${k}</b></span>`).join('')}
-          <span class="rp-keys-tx">키보드 방향키 4개 + <b>스페이스</b> · 아래 버튼을 눌러도 돼요</span>
+          ${LANE_KEYS.map((k, i) => `<span class="rp-key"><b>${k}</b><i>${LANE_TIP[i]}</i></span>`).join('')}
+          <span class="rp-keys-tx">키보드 <b>A · S · D · F</b> · 아래 버튼을 눌러도 돼요</span>
         </div>
         <p class="rp-note" id="rp-note">${PG.esc(st.song.sub)} · ${PG.esc(this.cfg().note)}</p>
         <div class="ovl-actions">
-          <button class="btn btn-primary" id="rp-start">▶ ${PG.esc(st.song.title)} 시작! <span class="rp-mini">(Space)</span></button>
+          <button class="btn btn-primary" id="rp-start">▶ ${PG.esc(st.song.title)} 시작! <span class="rp-mini">(Enter)</span></button>
         </div>
       </div>`;
 
@@ -820,6 +832,7 @@
     buildChart(song, cfg) {
       const stepDur = 60 / song.bpm / 4;
       const out = [];
+      const laneUse = [0, 0, 0, 0];
       let lastLane = -1, lastT = -9;
       for (let i = 0; i < song.events.length; i++) {
         const ev = song.events[i];
@@ -829,9 +842,16 @@
         if (ev.step % (burst ? 1 : cfg.grid) !== 0) continue;
         const t = ev.step * stepDur;
         if (t - lastT < cfg.minGap - 1e-6) continue;
-        let lane = LANE_OF[Math.min(6, ev.deg)];
-        if (ev.oct) lane = Math.min(4, lane + 1);
-        if (lane === lastLane) lane = lane >= 2 ? lane - 1 : lane + 1;
+        /* 음높이 취향 칸을 기본으로, 네 칸을 고르게 쓰도록 가장 적게 쓴 칸을 고름 */
+        const want = ev.oct ? LANE_N - 1 : LANE_OF[Math.min(6, ev.deg)];
+        let lane = -1, bs = Infinity;
+        for (let c = 0; c < LANE_N; c++) {
+          if (c === lastLane) continue;
+          const score = laneUse[c] * 10 + Math.abs(c - want);
+          if (score < bs) { bs = score; lane = c; }
+        }
+        if (lane < 0) lane = want;
+        laneUse[lane]++;
         out.push({ t, lane, deg: ev.deg });
         lastLane = lane;
         lastT = t;
@@ -841,10 +861,16 @@
         const barDur = (60 / song.bpm) * 4;
         const starts = out.filter(n => Math.abs(n.t / barDur - Math.round(n.t / barDur)) < 0.02);
         starts.forEach(n => {
-          const m = 4 - n.lane;
-          if (m === n.lane) return;
+          let m = -1, bs = Infinity;
+          for (let c = 0; c < LANE_N; c++) {
+            if (c === n.lane) continue;
+            if (laneUse[c] < bs) { bs = laneUse[c]; m = c; }
+          }
+          if (m < 0) return;
           const dup = out.some(o => o.lane === m && Math.abs(o.t - n.t) < 0.012);
-          if (!dup) out.push({ t: n.t, lane: m, deg: n.deg, double: true });
+          if (dup) return;
+          laneUse[m]++;
+          out.push({ t: n.t, lane: m, deg: n.deg, double: true });
         });
       }
       out.sort((a, b) => a.t - b.t || a.lane - b.lane);
@@ -860,7 +886,7 @@
       cancelAnimationFrame(this.raf);
       this.raf = 0;
       this.fx = [];
-      this.flash = [0, 0, 0, 0, 0];
+      this.flash = [0, 0, 0, 0];
 
       const cfg = this.cfg();
       st.chart = this.buildChart(st.song, cfg);
@@ -1135,7 +1161,7 @@
       /* 레인 — 어두운 하이웨이 바닥 위에 그려 노트가 또렷하게 */
       c.fillStyle = 'rgba(12,4,24,.34)';
       c.fillRect(g.left - 10, 0, g.hw + 20, g.lineY);
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < LANE_N; i++) {
         const x = g.left + i * g.laneW;
         c.fillStyle = i % 2 ? 'rgba(255,255,255,.045)' : 'rgba(255,255,255,.075)';
         c.fillRect(x, 0, g.laneW, g.lineY);
@@ -1157,17 +1183,17 @@
       /* 노트 */
       if (st.chart && st.chart.length) {
         const travel = this.cfg().travel;
-        const nh = Math.round(PG.clamp(g.laneW * 0.30, 12, 34));
+        const nh = Math.round(PG.clamp(g.laneW * 0.32, 14, 44));
         const nw = Math.round(g.laneW * 0.80);
         for (let i = 0; i < st.chart.length; i++) {
           const n = st.chart[i];
           if (st.judged[i]) continue;
           const dt = n.t - t;
-          if (dt > travel || dt < -0.28) continue;
+          if (dt > travel || dt < -0.12) continue;
           const y = g.lineY - dt * this.pxPerSec;
           if (y < -nh * 3) continue;
           const x = g.left + n.lane * g.laneW + (g.laneW - nw) / 2;
-          this.drawNote(c, x, y - nh / 2, nw, nh, th, n.double);
+          this.drawNote(c, x, y - nh / 2, nw, nh, th, n.double, LANE_KEYS[n.lane]);
         }
       }
 
@@ -1241,7 +1267,7 @@
       }
 
       /* 레인 플래시 감쇠 */
-      for (let i = 0; i < 5; i++) if (this.flash[i] > 0) this.flash[i] = Math.max(0, this.flash[i] - 0.06);
+      for (let i = 0; i < LANE_N; i++) if (this.flash[i] > 0) this.flash[i] = Math.max(0, this.flash[i] - 0.06);
 
       /* 카운트다운 */
       if (st.phase === 'count') {
@@ -1290,7 +1316,7 @@
       }
     },
 
-    drawNote(c, x, y, w, h, th, dbl) {
+    drawNote(c, x, y, w, h, th, dbl, letter) {
       const gd = c.createLinearGradient(0, y, 0, y + h);
       gd.addColorStop(0, '#FFFFFF');
       gd.addColorStop(0.18, th.note2);
@@ -1310,6 +1336,16 @@
       c.fillStyle = 'rgba(255,255,255,.55)';
       roundRect(c, x + w * 0.10, y + h * 0.16, w * 0.80, h * 0.22, h * 0.12);
       c.fill();
+      /* 노트 가운데에 누를 키 글자를 써서 초등학생도 바로 알아보게 */
+      if (letter && h >= 15) {
+        c.save();
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = '900 ' + Math.round(h * 0.62) + 'px ' + FONT;
+        c.fillStyle = 'rgba(58,14,48,.66)';
+        c.fillText(letter, x + w / 2, y + h * 0.60);
+        c.restore();
+      }
       if (dbl) {
         c.strokeStyle = 'rgba(255,255,255,.9)';
         c.lineWidth = 2;
@@ -1333,6 +1369,8 @@
         combo: st.combo || 0, maxCombo: st.maxCombo || 0, score: st.score || 0,
         accuracy: +acc.toFixed(1), grade: this.grade(acc),
         time: +(this.now()).toFixed(3),
+        lanes: LANE_N,
+        keys: LANE_KEYS.slice(),
         audio: !!(Mus.onSong && Mus.ctx),
         audioNodes: Mus.live.length,
         level: +Mus.level().toFixed(4),
