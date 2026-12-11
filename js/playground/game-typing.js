@@ -34,7 +34,8 @@
       'together', 'tomorrow', 'umbrella', 'vacation', 'mountain', 'festival', 'exercise']
   };
   const COLORS = ['#FFB3C7', '#8FD3FF', '#9BDD8A', '#FFD166', '#BDA9FF', '#FFB38A', '#7FE3C0'];
-  const FONT = "700 27px Galmuri11, 'Noto Sans KR', sans-serif";
+  /* 글자 크기는 스테이지 높이에 맞춰 커집니다(resize 에서 정함) */
+  const FONT_FAMILY = "Galmuri11, 'Noto Sans KR', sans-serif";
 
   const G = PG.games.typing = {
     id: 'typing',
@@ -130,14 +131,19 @@
     resize() {
       if (!this.canvas || !this.stage) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const r = this.stage.getBoundingClientRect();
+      const r = this.canvas.getBoundingClientRect();   /* 테두리 안쪽 실제 캔버스 크기 */
       this.W = Math.max(280, r.width);
       this.H = Math.max(220, r.height);
+      /* 낱말 글자·말풍선도 화면 높이에 맞춰 큼직하게 */
+      this.fs = Math.round(PG.clamp(this.H * 0.072, 26, 38));
       this.canvas.width = Math.round(this.W * dpr);
       this.canvas.height = Math.round(this.H * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.draw();
     },
+
+    fontStr() { return '700 ' + (this.fs || 27) + 'px ' + FONT_FAMILY; },
+    wordH() { return Math.round((this.fs || 27) * 1.75); },
 
     showStart() {
       const ovl = PG.$('#tp-ovl');
@@ -216,7 +222,7 @@
       let text = PG.pick(pool);
       let tries = 0;
       while (st.words.some(w => w.text === text) && tries++ < 12) text = PG.pick(pool);
-      this.ctx.font = FONT;
+      this.ctx.font = this.fontStr();
       const tw = this.ctx.measureText(text).width;
       const w = tw + 34;
       let x = 14 + Math.random() * Math.max(10, this.W - w - 28);
@@ -226,9 +232,11 @@
         if (!clash) break;
         x = 14 + Math.random() * Math.max(10, this.W - w - 28);
       }
+      /* 화면이 커져도 떨어지는 빠르기는 같게(초 단위) 보이도록 높이에 비례 */
+      const vs = Math.max(0.8, this.H / 330);
       st.words.push({
-        text, x, y: -26, w, h: 46,
-        vy: (this.lang === 'en' ? 60 : 64) + st.level * 12 + Math.random() * 12,
+        text, x, y: -26, w, h: this.wordH(),
+        vy: ((this.lang === 'en' ? 60 : 64) + st.level * 12 + Math.random() * 12) * vs,
         color: COLORS[(st.words.length + st.level) % COLORS.length],
         born: performance.now()
       });
@@ -240,7 +248,7 @@
       const st = this.st;
       const dt = Math.min(0.05, (t - st.lastT) / 1000 || 0);
       st.lastT = t;
-      const bottom = this.H - 46;
+      const bottom = this.H - this.wordH();
       for (let i = st.words.length - 1; i >= 0; i--) {
         const w = st.words[i];
         w.y += w.vy * dt;
@@ -266,8 +274,8 @@
       ctx.lineWidth = 2;
       ctx.setLineDash([8, 8]);
       ctx.beginPath();
-      ctx.moveTo(0, this.H - 46);
-      ctx.lineTo(this.W, this.H - 46);
+      ctx.moveTo(0, this.H - this.wordH());
+      ctx.lineTo(this.W, this.H - this.wordH());
       ctx.stroke();
       ctx.restore();
 
@@ -300,7 +308,7 @@
         ctx.lineWidth = match ? 3.5 : 2.2;
         ctx.stroke();
         // 글자
-        ctx.font = FONT;
+        ctx.font = this.fontStr();
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#3E3355';

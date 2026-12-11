@@ -900,3 +900,188 @@ a.mini-chip{text-decoration:none}
   .ml-pick{grid-template-columns:repeat(3,minmax(0,1fr))}
   .dash-level button{font-size:10px;padding:4px 7px}
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   2026-12-11 — 게임 실행 화면 크기 확대
+   · 허브(게임 목록)는 그대로 두고, 게임을 실행한 화면(.game-view)만
+     교실 PC 모니터(1280×720 ~ 1920×1080)의 가로·세로를 가득 쓰도록 키웁니다.
+   · 캔버스 게임은 상자만 키우고 좌표계·히트박스는 그대로 둡니다
+     (game-dash.js 의 k/offY · game-typing.js 의 낙하 속도/글자 · game-memory.js 의 카드 크기).
+   ══════════════════════════════════════════════════════════════════════ */
+
+/* ── 게임 화면 틀 — 화면 높이를 채우는 세로 flex ─────────────── */
+.game-view{
+  max-width:min(1680px,100%);
+  height:100%;
+  min-height:0;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+}
+.game-view > .gv-head{flex:0 0 auto;margin-bottom:10px}
+.gv-title{font-size:clamp(19px,1.5vw,26px)}
+.gv-back{height:clamp(38px,4.4vh,46px);font-size:clamp(12.5px,1.05vw,15px);padding:0 clamp(13px,1.3vw,19px)}
+.gv-chips{gap:clamp(6px,0.6vw,10px)}
+.gv-chips .chip{font-size:clamp(12px,1vw,14.5px);padding:6px clamp(10px,0.9vw,14px)}
+.gv-chips .chip b{font-size:clamp(13px,1.15vw,17px)}
+
+/* 게임 본문은 남는 높이를 모두 씁니다 (flex 아이템은 폭도 가득) */
+.cs-wrap,.tp-wrap,.mz-wrap,.sd-wrap,.hd-wrap,.dash-wrap,.mp-wrap,.gh-wrap,.ml-wrap{
+  flex:1 1 auto;min-height:0;max-width:none;width:100%;
+}
+
+/* ── 초성 퀴즈 ───────────────────────────────────────────── */
+.cs-wrap{grid-template-columns:minmax(0,1fr) clamp(250px,21vw,340px);grid-template-rows:minmax(0,1fr);
+  align-items:stretch;gap:clamp(12px,1.2vw,18px)}
+.cs-main{min-height:0;padding:clamp(16px,1.6vw,26px) clamp(16px,1.8vw,30px)}
+.cs-cat{font-size:clamp(11.5px,0.95vw,13.5px);padding:5px 11px}
+.cs-initial{font-size:clamp(56px,min(10vw,15vh),160px);letter-spacing:clamp(4px,0.6vw,10px)}
+.cs-initial .cs-q{font-size:.3em;margin-top:8px}
+.cs-hint{font-size:clamp(13px,1.05vw,17px);min-height:clamp(44px,5.4vh,60px);margin-bottom:clamp(9px,1.2vh,14px)}
+.cs-form{gap:clamp(8px,0.9vw,12px)}
+.cs-input{height:clamp(54px,7vh,74px);font-size:clamp(20px,1.7vw,28px);border-radius:16px}
+.cs-input::placeholder{font-size:clamp(14px,1.2vw,18px)}
+.cs-send{height:clamp(54px,7vh,74px);padding:0 clamp(20px,2vw,34px);font-size:clamp(14px,1.2vw,18px);border-radius:16px}
+.cs-tools{margin-top:clamp(9px,1.2vh,15px);gap:8px}
+.cs-tools button{font-size:clamp(11.5px,0.95vw,14px);padding:clamp(7px,0.9vh,11px) clamp(12px,1.1vw,17px)}
+.cs-progress{margin-top:clamp(9px,1.2vh,15px)}
+.cs-auto{font-size:clamp(11px,0.92vw,13px)}
+.cs-side{gap:clamp(9px,1.1vh,14px)}
+.cs-sidecard{padding:clamp(13px,1.2vw,19px) clamp(14px,1.3vw,21px)}
+.cs-sidecard b{font-size:clamp(12px,1vw,14px)}
+.cs-sidecard .big{font-size:clamp(24px,2.1vw,38px)}
+.cs-sidecard p{font-size:clamp(11px,0.9vw,13px)}
+.cs-cats{gap:6px}
+.cs-cats button{font-size:clamp(11.5px,0.95vw,13.5px);padding:clamp(6px,0.8vh,10px) clamp(10px,0.9vw,14px)}
+.cs-feedback{font-size:clamp(26px,2.4vw,44px)}
+
+/* ── 타자 놀이 ──────────────────────────────────────────── */
+.tp-wrap{max-width:min(1280px,100%);margin:0 auto;gap:clamp(10px,1.2vh,16px)}
+.tp-stage{height:auto;min-height:250px;flex:1 1 auto;border-radius:24px}
+.tp-inputrow{--inH:clamp(56px,7vh,76px);gap:clamp(9px,0.9vw,14px)}
+.tp-input{height:var(--inH);font-size:clamp(21px,1.7vw,29px);border-radius:17px}
+.tp-input::placeholder{font-size:clamp(14px,1.1vw,17px)}
+.tp-go{height:var(--inH);padding:0 clamp(20px,2vw,34px);font-size:clamp(14px,1.15vw,18px);border-radius:17px}
+.tp-hearts{font-size:clamp(17px,1.5vw,23px)}
+
+/* ── 미로 찾기 ──────────────────────────────────────────── */
+.mz-wrap{grid-template-columns:minmax(0,1fr) clamp(170px,14vw,230px);grid-template-rows:minmax(0,1fr);
+  gap:clamp(12px,1.4vw,22px);align-items:stretch}
+.mz-stage{height:100%;width:auto;max-width:none;max-height:100%;aspect-ratio:1/1;margin:0 auto}
+.mz-side{gap:clamp(9px,1.2vh,14px)}
+.mz-stats{padding:clamp(12px,1.1vw,18px) clamp(13px,1.2vw,20px)}
+.mz-stats .mzs{padding:clamp(3px,0.6vh,7px) 0}
+.mz-stats .mzs span{font-size:clamp(11px,0.95vw,13.5px)}
+.mz-stats .mzs b{font-size:clamp(15px,1.3vw,21px)}
+.dpad{gap:clamp(6px,0.6vw,10px);padding:clamp(9px,0.9vw,14px);border-radius:20px}
+.dpad button{font-size:clamp(18px,1.5vw,24px)}
+.mz-diff button{font-size:clamp(11.5px,1vw,14px);padding:clamp(7px,0.9vh,11px) 4px}
+
+/* ── 틀린 그림 찾기 (두 그림이 화면을 가득) ──────────────── */
+.sd-wrap{gap:clamp(10px,1.2vh,16px)}
+.sd-stage{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.sd-pair{flex:1 1 auto;width:100%;min-height:0;grid-template-rows:minmax(0,1fr);gap:clamp(10px,1.2vw,18px)}
+.sd-panel{height:100%;display:flex;align-items:center;justify-content:center}
+.sd-panel svg{width:100%;height:100%}
+.sd-panel .sd-tag{font-size:clamp(10.5px,0.9vw,13px);padding:4px 10px}
+.sd-foot{padding:clamp(10px,1.1vh,16px) clamp(14px,1.4vw,22px);gap:clamp(8px,0.8vw,12px)}
+.sd-left .sdl-dot{width:clamp(11px,0.9vw,14px);height:clamp(11px,0.9vw,14px)}
+.sd-msg{font-size:clamp(11.5px,0.95vw,14px)}
+.sd-actions .btn-sm{min-width:auto}
+.sd-diff-note{font-size:clamp(10.5px,0.9vw,13px)}
+
+/* ── 숨은 그림 찾기 ─────────────────────────────────────── */
+.hd-wrap{grid-template-columns:minmax(0,1fr) clamp(215px,18vw,300px);grid-template-rows:minmax(0,1fr);
+  gap:clamp(10px,1.2vw,16px);align-items:stretch}
+.hd-stage{height:100%;display:flex;align-items:center;justify-content:center}
+.hd-stage #hd-scene{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.hd-stage #hd-scene > div{max-width:100%;max-height:100%}
+.hd-stage svg{width:100%;height:100%;max-height:100%}
+.hd-side{gap:clamp(9px,1.2vh,14px)}
+.hd-list{padding:clamp(12px,1.1vw,18px)}
+.hd-list h4{font-size:clamp(12.5px,1.05vw,15px);margin-bottom:clamp(8px,1vh,12px)}
+.hd-list h4 b{font-size:clamp(14px,1.2vw,18px)}
+.hd-items{gap:clamp(6px,0.7vw,10px)}
+.hd-item{padding:clamp(7px,0.9vh,12px) 4px;gap:4px}
+.hd-item svg{width:clamp(26px,2.2vw,38px);height:clamp(26px,2.2vw,38px)}
+.hd-item span{font-size:clamp(10.5px,0.9vw,13px)}
+.hd-actions{gap:clamp(6px,0.6vw,9px)}
+.hd-actions button{font-size:clamp(11.5px,0.95vw,14px);padding:clamp(8px,1vh,12px) 6px}
+.hd-diff-note{font-size:clamp(10.5px,0.9vw,13px)}
+
+/* ── 지오메트리 대시 ────────────────────────────────────── */
+.dash-wrap{max-width:min(1680px,100%);gap:clamp(9px,1.1vh,16px)}
+.dash-stage{height:auto;min-height:300px;flex:1 1 auto;border-radius:24px}
+.dash-foot{gap:clamp(6px,0.6vw,9px);font-size:clamp(11px,0.95vw,14px)}
+.dash-key{padding:4px clamp(9px,0.8vw,12px);font-size:clamp(10px,0.85vw,12px)}
+.dash-lv-note{font-size:clamp(11px,0.95vw,13.5px)}
+
+/* ── 메모리즈 게임 (카드도 화면에 맞춰 큼직하게) ─────────── */
+.mp-wrap{max-width:min(1500px,100%);gap:clamp(9px,1.2vh,16px)}
+.mp-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+  padding:clamp(12px,1.4vw,26px);border-radius:26px}
+.mp-board{max-width:none;flex:0 0 auto;
+  grid-template-columns:repeat(var(--cols,4),var(--card,112px));gap:var(--gap,9px)}
+.mp-card{width:var(--card,112px);aspect-ratio:1/1;border-radius:calc(var(--card,112px) * .14)}
+.mp-face{border-radius:calc(var(--card,112px) * .14)}
+.mp-back{font-size:calc(var(--card,112px) * .33)}
+.mp-front{font-size:calc(var(--card,112px) * .5)}
+.mp-tip{font-size:clamp(10.5px,0.9vw,13px)}
+.mp-pick{margin-bottom:12px}
+
+/* ── 으스스 유령 피하기 ─────────────────────────────────── */
+.gh-wrap{grid-template-columns:minmax(0,1fr) clamp(250px,20vw,340px);grid-template-rows:minmax(0,1fr);
+  gap:clamp(12px,1.3vw,20px);max-width:none;align-items:stretch}
+.gh-stage{height:100%;min-height:280px;border-radius:24px}
+.gh-side{gap:clamp(9px,1.2vh,14px)}
+.gh-tip{padding:clamp(12px,1.2vw,20px) clamp(14px,1.3vw,22px)}
+.gh-tip b{font-size:clamp(12px,1.05vw,15px)}
+.gh-tip p{font-size:clamp(11.5px,1vw,14px)}
+.gh-tip p b{font-size:inherit}
+.gh-legend{gap:8px}
+.gh-legend span{font-size:clamp(10.5px,0.9vw,13px);padding:6px clamp(9px,0.9vw,13px)}
+.gh-legend i{font-size:clamp(14px,1.2vw,18px)}
+.gh-keys-hint{font-size:clamp(10.5px,0.9vw,13px)}
+.gh-dpad{grid-template-columns:repeat(3,clamp(46px,4.6vh,66px));grid-template-rows:repeat(2,clamp(46px,4.6vh,66px))}
+
+/* ── 두더지 잡기 ────────────────────────────────────────── */
+.ml-wrap{max-width:min(1420px,100%);gap:clamp(9px,1.2vh,16px)}
+.ml-stage{height:auto;min-height:300px;flex:1 1 auto;border-radius:28px}
+.ml-sun{font-size:clamp(22px,3.4vw,52px)}
+.ml-hit{font-size:clamp(14px,2.2vw,30px)}
+.ml-foot{font-size:clamp(11px,0.95vw,14px)}
+.ml-foot-stage{font-size:clamp(10.5px,0.9vw,13px);padding:5px 12px}
+
+/* ── 시작·결과 창도 큰 화면에 맞게 ─────────────────────── */
+.ovl-card{width:min(520px,100%);padding:clamp(20px,2vw,30px)}
+.ovl-card .oc-emoji{font-size:clamp(38px,3.2vw,54px)}
+.ovl-card h3{font-size:clamp(19px,1.6vw,26px)}
+.ovl-card p{font-size:clamp(12.5px,1.1vw,15px)}
+.ovl-card .oc-keys{font-size:clamp(11.5px,1vw,14px);padding:clamp(10px,1.2vh,15px)}
+.ovl-card .oc-score .ocs b{font-size:clamp(21px,1.9vw,31px)}
+.ovl-card .oc-score .ocs i{font-size:clamp(10.5px,0.9vw,13px)}
+.ovl-card .oc-best{font-size:clamp(11.5px,1vw,14px)}
+.ovl-actions{gap:clamp(8px,0.8vw,12px);margin-top:clamp(14px,1.8vh,20px)}
+.btn{height:clamp(44px,5.4vh,54px);font-size:clamp(14px,1.15vw,17px);padding:0 clamp(20px,1.8vw,30px)}
+.btn-sm{height:clamp(36px,4.4vh,46px);font-size:clamp(12.5px,1.05vw,15px);padding:0 clamp(13px,1.2vw,19px)}
+.hd-pick{gap:clamp(7px,0.7vw,11px);margin:clamp(12px,1.6vh,18px) 0 6px}
+.hd-pick-btn{padding:clamp(9px,1.2vh,14px) 6px;border-radius:14px}
+.hd-pick-btn b{font-size:clamp(12px,1.05vw,15px)}
+.hd-pick-btn i{font-size:clamp(9.5px,0.85vw,12px)}
+.mp-note,.ml-note,.dash-lv-note{margin-top:10px}
+
+/* ── 좁은 화면(태블릿·휴대폰)에서는 세로 flex를 풀어 스크롤 ── */
+@media (max-width:880px){
+  .game-view{height:auto;display:block}
+  .cs-wrap,.tp-wrap,.mz-wrap,.sd-wrap,.hd-wrap,.dash-wrap,.mp-wrap,.gh-wrap,.ml-wrap{flex:none}
+  .tp-stage{min-height:260px}
+  .dash-stage,.gh-stage,.ml-stage{height:min(56vh,460px);min-height:300px}
+  .mz-stage{height:auto;width:100%;max-width:560px;aspect-ratio:1/1}
+  .sd-panel{height:auto}
+  .sd-panel svg{height:auto}
+  .hd-stage{display:block;height:auto}
+  .hd-stage #hd-scene{height:auto;display:block}
+  .hd-stage svg{height:auto}
+  .mp-stage{display:block;padding:10px}
+  .mp-board{margin:0 auto}
+}

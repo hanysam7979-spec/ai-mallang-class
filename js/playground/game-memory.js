@@ -84,7 +84,33 @@
         if (card) this.flip(parseInt(card.dataset.i, 10));
       });
 
+      /* 화면이 커지면 카드도 판 전체에 맞춰 큼직하게 */
+      if (window.ResizeObserver) {
+        this.ro = new ResizeObserver(() => this.fit());
+        this.ro.observe(this.stage);
+      }
+
       this.showStart();
+      this.fit();
+    },
+
+    /* 카드 한 장의 크기를 스테이지에 맞춰 계산 (정사각형 유지) */
+    fit() {
+      if (!this.board || !this.stage || !this.st) return;
+      const cfg = this.cfg();
+      const cs = getComputedStyle(this.stage);
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const r = this.stage.getBoundingClientRect();
+      const availW = Math.max(140, r.width - padX);
+      const availH = Math.max(140, r.height - padY);
+      const gap = Math.round(PG.clamp(Math.min(availW, availH) * 0.016, 6, 16));
+      const card = Math.max(48, Math.floor(Math.min(
+        (availW - gap * (cfg.cols - 1)) / cfg.cols,
+        (availH - gap * (cfg.rows - 1)) / cfg.rows
+      )));
+      this.board.style.setProperty('--card', card + 'px');
+      this.board.style.setProperty('--gap', gap + 'px');
     },
 
     unmount() {
@@ -92,6 +118,7 @@
       clearTimeout(this.hideT);
       clearTimeout(this.lockT);
       this.iv = 0;
+      if (this.ro) { try { this.ro.disconnect(); } catch (e) {} this.ro = null; }
       if (this.st) this.st.playing = false;
     },
 
@@ -136,6 +163,7 @@
           </span>
         </button>`).join('');
       this.paintChips();
+      this.fit();
     },
 
     paintChips() {

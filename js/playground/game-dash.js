@@ -199,10 +199,15 @@
     resize() {
       if (!this.canvas || !this.stage) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const r = this.stage.getBoundingClientRect();
+      const r = this.canvas.getBoundingClientRect();   /* 테두리 안쪽 실제 캔버스 크기 */
       this.W = Math.max(320, r.width);
       this.H = Math.max(220, r.height);
-      this.k = this.H / DESIGN_H;
+      /* 화면이 커져도 '보이는 세계의 폭'(설계 단위)이 줄지 않게
+         세로(DESIGN_H)와 가로(720) 배율 중 작은 쪽을 씁니다.
+         모든 장애물·히트박스는 설계 좌표라 배율만 같으면 그대로예요. */
+      this.k = Math.min(this.H / DESIGN_H, this.W / 720);
+      /* 가로가 남아 세로보다 먼저 커진 경우 — 세계를 위아래 가운데에 둡니다 */
+      this.offY = Math.max(0, (this.H - DESIGN_H * this.k) / 2);
       this.canvas.width = Math.round(this.W * dpr);
       this.canvas.height = Math.round(this.H * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -527,17 +532,23 @@
       if (!ctx || !this.W || !this.H) return;
       const st = this.st;
       const W = this.W, H = this.H, k = this.k;
-      const gy = GROUND * k;
+      const offY = this.offY || 0;
       const px = W * 0.24;
       const pal = (st.cfg && st.cfg.pal) || LEVELS[1].pal;
 
-      /* 하늘 · 별 */
+      /* 하늘 · 별 (스테이지 전체) */
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, pal.sky[0]);
       g.addColorStop(0.62, pal.sky[1]);
       g.addColorStop(1, pal.sky[2]);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
+
+      /* 세계는 설계 좌표 그대로, 남는 세로 공간만큼만 내려서 그립니다 */
+      ctx.save();
+      ctx.translate(0, offY);
+      const gy = GROUND * k;
+
       ctx.fillStyle = 'rgba(255,255,255,.55)';
       for (let i = 0; i < 26; i++) {
         const sx = ((i * 97 + 31) % 1000) / 1000 * W;
@@ -548,7 +559,7 @@
 
       /* 바닥 */
       ctx.fillStyle = pal.ground;
-      ctx.fillRect(0, gy, W, H - gy);
+      ctx.fillRect(0, gy, W, H);
       ctx.strokeStyle = pal.line;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -562,7 +573,7 @@
       for (let x = -off; x < W + step; x += step) {
         ctx.beginPath();
         ctx.moveTo(x, gy);
-        ctx.lineTo(x - 22 * k, H);
+        ctx.lineTo(x - 22 * k, H + offY);
         ctx.stroke();
       }
 
@@ -647,6 +658,7 @@
       const py = gy - st.py * k - PLAYER * k;
       const size = PLAYER * k;
       this.drawRobot(ctx, px, py + size / 2, size, st);
+      ctx.restore();   /* translate 끝 */
     },
 
     /* 귀여운 로봇 (사각 / 원형) — 안테나 · 로봇 눈 · 금속 테두리 · 네온 */

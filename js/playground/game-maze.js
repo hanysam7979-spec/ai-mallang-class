@@ -317,7 +317,7 @@
     resize() {
       if (!this.canvas || !this.stage) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const r = this.stage.getBoundingClientRect();
+      const r = this.canvas.getBoundingClientRect();   /* 테두리 안쪽 실제 캔버스 크기 */
       this.W = Math.max(200, r.width);
       this.H = Math.max(200, r.height);
       this.canvas.width = Math.round(this.W * dpr);
