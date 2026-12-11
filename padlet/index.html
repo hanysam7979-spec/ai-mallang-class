@@ -278,6 +278,20 @@ main{padding-bottom:60px}
   padding:2px 7px;font-size:11px;font-weight:700;color:var(--ink2)}
 .prow .cchip button{font-size:11px;color:var(--coralD);opacity:.7}
 .prow .cchip button:hover{opacity:1}
+
+/* 교사 관리 · 일괄 삭제 */
+.bulk{margin:12px 0 14px;padding:13px 14px 12px;border-radius:16px;border:1.5px solid #FFD3CA;
+  background:linear-gradient(140deg,#FFF7F4 0%,#FFFCF3 100%)}
+.bulk .bh{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px;font-weight:900;color:var(--coralD)}
+.bulk .bh .cnt{margin-left:auto;font-size:11.5px;font-weight:800;color:var(--muted)}
+.bulk .hint{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--ink2);font-weight:700}
+.bulk .brow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px}
+.bulk select{height:33px;border-radius:11px;border:1.5px solid var(--line);background:#fff;
+  font-size:12.5px;font-weight:800;color:var(--ink2);padding:0 9px;max-width:100%}
+.bulk select:focus{outline:0;border-color:#C9D9F2;box-shadow:0 0 0 3px rgba(76,155,232,.10)}
+.bulk .preview{font-size:11.5px;font-weight:800;color:var(--coralD)}
+.bulk .sep{flex:1 1 100%;height:1px;background:#FFE6DE;margin:2px 0}
+
 .kv{display:grid;grid-template-columns:104px 1fr;gap:6px 10px;font-size:12.5px;font-weight:700;margin-top:10px}
 .kv .k{color:var(--muted)}
 .kv .v b{font-weight:900}
@@ -502,6 +516,22 @@ main{padding-bottom:60px}
 
     <div class="tab-body" id="tabPosts" hidden>
       <p class="hint">게시판별로 올라온 작품과 댓글을 지울 수 있어요. 지운 글은 되돌릴 수 없으니 확인 후 눌러 주세요.</p>
+
+      <div class="bulk">
+        <div class="bh">🗑️ 일괄 삭제 <span class="cnt" id="bulkCounts">—</span></div>
+        <p class="hint">테스트로 올린 작품과 댓글을 한 번에 정리할 수 있어요. <b>45개 게시판 이름표는 지워지지 않고 그대로 남습니다.</b></p>
+        <div class="brow">
+          <select id="bulkSel" aria-label="비울 게시판 고르기"></select>
+          <button class="btn danger sm" id="bulkBoardBtn">선택한 게시판만 비우기</button>
+          <span class="preview" id="bulkPreview"></span>
+        </div>
+        <div class="sep"></div>
+        <div class="brow">
+          <button class="btn danger sm" id="bulkTestBtn">🧪 테스트 게시판(43~45번)만 비우기</button>
+          <button class="btn danger sm" id="bulkAllBtn">전체 작품·댓글 모두 지우기</button>
+        </div>
+      </div>
+
       <div class="plist" id="tPostList"></div>
     </div>
 
@@ -1464,6 +1494,7 @@ end $$;
   }
 
   function buildTeacherPosts() {
+    buildBulkDelete();
     var box = $('#tPostList');
     if (!S.posts.length) {
       box.innerHTML = '<div class="empty-box" style="padding:26px"><div class="big">📭</div><b>아직 올라온 작품이 없어요</b></div>';
@@ -1486,6 +1517,157 @@ end $$;
         }).join('') + '</div>' : '') +
         '</div>';
     }).join('');
+  }
+
+  /* ── 일괄 삭제 (교사 관리 → 작품 · 댓글) ───────────────── */
+  var TEST_NUMS = [STUDENT_MAX + 1, STUDENT_MAX + 2, STUDENT_MAX + 3];   /* 43 · 44 · 45번 */
+
+  function bulkTarget(kind, num) {
+    if (kind === 'all') return { kind: 'all', label: '모든 게시판(1~45번)' };
+    if (kind === 'test') return { kind: 'boards', nums: TEST_NUMS.slice(), label: '테스트 게시판(43~45번)' };
+    var n = Number(num) || 1;
+    var b = boardByNum(n);
+    var nm = (b && b.name && b.name !== n + '번') ? ' ' + b.name : '';
+    return { kind: 'board', nums: [n], label: n + '번' + nm + ' 게시판' };
+  }
+  function bulkPosts(t, list) {
+    return (list || S.posts).filter(function (p) {
+      return t.kind === 'all' ? true : t.nums.indexOf(Number(p.board_num)) >= 0;
+    });
+  }
+  function bulkCommentCount(ids) {
+    var m = {};
+    ids.forEach(function (id) { m[id] = 1; });
+    return S.comments.filter(function (c) { return m[c.post_id]; }).length;
+  }
+
+  function buildBulkDelete() {
+    var sel = $('#bulkSel');
+    var keep = Number(sel.value) || 1;
+    sel.innerHTML = S.boards.map(function (b) {
+      var ps = postsOf(b.num);
+      var cn = 0;
+      ps.forEach(function (p) { cn += commentsOf(p.id).length; });
+      var nm = b.name === b.num + '번' ? '' : ' · ' + esc(b.name);
+      return '<option value="' + b.num + '">' + b.num + '번' + nm +
+        (ps.length ? ' (작품 ' + ps.length + ' · 댓글 ' + cn + ')' : ' (비어 있음)') + '</option>';
+    }).join('');
+    if (keep >= 1 && keep <= BOARD_COUNT) sel.value = String(keep);
+    $('#bulkCounts').textContent = '지금 작품 ' + S.posts.length + '개 · 댓글 ' + S.comments.length + '개' +
+      (S.mode === 'server' ? ' (서버)' : ' (이 PC)');
+    paintBulkPreview();
+  }
+
+  function paintBulkPreview() {
+    var t = bulkTarget('board', $('#bulkSel').value);
+    var ps = bulkPosts(t);
+    if (!ps.length) { $('#bulkPreview').textContent = '이 게시판은 비어 있어요'; return; }
+    $('#bulkPreview').textContent = '작품 ' + ps.length + '개 · 댓글 ' +
+      bulkCommentCount(ps.map(function (p) { return p.id; })) + '개를 지웁니다';
+  }
+
+  /* 서버에 실제로 올라가 있는 작품 id 목록 (1000개씩 나눠 읽기) */
+  async function fetchServerIds(t) {
+    var all = [], from = 0, size = 1000;
+    for (;;) {
+      var q = sb.from('padlet_posts').select('id');
+      if (t.kind === 'board') q = q.eq('board_num', t.nums[0]);
+      else if (t.kind === 'boards') q = q.in('board_num', t.nums);
+      var r = await sbq(q.order('id', { ascending: true }).range(from, from + size - 1), 20000);
+      if (r.error) return { error: r.error };
+      var rows = r.data || [];
+      rows.forEach(function (x) { all.push(x.id); });
+      if (rows.length < size) break;
+      from += size;
+      if (from >= 60000) break;
+    }
+    return { ids: all };
+  }
+
+  /* Supabase 에서 삭제: 댓글 먼저 → 작품 (padlet_config 는 건드리지 않음) */
+  async function serverBulkDelete(t, ids) {
+    var i, chunk, r;
+    if (t.kind === 'all') {
+      r = await sbq(sb.from('padlet_comments').delete().not('id', 'is', null), 25000);
+      if (r.error) return r.error;
+      r = await sbq(sb.from('padlet_posts').delete().not('id', 'is', null), 30000);
+      return r.error || null;
+    }
+    for (i = 0; i < ids.length; i += 80) {
+      chunk = ids.slice(i, i + 80);
+      r = await sbq(sb.from('padlet_comments').delete().in('post_id', chunk), 20000);
+      if (r.error) return r.error;
+    }
+    for (i = 0; i < ids.length; i += 80) {
+      chunk = ids.slice(i, i + 80);
+      r = await sbq(sb.from('padlet_posts').delete().in('id', chunk), 20000);
+      if (r.error) return r.error;
+    }
+    return null;
+  }
+
+  var bulkBusy = false;
+  async function runBulkDelete(kind, num) {
+    if (bulkBusy || !S.teacher) return;
+    var t = bulkTarget(kind, num);
+    var btns = ['#bulkBoardBtn', '#bulkTestBtn', '#bulkAllBtn'].map(function (s) { return $(s); });
+    bulkBusy = true;
+    btns.forEach(function (b) { b.disabled = true; });
+    try {
+      /* 지울 대상 세기 (서버 모드는 서버에 실제로 올라가 있는 목록 기준) */
+      var ids, pCount, cCount;
+      if (S.mode === 'server') {
+        var f = await fetchServerIds(t);
+        if (f.error) { toast('지울 목록을 확인하지 못했어요: ' + friendly(f.error)); return; }
+        ids = f.ids;
+        pCount = ids.length;
+        cCount = t.kind === 'all' ? S.comments.length : bulkCommentCount(ids);
+      } else {
+        var ps = bulkPosts(t);
+        ids = ps.map(function (p) { return p.id; });
+        pCount = ps.length;
+        cCount = t.kind === 'all' ? S.comments.length : bulkCommentCount(ids);
+      }
+      if (!pCount && !cCount) { toast('지울 작품·댓글이 없어요'); return; }
+
+      var msg = t.label + '에서 작품 ' + pCount + '개와 댓글 ' + cCount + '개를 지웁니다. ' +
+        '45개 게시판 이름표는 그대로 남아요. 되돌릴 수 없어요.';
+      if (!(await ask('일괄 삭제할까요?', msg, '지우기'))) return;
+      if (t.kind === 'all') {
+        if (!(await ask('정말 전부 지울까요?', '모든 게시판(1~45번)의 작품 ' + pCount + '개와 댓글 ' + cCount +
+          '개가 지워집니다. 45개 게시판 이름표는 그대로 남아요.', '전부 지우기'))) return;
+      }
+
+      if (S.mode === 'server') {
+        var err = await serverBulkDelete(t, ids);
+        if (err) {
+          toast('삭제하지 못했어요: ' + friendly(err) + ' — 서버 목록을 다시 불러옵니다');
+          await loadServerData();
+        } else {
+          await loadServerData();
+          toast(t.label + ' 작품 ' + pCount + '개 · 댓글 ' + cCount + '개를 지웠어요');
+        }
+        render();
+        buildTeacherPosts();
+      } else {
+        var set = {};
+        ids.forEach(function (id) { set[id] = 1; });
+        if (t.kind === 'all') { S.posts = []; S.comments = []; }
+        else {
+          S.posts = S.posts.filter(function (p) { return !set[p.id]; });
+          S.comments = S.comments.filter(function (c) { return !set[c.post_id]; });
+        }
+        await persistLocal();
+        render();
+        buildTeacherPosts();
+        toast(t.label + ' 작품 ' + pCount + '개 · 댓글 ' + cCount + '개를 지웠어요');
+      }
+    } catch (e) {
+      toast('일괄 삭제 중 문제가 생겼어요: ' + ((e && e.message) || e));
+    } finally {
+      bulkBusy = false;
+      btns.forEach(function (b) { b.disabled = false; });
+    }
   }
 
   function buildServerTab() {
@@ -1704,6 +1886,12 @@ end $$;
     toast('기본 이름으로 되돌렸어요 → 저장을 눌러 주세요');
   });
   $('#tSaveNames').addEventListener('click', saveNames);
+
+  /* 일괄 삭제 버튼 */
+  $('#bulkSel').addEventListener('change', paintBulkPreview);
+  $('#bulkBoardBtn').addEventListener('click', function () { runBulkDelete('board', $('#bulkSel').value); });
+  $('#bulkTestBtn').addEventListener('click', function () { runBulkDelete('test'); });
+  $('#bulkAllBtn').addEventListener('click', function () { runBulkDelete('all'); });
   $('#tCopySql').addEventListener('click', copySql);
   $('#tDlSql').addEventListener('click', downloadSql);
   $('#tRecheck').addEventListener('click', async function () {
