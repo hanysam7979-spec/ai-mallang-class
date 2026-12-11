@@ -52,7 +52,9 @@
   let botTimers = [];
   let sendAt = 0, pendingScore = null;
   let bindDone = null;
-  let composing = false, pendingClear = false, lastHitText = '';
+  let composing = false, pendingClear = false, pendingSubmit = false;
+  /* 카운트다운은 '내 PC 시계'만으로 셉니다 (다른 PC 시계와 비교하지 않음) */
+  let cdEndAt = 0, countTickTimer = 0, cdWatch = 0;
 
   /* ── 작은 도우미 ───────────────────────────────────────── */
   function $id(id) { return document.getElementById(id); }
@@ -120,12 +122,35 @@
   }
 
   /* ── 시작 ─────────────────────────────────────────────── */
+  /* 남은 시간은 보낸 쪽(선생님 PC)이 계산한 remain(ms)을 그대로 씁니다.
+     PC마다 시계가 몇 분씩 어긋나도 카운트다운이 멈추거나 건너뛰지 않게 하려는 것. */
+  function remainFrom(p, durMs) {
+    const total = COUNTDOWN_MS + durMs;
+    if (p && typeof p.remain === 'number' && isFinite(p.remain)) {
+      return CC.clamp(p.remain, 0, total);
+    }
+    if (p && p.at) {
+      /* 예전 방식(시작 시각 at)만 온 경우 — 시계 차이는 믿지 않고
+         카운트다운은 최대 3.2초까지만 기다립니다 */
+      const cdLeft = (p.at + COUNTDOWN_MS) - Date.now();
+      return CC.clamp(cdLeft, 0, COUNTDOWN_MS) + durMs;
+    }
+    return total;
+  }
+
+  /* 지금 이 판이 끝나기까지 남은 시간 (카운트다운 포함) */
+  function roundRemain() {
+    if (R.mode === 'countdown') return Math.max(0, cdEndAt - Date.now()) + R.dur;
+    if (R.mode === 'running') return Math.max(0, R.startAt + R.dur - Date.now());
+    return 0;
+  }
+
   R.start = function (payload) {
     const p = payload || {};
     const roundId = p.roundId || ('r' + Date.now().toString(36));
+    const durMs = Math.max(5000, p.dur || DUR);
     R.roundId = roundId;
-    R.startAt = p.at || Date.now();
-    R.dur = p.dur || DUR;
+    R.dur = durMs;
     R.mode = 'countdown';
     R.host = !!p.host;
     R.words = [];
@@ -138,46 +163,78 @@
     R.paintWords();
 
     /* 카운트다운 → 시작 */
-    clearTimeout(countTimer);
     clearTimeout(endTimer);
-    const remain = Math.max(0, (R.startAt + COUNTDOWN_MS) - Date.now());
-    countdownTick();
-    countTimer = setTimeout(() => beginRun(), remain);
+    clearInterval(cdWatch); cdWatch = 0;
+    const remain = remainFrom(p, durMs);          /* 카운트다운 + 본게임 전체 남은 시간 */
+    const cdLeft = Math.max(0, remain - durMs);   /* 아직 카운트다운 중이면 > 0 */
+    if (cdLeft <= 0) {
+      /* 이미 시작된 판 (늦게 들어온 친구) — 남은 시간만큼만 달립니다 */
+      beginRun(Math.min(durMs, remain));
+    } else {
+      armCountdown(Math.min(COUNTDOWN_MS, cdLeft));
+    }
     /* 호스트는 늦게 들어온 친구에게 지금 상태를 알려 줍니다 */
     if (R.host) {
       clearInterval(stateTimer);
       stateTimer = setInterval(() => {
         if (R.mode !== 'running' && R.mode !== 'countdown') return;
-        send({ kind: 'state', roundId: R.roundId, at: R.startAt, dur: R.dur, host: true });
-      }, 2500);
+        send({ kind: 'state', roundId: R.roundId, remain: roundRemain(), dur: R.dur, host: true });
+      }, 2000);
     }
   };
 
-  function countdownTick() {
-    const el = $id('rc-count');
-    if (!el) return;
-    el.hidden = false;
-    const left = Math.ceil((R.startAt + COUNTDOWN_MS - Date.now()) / 1000);
-    el.textContent = left > 0 ? String(Math.min(left, 3)) : '시작!';
-    if (left > 0 && R.mode === 'countdown') setTimeout(countdownTick, 120);
+  /* 카운트다운 무장 — 타이머가 밀려도 감시 타이머가 확실히 시작시킵니다 */
+  function armCountdown(wait) {
+    clearTimeout(countTimer);
+    clearTimeout(countTickTimer);
+    cdEndAt = Date.now() + Math.max(0, wait);
+    countdownTick();
+    if (R.mode !== 'countdown') return;
+    const left = Math.max(0, cdEndAt - Date.now());
+    if (left <= 0) { beginRun(); return; }
+    countTimer = setTimeout(() => beginRun(), left);
+    clearInterval(cdWatch);
+    cdWatch = setInterval(() => {
+      if (R.mode !== 'countdown') { clearInterval(cdWatch); cdWatch = 0; return; }
+      if (Date.now() >= cdEndAt + 120) beginRun();
+    }, 250);
   }
 
-  function beginRun() {
+  function countdownTick() {
+    const el = $id('rc-count');
+    const left = Math.ceil((cdEndAt - Date.now()) / 1000);
+    if (el) {
+      el.hidden = false;
+      el.textContent = left > 0 ? String(Math.min(left, 3)) : '시작!';
+    }
+    clearTimeout(countTickTimer);
     if (R.mode !== 'countdown') return;
+    if (Date.now() >= cdEndAt) { beginRun(); return; }
+    countTickTimer = setTimeout(countdownTick, 100);
+  }
+
+  function beginRun(runRemain) {
+    if (R.mode !== 'countdown') return;
+    const left = (typeof runRemain === 'number' && isFinite(runRemain))
+      ? CC.clamp(runRemain, 0, R.dur) : R.dur;
     R.mode = 'running';
-    R.startAt = Date.now();
+    R.startAt = Date.now() - (R.dur - left);   /* 이미 흘러간 시간만큼 앞당겨 둡니다 */
     lastT = performance.now();
     spawnAt = 0;
+    clearTimeout(countTimer);
+    clearTimeout(countTickTimer);
+    clearInterval(cdWatch); cdWatch = 0;
     clearTimeout(endTimer);
-    endTimer = setTimeout(() => finish(), R.dur);
+    endTimer = setTimeout(() => finish(), Math.max(300, left));
     const el = $id('rc-count');
     if (el) {
       el.textContent = '시작!';
       setTimeout(() => { if (el) el.hidden = true; }, 600);
     }
     R.paint();
-    focusInput();
-    startLoop();
+    const inp = $id('rc-input');
+    if (inp) { inp.value = ''; pendingSubmit = false; }
+    if (R.root) { focusInput(); startLoop(); }
     if (CC.sfx) CC.sfx.pop();
   }
 
@@ -198,6 +255,9 @@
     R.mode = 'done';
     cancelAnimationFrame(loopRaf);
     clearTimeout(endTimer);
+    clearTimeout(countTimer);
+    clearTimeout(countTickTimer);
+    clearInterval(cdWatch); cdWatch = 0;
     clearInterval(stateTimer);
     clearBots();
     if (pendingScore) { send(pendingScore); pendingScore = null; }
@@ -326,40 +386,51 @@
 
   function clearInput() {
     const el = $id('rc-input');
-    if (!el) return;
-    if (!composing) {
+    if (!el) { pendingClear = false; return; }
+    const wipe = () => {
       el.value = '';
       pendingClear = false;
       try { el.setSelectionRange(0, 0); } catch (e) {}
-      return;
-    }
-    pendingClear = true;
-    el.value = '';
-    const done = () => {
-      if (!el) return;
-      const v = el.value || '';
-      const residual = !v || (lastHitText && lastHitText.length > v.length && lastHitText.endsWith(v));
-      if (residual) el.value = '';
-      pendingClear = false;
-      try { el.setSelectionRange(0, 0); } catch (e) {}
-      focusInput();
     };
-    requestAnimationFrame(done);
-    setTimeout(done, 60);
+    wipe();
+    /* 한글 조합 중이었다면 조합이 끝난 뒤 한 번 더 비웁니다 (잔여 글자 방지).
+       제출 뒤 빠르게 치기 시작한 글자는 지우지 않습니다. */
+    if (composing) {
+      pendingClear = true;
+      requestAnimationFrame(() => { if (pendingClear) wipe(); });
+      setTimeout(() => { if (pendingClear) wipe(); }, 50);
+    }
+    focusInput();
   }
 
-  function check() {
+  /* 입력창에 친 글자 (낱말에는 띄어쓰기가 없으므로 공백은 모두 지움) */
+  function readTyped() {
+    const el = $id('rc-input');
+    return el ? String(el.value || '').replace(/\s+/g, '') : '';
+  }
+
+  /* 낱말 판정 — 스페이스바·엔터를 눌렀을 때만 부릅니다 (치는 도중 자동 판정 없음) */
+  function submit() {
     if (R.mode !== 'running') return;
-    const inp = $id('rc-input');
-    if (!inp) return;
-    const v = (inp.value || '').trim();
-    if (!v) return;
+    const el = $id('rc-input');
+    if (!el) return;
+    const v = readTyped();
+    if (!v) { highlightTyped(); return; }
+
     const hits = R.words.filter(w => w.text === v).sort((a, b) => b.y - a.y);
     const hit = hits[0];
-    if (!hit) { highlightTyped(); return; }
+    if (!hit) {
+      /* 틀린 낱말 — 입력은 그대로 두고 살짝 흔들어만 알려 줍니다 */
+      highlightTyped();
+      el.classList.remove('is-miss');
+      void el.offsetWidth;
+      el.classList.add('is-miss');
+      setTimeout(() => { try { el.classList.remove('is-miss'); } catch (e) {} }, 320);
+      if (CC.sfx) CC.sfx.err();
+      return;
+    }
     /* 터뜨리기 */
     R.words.splice(R.words.indexOf(hit), 1);
-    lastHitText = hit.text;
     R.myClears++;
     R.level = 1 + Math.floor(R.myClears / 8);
     const gained = 10 + hit.text.length * 5;
@@ -370,12 +441,20 @@
     clearInput();
     queueScore();
     if (CC.sfx) CC.sfx.pop();
-    R.paint();
+    paintMine();
+    paintRank();
     if (R.myClears % 8 === 0 && CC.sfx) {
       CC.sfx.level();
       const badge = $id('rc-level');
       if (badge) badge.textContent = 'Lv ' + R.level;
     }
+  }
+
+  /* 조합 중에 누른 스페이스바·엔터는 조합이 끝난 뒤에 한 번만 처리 */
+  function takePendingSubmit() {
+    if (!pendingSubmit) return false;
+    pendingSubmit = false;
+    return true;
   }
 
   function popWord(w, gained) {
@@ -396,13 +475,37 @@
     const go = $id('rc-go');
     if (!inp || bindDone === inp) return;
     bindDone = inp;
-    inp.addEventListener('input', () => { check(); });
+    composing = false;
+    pendingClear = false;
+    pendingSubmit = false;
+
     inp.addEventListener('compositionstart', () => { composing = true; });
-    inp.addEventListener('compositionend', () => { composing = false; check(); });
-    inp.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); check(); }
+    inp.addEventListener('compositionend', () => {
+      composing = false;
+      /* 조합 중에 누른 스페이스바·엔터는 확정된 글자가 value 에 들어온 뒤에 판정 */
+      if (takePendingSubmit()) setTimeout(submit, 0);
+      highlightTyped();
     });
-    if (go) go.onclick = () => { check(); focusInput(); };
+    /* 치는 동안에는 판정하지 않습니다 — 맞는 낱말만 살짝 표시 */
+    inp.addEventListener('input', (e) => {
+      if (e && e.isComposing === false) composing = false;   /* compositionend 를 놓쳐도 풀리게 */
+      highlightTyped();
+    });
+    inp.addEventListener('keydown', (e) => {
+      const isSubmitKey = e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar' ||
+        e.code === 'Space' || e.code === 'NumpadEnter';
+      if (!isSubmitKey) return;
+      if (composing || e.isComposing || e.keyCode === 229) {
+        /* 한글 조합 중 — 조합 확정 뒤에 제출 (마지막 글자 유실·중복 제출 방지) */
+        pendingSubmit = true;
+        setTimeout(() => { if (takePendingSubmit()) submit(); }, 400);
+        return;
+      }
+      e.preventDefault();
+      submit();
+    });
+    inp.addEventListener('blur', () => { pendingSubmit = false; });
+    if (go) go.onclick = () => { submit(); focusInput(); };
     focusInput();
   }
 
@@ -470,27 +573,8 @@
         <i>${win ? '낱말 ' + win.clears + '개 · ' + win.score + '점' : ''}</i></div>`;
     }
 
-    const mine = ensureMe();
-    const mc = $id('rc-myclears'); if (mc) mc.textContent = mine.clears;
-    const ms = $id('rc-myscore'); if (ms) ms.textContent = mine.score;
-    const mr = $id('rc-myrank');
-    if (mr) {
-      const r = R.myRank();
-      mr.textContent = r ? r + '위' : '-위';
-    }
-    const mi = $id('rc-miss'); if (mi) mi.textContent = R.misses;
-
-    const ranks = R.ranks();
-    if (!ranks.length) {
-      list.innerHTML = `<div class="race2-rank-empty">아직 점수가 없어요.<br>첫 낱말을 터뜨려 보세요!</div>`;
-    } else {
-      list.innerHTML = ranks.slice(0, 8).map((p, i) => `
-        <div class="race2-row p${i + 1}${p.me ? ' me' : ''}">
-          <span class="rr-pos">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
-          <span class="rr-nm">${CC.esc(p.name)}${p.me ? ' <em>(나)</em>' : ''}</span>
-          <span class="rr-sc"><b>${p.clears}</b>개</span>
-        </div>`).join('');
-    }
+    paintMine();
+    paintRank();
 
     const hint = $id('rc-hint');
     if (hint) {
@@ -504,6 +588,36 @@
 
     if (CC.app && CC.app.syncScreen) CC.app.syncScreen();
   };
+
+  /* 내 점수 칩만 갱신 */
+  function paintMine() {
+    const mine = ensureMe();
+    const mc = $id('rc-myclears'); if (mc) mc.textContent = mine.clears;
+    const ms = $id('rc-myscore'); if (ms) ms.textContent = mine.score;
+    const mr = $id('rc-myrank');
+    if (mr) {
+      const r = R.myRank();
+      mr.textContent = r ? r + '위' : '-위';
+    }
+    const mi = $id('rc-miss'); if (mi) mi.textContent = R.misses;
+  }
+
+  /* 순위판만 다시 그리기 — 다른 친구 점수가 들어와도 입력창은 건드리지 않습니다 */
+  function paintRank() {
+    const list = $id('rc-list');
+    if (!list) return;
+    const ranks = R.ranks();
+    if (!ranks.length) {
+      list.innerHTML = `<div class="race2-rank-empty">아직 점수가 없어요.<br>첫 낱말을 터뜨려 보세요!</div>`;
+    } else {
+      list.innerHTML = ranks.slice(0, 8).map((p, i) => `
+        <div class="race2-row p${i + 1}${p.me ? ' me' : ''}">
+          <span class="rr-pos">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+          <span class="rr-nm">${CC.esc(p.name)}${p.me ? ' <em>(나)</em>' : ''}</span>
+          <span class="rr-sc"><b>${p.clears}</b>개</span>
+        </div>`).join('');
+    }
+  }
 
   function resultOverlay() {
     const ovl = $id('rc-result');
@@ -529,23 +643,32 @@
   R.handle = function (payload) {
     if (!payload) return;
     if (payload.kind === 'start') {
-      if (payload.roundId && payload.roundId === R.roundId && R.mode === 'running') return;
-      if (R.mode === 'running') return;     /* 이미 진행 중이면 무시 */
-      R.start({ roundId: payload.roundId, at: payload.at, dur: payload.dur, host: false });
+      const same = !!payload.roundId && payload.roundId === R.roundId;
+      if (same && (R.mode === 'running' || R.mode === 'countdown')) return;  /* 이미 이 판에 있음 */
+      R.start({ roundId: payload.roundId, remain: payload.remain, at: payload.at,
+        dur: payload.dur, host: false });
       return;
     }
     if (payload.kind === 'state') {
-      if (payload.roundId === R.roundId) return;
-      /* 늦게 들어온 친구: 지금 진행 중인 판에 합류 */
-      const endAt = (payload.at || 0) + COUNTDOWN_MS + ((payload.dur || DUR));
-      if (Date.now() > endAt) return;
-      R.start({ roundId: payload.roundId, at: payload.at, dur: payload.dur, host: false });
+      const remain = (typeof payload.remain === 'number') ? payload.remain : null;
+      if (remain != null && remain <= 250) return;          /* 이미 끝난 판 */
+      const same = !!payload.roundId && payload.roundId === R.roundId;
+      if (same && R.mode === 'countdown' && remain != null) {
+        /* 카운트다운 도중 — 선생님 쪽 남은 시간에 맞춰 3·2·1 을 다시 맞춥니다 */
+        const cdLeft = Math.max(0, remain - R.dur);
+        if (Math.abs((cdEndAt - Date.now()) - cdLeft) > 400) armCountdown(Math.min(COUNTDOWN_MS, cdLeft));
+        return;
+      }
+      if (same && R.mode === 'running') return;             /* 이미 달리는 중 */
+      /* 늦게 들어왔거나 창을 닫았다 연 경우 — 지금 판에 합류 */
+      R.start({ roundId: payload.roundId, remain: remain != null ? remain : undefined,
+        at: payload.at, dur: payload.dur, host: false });
       return;
     }
     if (payload.kind === 'ping') {
       /* 늦게 들어온 친구의 물음 — 호스트가 지금 판 정보를 알려 줍니다 */
       if (R.host && (R.mode === 'running' || R.mode === 'countdown')) {
-        send({ kind: 'state', roundId: R.roundId, at: R.startAt, dur: R.dur, host: true });
+        send({ kind: 'state', roundId: R.roundId, remain: roundRemain(), dur: R.dur, host: true });
       }
       return;
     }
@@ -559,7 +682,7 @@
       prev.clears = Math.max(prev.clears || 0, payload.clears || 0);
       prev.score = Math.max(prev.score || 0, payload.score || 0);
       R.players.set(id, prev);
-      if (R.mode === 'running' || R.mode === 'done') R.paint();
+      if (R.mode === 'running' || R.mode === 'done') { paintMine(); paintRank(); }
       return;
     }
     if (payload.kind === 'end') {
@@ -587,9 +710,11 @@
     R.players = new Map();
     R.myClears = 0; R.myScore = 0; R.misses = 0; R.level = 1;
     cancelAnimationFrame(loopRaf);
-    clearTimeout(countTimer); clearTimeout(endTimer); clearTimeout(stateTimer);
+    clearTimeout(countTimer); clearTimeout(countTickTimer); clearTimeout(endTimer); clearTimeout(stateTimer);
+    clearInterval(cdWatch); cdWatch = 0; cdEndAt = 0;
     clearBots();
     bindDone = null;
+    composing = false; pendingClear = false; pendingSubmit = false;
     const box = $id('rc-words');
     if (box) box.innerHTML = '';
     const ovl = $id('rc-result');
@@ -634,7 +759,7 @@
 
           <div class="race2-inputrow">
             <input class="race2-input" id="rc-input" type="text" maxlength="12" autocomplete="off"
-              autocapitalize="off" spellcheck="false" placeholder="떨어지는 낱말을 치고 Enter!" disabled>
+              autocapitalize="off" spellcheck="false" placeholder="낱말을 치고 스페이스바 또는 Enter!" disabled>
             <button class="race2-go" id="rc-go" disabled>치기!</button>
           </div>
 
@@ -642,7 +767,7 @@
             <button class="btn btn-yellow" id="rc-start" ${host ? '' : 'hidden'}>▶ 시작하기</button>
             <button class="btn btn-gray" id="rc-stop" hidden>⏹ 그만하기</button>
             <span class="race2-set-note">${host
-              ? '주제를 낼 필요 없어요. <b>시작하기</b>만 누르면 낱말이 떨어집니다.'
+              ? '낱말을 다 치면 <b>스페이스바</b>나 <b>Enter</b>로 제출! (치는 도중엔 넘어가지 않아요)'
               : '선생님이 시작하면 자동으로 시작돼요.'}</span>
           </div>
 
@@ -659,7 +784,8 @@
           if (startBtn) startBtn.onclick = () => {
             if (CC.sfx) CC.sfx.click();
             const roundId = 'r' + Date.now().toString(36);
-            const payload = { kind: 'start', roundId, at: Date.now(), dur: DUR, host: true, by: myName() };
+            /* remain 을 같이 보내 친구 PC 시계가 달라도 3·2·1 이 똑같이 돌아가게 */
+            const payload = { kind: 'start', roundId, remain: COUNTDOWN_MS + DUR, dur: DUR, host: true, by: myName() };
             send(payload);
             R.start(payload);
           };
@@ -671,7 +797,10 @@
           };
           R.paint();
           R.paintWords();
-          if (R.mode === 'running') {
+          if (R.mode === 'countdown') {
+            /* 시작 전에 창을 닫았다 다시 열었다면 카운트다운을 이어서 */
+            armCountdown(Math.max(0, cdEndAt - Date.now()));
+          } else if (R.mode === 'running') {
             startLoop();
             setTimeout(focusInput, 60);
           } else if (R.mode === 'done') {
@@ -687,8 +816,9 @@
           R.words.forEach(w => { w.el = null; });
           cancelAnimationFrame(loopRaf);
           if (R.mode === 'countdown') {
-            /* 시작 전에 창을 닫으면 이번 판은 취소 */
-            clearTimeout(countTimer); clearTimeout(endTimer); clearInterval(stateTimer);
+            /* 시작 전에 창을 닫으면 이번 판은 취소 (다시 열면 선생님 상태를 받아 다시 합류) */
+            clearTimeout(countTimer); clearTimeout(countTickTimer); clearTimeout(endTimer);
+            clearInterval(cdWatch); cdWatch = 0; clearInterval(stateTimer);
             clearBots();
             R.mode = 'idle';
           }
@@ -703,7 +833,11 @@
     state() {
       return {
         mode: R.mode, roundId: R.roundId, words: R.words.length,
-        myClears: R.myClears, ranks: R.ranks().map(p => ({ name: p.name, clears: p.clears, me: !!p.me }))
+        myClears: R.myClears, myScore: R.myScore, miss: R.misses,
+        remain: roundRemain(),
+        cdLeft: R.mode === 'countdown' ? Math.max(0, cdEndAt - Date.now()) : 0,
+        input: readTyped(), composing: !!composing,
+        ranks: R.ranks().map(p => ({ name: p.name, clears: p.clears, me: !!p.me }))
       };
     }
   };

@@ -854,6 +854,8 @@ html.is-restoring .login{display:none}
   font-size:20px;font-weight:900;color:#2A2140;outline:none;text-align:center}
 .race2-input:focus{border-color:#FFB49E;box-shadow:0 0 0 4px rgba(255,180,158,.22)}
 .race2-input:disabled{background:#F7F4FA;color:#B3A6C6}
+.race2-input.is-miss{border-color:#FF8FA8;box-shadow:0 0 0 4px rgba(255,143,168,.22);animation:rcShake .3s ease}
+@keyframes rcShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .race2-go{width:92px;border-radius:14px;font-size:14px;font-weight:900;color:#7A4A18;
   background:linear-gradient(160deg,#FFE9A8,#FFC75A);box-shadow:0 4px 10px rgba(206,138,24,.22)}
 .race2-go:disabled{background:#EFEAF4;color:#B3A6C6;box-shadow:none}
