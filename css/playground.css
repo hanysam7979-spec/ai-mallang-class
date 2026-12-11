@@ -195,12 +195,12 @@ h2,h3,p{margin:0}
 .gc-typing::before{background:linear-gradient(90deg,#AEE2FF,#8FD3FF)}
 .gc-maze::before{background:linear-gradient(90deg,#B6F2DB,#7FE3C0)}
 .gc-spot::before{background:linear-gradient(90deg,#D8CBFF,#BDA9FF)}
-.gc-hidden::before{background:linear-gradient(90deg,#FFE3A3,#FFD166)}
+.gc-rhythm::before{background:linear-gradient(90deg,#FF9EC4,#B49BFF)}
 .gc-chosung .gc-ico{background:linear-gradient(160deg,#FFF0F6,#FFDCE8)}
 .gc-typing .gc-ico{background:linear-gradient(160deg,#EEF9FF,#D8EFFF)}
 .gc-maze .gc-ico{background:linear-gradient(160deg,#EFFCF7,#D6F6EA)}
 .gc-spot .gc-ico{background:linear-gradient(160deg,#F5F1FF,#E5DCFF)}
-.gc-hidden .gc-ico{background:linear-gradient(160deg,#FFFAEA,#FFF0C4)}
+.gc-rhythm .gc-ico{background:linear-gradient(160deg,#FFF0F7,#EFE9FF)}
 .hub-steps{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   margin-top:12px;padding:11px 14px;border-radius:18px;
@@ -488,36 +488,8 @@ h2,h3,p{margin:0}
 .sd-spark{position:absolute;pointer-events:none;font-size:22px;animation:sparkUp .7s ease forwards;z-index:4}
 @keyframes sparkUp{0%{opacity:0;transform:translate(-50%,0) scale(.6)}30%{opacity:1;transform:translate(-50%,-14px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-40px) scale(.9)}}
 
-/* ══ 5. 숨은 그림 찾기 ════════════════════════════════════ */
-.hd-wrap{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:12px;align-items:start}
-.hd-stage{
-  position:relative;border-radius:22px;overflow:hidden;background:#FFFDF8;
-  border:2.5px solid #FFFFFF;box-shadow:var(--sh);cursor:crosshair;
-}
-.hd-stage svg{display:block;width:100%;height:auto}
-.hd-list{padding:12px;border-radius:var(--r-lg);background:#FFFFFF;border:1.5px solid #FFFFFF;box-shadow:var(--sh-sm)}
-.hd-list h4{margin:0 0 8px;font-size:12.5px;font-weight:900;color:#8A7A93;display:flex;align-items:center;gap:5px}
-.hd-list h4 b{margin-left:auto;font-family:"Galmuri11","Noto Sans KR",monospace;color:#E4694A;font-size:14px}
-.hd-items{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.hd-item{
-  display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;border-radius:12px;
-  background:#FFFDF8;border:1.5px solid #FBF1E1;transition:.18s;position:relative;text-align:center;
-}
-.hd-item svg{width:26px;height:26px;display:block}
-.hd-item span{font-size:10.5px;font-weight:800;color:#8A7A93}
-.hd-item.is-found{background:#F0FCF7;border-color:#D2F3E6;opacity:.75}
-.hd-item.is-found span{color:#1E8F72;text-decoration:line-through}
-.hd-item.is-found svg{opacity:.45}
-.hd-item.is-found::after{
-  content:"✓";position:absolute;right:4px;top:2px;font-size:12px;color:#1E9F7C;font-weight:900;
-}
-.hd-side{display:flex;flex-direction:column;gap:9px}
-.hd-actions{display:flex;gap:6px;flex-wrap:wrap}
-.hd-actions button{
-  flex:1;font-size:11.5px;font-weight:800;color:#9C8FAF;background:#FBF8FF;border:1.5px solid #F2ECFB;
-  padding:8px 6px;border-radius:11px;
-}
-.hd-actions button:hover{color:#7A67A8}
+/* ══ 5. 리듬 펌프 (5레인 리듬게임) ═══════════════════════ */
+/* 레이아웃·색은 아래 '2026-12-11 리듬 펌프' 구역에서 정의합니다. */
 
 /* ══ 토스트 / 모달 / 배너 ═════════════════════════════════ */
 .pg-toast{
@@ -578,7 +550,6 @@ h2,h3,p{margin:0}
 @media (max-width:1180px){
   .hub-wrap{grid-template-columns:minmax(0,1fr) 300px}
   .cs-wrap{grid-template-columns:minmax(0,1fr) 250px}
-  .hd-wrap{grid-template-columns:minmax(0,1fr) 200px}
 }
 @media (max-width:1000px){
   .hub-wrap{grid-template-columns:1fr}
@@ -591,8 +562,6 @@ h2,h3,p{margin:0}
   .mz-stage{max-width:560px}
   .mz-side{flex-direction:row;flex-wrap:wrap}
   .dpad{grid-template-columns:repeat(3,minmax(0,1fr));width:150px}
-  .hd-wrap{grid-template-columns:1fr}
-  .hd-items{grid-template-columns:repeat(4,1fr)}
 }
 @media (max-width:880px){
   body{overflow:auto}
@@ -606,7 +575,6 @@ h2,h3,p{margin:0}
   .back-btn::before{content:"←";font-size:17px}
   .sd-pair{grid-template-columns:1fr}
   .hub-grid{grid-template-columns:1fr}
-  .hd-items{grid-template-columns:repeat(3,1fr)}
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -723,8 +691,8 @@ a.mini-chip{text-decoration:none}
 .tp-lang button{padding:4px 10px;border-radius:9px;background:transparent;font-size:11px;font-weight:900;color:#8F82A6;transition:all .14s;white-space:nowrap}
 .tp-lang button:hover{color:#5B4D72}
 .tp-lang button.is-on{background:#FFFFFF;color:#2E8CC4;box-shadow:0 2px 6px rgba(120,100,150,.16)}
-.hd-diff-note,.sd-diff-note{margin:0;font-size:10.5px;font-weight:700;color:#A99CB9;line-height:1.6}
-.hd-diff-note b,.sd-diff-note b{color:#D8537E}
+.sd-diff-note{margin:0;font-size:10.5px;font-weight:700;color:#A99CB9;line-height:1.6}
+.sd-diff-note b{color:#D8537E}
 .hd-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 4px}
 .hd-pick-btn{display:flex;flex-direction:column;gap:2px;padding:9px 6px;border-radius:13px;background:#F7F3FF;
   border:1.8px solid transparent;text-align:center;transition:all .14s}
@@ -926,7 +894,7 @@ a.mini-chip{text-decoration:none}
 .gv-chips .chip b{font-size:clamp(13px,1.15vw,17px)}
 
 /* 게임 본문은 남는 높이를 모두 씁니다 (flex 아이템은 폭도 가득) */
-.cs-wrap,.tp-wrap,.mz-wrap,.sd-wrap,.hd-wrap,.dash-wrap,.mp-wrap,.gh-wrap,.ml-wrap{
+.cs-wrap,.tp-wrap,.mz-wrap,.sd-wrap,.rp-wrap,.dash-wrap,.mp-wrap,.gh-wrap,.ml-wrap{
   flex:1 1 auto;min-height:0;max-width:none;width:100%;
 }
 
@@ -990,24 +958,7 @@ a.mini-chip{text-decoration:none}
 .sd-actions .btn-sm{min-width:auto}
 .sd-diff-note{font-size:clamp(10.5px,0.9vw,13px)}
 
-/* ── 숨은 그림 찾기 ─────────────────────────────────────── */
-.hd-wrap{grid-template-columns:minmax(0,1fr) clamp(215px,18vw,300px);grid-template-rows:minmax(0,1fr);
-  gap:clamp(10px,1.2vw,16px);align-items:stretch}
-.hd-stage{height:100%;display:flex;align-items:center;justify-content:center}
-.hd-stage #hd-scene{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-.hd-stage #hd-scene > div{max-width:100%;max-height:100%}
-.hd-stage svg{width:100%;height:100%;max-height:100%}
-.hd-side{gap:clamp(9px,1.2vh,14px)}
-.hd-list{padding:clamp(12px,1.1vw,18px)}
-.hd-list h4{font-size:clamp(12.5px,1.05vw,15px);margin-bottom:clamp(8px,1vh,12px)}
-.hd-list h4 b{font-size:clamp(14px,1.2vw,18px)}
-.hd-items{gap:clamp(6px,0.7vw,10px)}
-.hd-item{padding:clamp(7px,0.9vh,12px) 4px;gap:4px}
-.hd-item svg{width:clamp(26px,2.2vw,38px);height:clamp(26px,2.2vw,38px)}
-.hd-item span{font-size:clamp(10.5px,0.9vw,13px)}
-.hd-actions{gap:clamp(6px,0.6vw,9px)}
-.hd-actions button{font-size:clamp(11.5px,0.95vw,14px);padding:clamp(8px,1vh,12px) 6px}
-.hd-diff-note{font-size:clamp(10.5px,0.9vw,13px)}
+/* ── 리듬 펌프 ─────────────────────────────────────────── */
 
 /* ── 지오메트리 대시 ────────────────────────────────────── */
 .dash-wrap{max-width:min(1680px,100%);gap:clamp(9px,1.1vh,16px)}
@@ -1052,6 +1003,92 @@ a.mini-chip{text-decoration:none}
 .ml-foot{font-size:clamp(11px,0.95vw,14px)}
 .ml-foot-stage{font-size:clamp(10.5px,0.9vw,13px);padding:5px 12px}
 
+/* ── 리듬 펌프 (캔버스가 화면을 가득) ───────────────────── */
+.rp-wrap{display:flex;flex-direction:column;gap:clamp(6px,1vh,12px);max-width:none}
+.rp-stage{flex:1 1 auto;min-height:0;position:relative;border-radius:26px;overflow:hidden;
+  background:#1b0f2e;box-shadow:0 18px 40px rgba(24,10,40,.32);touch-action:none}
+.rp-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rp-stage .ovl{background:radial-gradient(circle at 50% 45%,rgba(30,12,48,.62),rgba(8,3,16,.82));backdrop-filter:blur(5px)}
+.rp-prog{position:absolute;left:0;top:0;right:0;height:6px;background:rgba(255,255,255,.12);z-index:4}
+.rp-prog i{display:block;height:100%;width:0%;border-radius:0 6px 6px 0;
+  background:linear-gradient(90deg,#FFF3B0,#FFB36B,#FF7FB0);transition:width .12s linear}
+.rp-top{position:absolute;left:0;right:0;top:6px;z-index:3;pointer-events:none;
+  display:flex;align-items:center;gap:10px;padding:clamp(8px,1.1vh,14px) clamp(14px,1.6vw,26px);color:#fff}
+.rp-songinfo{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.rp-songinfo b{font-size:clamp(15px,1.35vw,22px);font-weight:900;letter-spacing:-.4px;
+  text-shadow:0 2px 10px rgba(0,0,0,.45)}
+.rp-songinfo i{font-size:clamp(10px,.85vw,13px);font-weight:700;opacity:.7}
+.rp-badges{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.rp-badge{font-size:clamp(10px,.85vw,12.5px);font-weight:800;padding:4px 10px;border-radius:10px;
+  background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.22);backdrop-filter:blur(4px)}
+.rp-pads{position:absolute;inset:0;z-index:5;pointer-events:none}
+.rp-pad{position:absolute;pointer-events:auto;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:1px;border-radius:16px;color:#fff;cursor:pointer;
+  background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.28);
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);
+  transition:background .07s, transform .07s, border-color .07s;touch-action:none}
+.rp-pad b{font-family:"Galmuri11","Noto Sans KR",monospace;line-height:1;font-weight:900}
+.rp-pad i{font-style:normal;font-weight:800;opacity:.62;line-height:1}
+.rp-pad.is-wide b{letter-spacing:.5px}
+.rp-pad:hover{background:rgba(255,255,255,.2)}
+.rp-pad.is-on{background:rgba(255,255,255,.55);border-color:rgba(255,255,255,.9);transform:scale(.97)}
+.rp-snd{width:34px;height:30px;border-radius:10px;font-size:15px;background:#fff;border:1.5px solid #F3EADB;
+  box-shadow:var(--sh-sm);line-height:1}
+.rp-snd.is-off{opacity:.5;filter:grayscale(1)}
+
+/* 시작·결과 창 */
+.rp-card{width:min(880px,100%);text-align:left;max-height:calc(100% - 18px);overflow:auto}
+.rp-stage .ovl-card.rp-card{width:min(880px,100%);max-height:calc(100% - 16px)}
+.rp-stage .ovl-card.rp-result{width:min(680px,100%)}
+.rp-oc-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rp-oc-head .oc-emoji{margin:0}
+.rp-oc-tx h3{font-size:clamp(19px,1.6vw,24px)}
+.rp-oc-tx p{margin-top:2px}
+.rp-songs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rp-song{display:flex;flex-direction:column;gap:3px;padding:10px 8px;border-radius:14px;text-align:center;
+  background:#FBF7FF;border:2px solid transparent;transition:all .14s}
+.rp-song b{font-size:clamp(11.5px,1vw,14px);font-weight:900;color:#5B4D72}
+.rp-song i{font-style:normal;font-size:clamp(9.5px,.8vw,11px);font-weight:800;color:#A99CB9}
+.rp-song:hover{background:#F6F0FF}
+.rp-song.is-on{background:linear-gradient(160deg,var(--c1,#FFD9E8),var(--c2,#FF9EC4));
+  border-color:var(--c2,#FF9EC4);box-shadow:0 6px 16px rgba(120,60,120,.18)}
+.rp-song.is-on b{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.25)}
+.rp-song.is-on i{color:rgba(255,255,255,.92)}
+.rp-diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:9px}
+.rp-diff{display:flex;flex-direction:column;gap:2px;padding:8px 8px;border-radius:13px;text-align:center;
+  background:#F7F3FF;border:2px solid transparent;transition:all .14s}
+.rp-diff b{font-size:clamp(12px,1vw,14px);font-weight:900;color:#5B4D72}
+.rp-diff i{font-style:normal;font-size:clamp(9px,.78vw,11px);font-weight:700;color:#A99CB9;line-height:1.3}
+.rp-diff:hover{background:#F1ECFA}
+.rp-diff.is-on{background:linear-gradient(160deg,#FFF1F5,#FFE3EE);border-color:#FFB3C7;box-shadow:0 5px 12px rgba(216,83,126,.16)}
+.rp-diff.is-on b{color:#D8537E}
+.rp-keys{display:flex;align-items:center;gap:6px;margin-top:11px;flex-wrap:wrap}
+.rp-key{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:34px;padding:0 9px;
+  border-radius:10px;background:#FFFDF8;border:1.8px solid #F0E4D2;box-shadow:0 3px 0 #F0E4D2;
+  font-family:"Galmuri11","Noto Sans KR",monospace;font-size:13px;font-weight:900;color:#8A7A93}
+.rp-keys-tx{margin-left:4px;font-size:clamp(10px,.85vw,12px);font-weight:700;color:#A99CB9}
+.rp-note{margin-top:9px;font-size:clamp(11px,.95vw,13px);font-weight:700;color:#A99CB9}
+.rp-mini{font-size:.8em;opacity:.75;font-weight:800;margin-left:2px}
+.rp-res-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.rp-grade{width:clamp(72px,8.4vh,104px);height:clamp(72px,8.4vh,104px);border-radius:26px;display:grid;place-items:center;
+  background:linear-gradient(160deg,#FFF6D6,#FFD166);box-shadow:0 10px 22px rgba(199,144,24,.3),inset 0 -4px 0 rgba(199,144,24,.18);flex:0 0 auto}
+.rp-grade b{font-family:"Galmuri11","Noto Sans KR",monospace;font-size:clamp(38px,5.4vh,62px);color:#8A5C10;line-height:1}
+.rp-grade i{display:none}
+.rp-grade[data-grade="A"]{background:linear-gradient(160deg,#E6FFF5,#7FE3C0);box-shadow:0 8px 18px rgba(30,156,124,.24)}
+.rp-grade[data-grade="A"] b{color:#12684F}
+.rp-grade[data-grade="B"]{background:linear-gradient(160deg,#EAF6FF,#8FD3FF);box-shadow:0 8px 18px rgba(46,140,196,.24)}
+.rp-grade[data-grade="B"] b{color:#175E8A}
+.rp-grade[data-grade="C"]{background:linear-gradient(160deg,#F6F0FF,#C9B8FF);box-shadow:0 8px 18px rgba(120,87,214,.22)}
+.rp-grade[data-grade="C"] b{color:#4E3596}
+.rp-res-tx{min-width:0}
+.rp-judges{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.rp-j{font-size:clamp(10px,.88vw,12.5px);font-weight:900;color:#8A7A93;padding:5px 10px;border-radius:10px;
+  background:#FFF9EE;border:1.5px solid #F7EDDD}
+.rp-j b{font-family:"Galmuri11","Noto Sans KR",monospace;margin-left:2px}
+.rp-j.is-p{color:#B58A2A;background:#FFFBEC;border-color:#F7E7B8}
+.rp-j.is-g{color:#2E8CC4;background:#F0F9FF;border-color:#D9EEFC}
+.rp-j.is-m{color:#C05252;background:#FFF2F2;border-color:#F8DADA}
+
 /* ── 시작·결과 창도 큰 화면에 맞게 ─────────────────────── */
 .ovl-card{width:min(520px,100%);padding:clamp(20px,2vw,30px)}
 .ovl-card .oc-emoji{font-size:clamp(38px,3.2vw,54px)}
@@ -1073,15 +1110,13 @@ a.mini-chip{text-decoration:none}
 /* ── 좁은 화면(태블릿·휴대폰)에서는 세로 flex를 풀어 스크롤 ── */
 @media (max-width:880px){
   .game-view{height:auto;display:block}
-  .cs-wrap,.tp-wrap,.mz-wrap,.sd-wrap,.hd-wrap,.dash-wrap,.mp-wrap,.gh-wrap,.ml-wrap{flex:none}
+  .cs-wrap,.tp-wrap,.mz-wrap,.sd-wrap,.rp-wrap,.dash-wrap,.mp-wrap,.gh-wrap,.ml-wrap{flex:none}
   .tp-stage{min-height:260px}
   .dash-stage,.gh-stage,.ml-stage{height:min(56vh,460px);min-height:300px}
   .mz-stage{height:auto;width:100%;max-width:560px;aspect-ratio:1/1}
   .sd-panel{height:auto}
   .sd-panel svg{height:auto}
-  .hd-stage{display:block;height:auto}
-  .hd-stage #hd-scene{height:auto;display:block}
-  .hd-stage svg{height:auto}
+  .rp-stage{height:min(68vh,560px);min-height:320px}
   .mp-stage{display:block;padding:10px}
   .mp-board{margin:0 auto}
 }

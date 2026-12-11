@@ -11,7 +11,7 @@
     typing: '한글·영어 낱말을 타자로 없애기',
     maze: '매번 새로 생기는 미로 탈출',
     spot: '두 그림의 다른 곳 찾기 · 난이도 3단계',
-    hidden: '그림 속 숨은 물건 찾기 · 난이도 3단계',
+    rhythm: '노래에 맞춰 다섯 칸 리듬! · 4곡 × 3단계',
     dash: '회전하는 로봇으로 가시 피해 · 1~3단계',
     memory: '카드 짝 맞추기 · 쉬움·보통·어려움',
     ghost: '손전등으로 유령을 피해 열쇠 찾기',
@@ -19,7 +19,7 @@
   };
   const COLOR = {
     chosung: 'gc-chosung', typing: 'gc-typing', maze: 'gc-maze',
-    spot: 'gc-spot', hidden: 'gc-hidden',
+    spot: 'gc-spot', rhythm: 'gc-rhythm',
     dash: 'gc-dash', memory: 'gc-memory', ghost: 'gc-ghost', mole: 'gc-mole'
   };
 
