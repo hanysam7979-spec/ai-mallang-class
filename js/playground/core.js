@@ -315,7 +315,10 @@
     dash: { name: '지오메트리 대시', short: '대시', ico: '🚀', unit: '%' },
     memory: { name: '메모리즈 게임', short: '메모리즈', ico: '🃏', unit: '점' },
     ghost: { name: '으스스 유령 피하기', short: '유령', ico: '🕯️', unit: '점' },
-    mole: { name: '두더지 잡기', short: '두더지', ico: '🐹', unit: '점' }
+    mole: { name: '두더지 잡기', short: '두더지', ico: '🐹', unit: '점' },
+    fruit: { name: '과일 합치기', short: '과일', ico: '🍉', unit: '점' },
+    minesweeper: { name: '지뢰 찾기', short: '지뢰', ico: '🧨', unit: '점' },
+    tetris: { name: '테트리스', short: '테트리스', ico: '🧱', unit: '점' }
   };
   const GAME_IDS = Object.keys(GAME_META);
 

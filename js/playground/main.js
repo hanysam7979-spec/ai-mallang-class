@@ -15,12 +15,16 @@
     dash: '회전하는 로봇으로 가시 피해 · 1~3단계',
     memory: '카드 짝 맞추기 · 쉬움·보통·어려움',
     ghost: '손전등으로 유령을 피해 열쇠 찾기',
-    mole: '두더지 콕콕! 마우스 클릭 연습 · 5단계'
+    mole: '두더지 콕콕! 마우스 클릭 연습 · 5단계',
+    fruit: '같은 과일 붙여 체리→수박 키우기',
+    minesweeper: '지뢰 피해 칸 열기 · 쉬움·보통·어려움',
+    tetris: '블록 쌓아 가로줄 지우기 · ←→↑↓ Space'
   };
   const COLOR = {
     chosung: 'gc-chosung', typing: 'gc-typing', maze: 'gc-maze',
     spot: 'gc-spot', rhythm: 'gc-rhythm',
-    dash: 'gc-dash', memory: 'gc-memory', ghost: 'gc-ghost', mole: 'gc-mole'
+    dash: 'gc-dash', memory: 'gc-memory', ghost: 'gc-ghost', mole: 'gc-mole',
+    fruit: 'gc-fruit', minesweeper: 'gc-minesweeper', tetris: 'gc-tetris'
   };
 
   PG.hubPaint = function () {
