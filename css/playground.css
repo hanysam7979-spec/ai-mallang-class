@@ -1270,6 +1270,11 @@ a.mini-chip{text-decoration:none}
 .tt-best{flex:0 0 auto;margin-top:clamp(6px,1vh,12px);padding:clamp(7px,1vh,11px);border-radius:16px;text-align:center;
   background:#FFFAEF;border:1.5px solid #FFF1DA;font-size:clamp(10px,0.85vw,12px);font-weight:900;color:#C79018}
 
+/* ── 넓은 교실 모니터(1920 등) : 카드 12개를 4열 × 3줄로 ──── */
+@media (min-width:1500px){
+  .hub-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
 /* ── 좁은 화면(태블릿·휴대폰) ─────────────────────────────── */
 @media (max-width:880px){
   .fr-wrap,.ms-wrap,.tt-wrap{flex:none;flex-direction:column}
