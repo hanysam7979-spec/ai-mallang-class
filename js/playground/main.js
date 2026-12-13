@@ -18,7 +18,7 @@
     mole: '두더지 콕콕! 마우스 클릭 연습 · 5단계',
     fruit: '같은 과일 붙여 체리→수박 키우기',
     minesweeper: '지뢰 피해 칸 열기 · 쉬움·보통·어려움',
-    tetris: '블록 쌓아 가로줄 지우기 · ←→↑↓ Space'
+    tetris: '블록 쌓아 줄 지우기 · 10줄 클리어 🎉'
   };
   const COLOR = {
     chosung: 'gc-chosung', typing: 'gc-typing', maze: 'gc-maze',
