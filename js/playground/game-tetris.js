@@ -567,7 +567,7 @@
             <div><span>단계</span><b id="tt-level2">1</b></div>
           </div>
           <p class="tt-best" id="tt-best">🏆 내 최고 0점</p>
-          <p class="tt-tip">가로줄을 <b>꽉 채우면</b> 그 줄이 사라져요.<br>한 번에 <b>4줄</b>을 지우면 보너스!</p>
+          <p class="tt-tip">가로줄을 <b>꽉 채우면</b> 그 줄이 사라져요.<br>한 번에 <b>4줄</b>을 지우면 보너스!<br>1단계에선 떨어질 자리를 <b>점선</b>으로 보여 줘요.</p>
         </aside>
         <div class="tt-stage stage-box" id="tt-stage">
           <canvas class="tt-canvas" id="tt-canvas"></canvas>
@@ -1164,22 +1164,24 @@
         }
       }
 
-      /* 고스트 블록 + 현재 블록 */
+      /* 고스트 블록(점선 가이드) + 현재 블록 — 가이드는 1단계에서만 */
       const p = st.piece;
       if (p) {
-        let gy = p.y;
-        while (!this.collide(p.m, p.x, gy + 1)) gy++;
-        ctx.save();
-        ctx.globalAlpha = 0.28;
-        for (let y = 0; y < p.m.length; y++) {
-          for (let x = 0; x < p.m.length; x++) {
-            if (!p.m[y][x]) continue;
-            const by = gy + y;
-            if (by < 0) continue;
-            this.block(ox + (p.x + x) * c, oy + by * c, c, SHAPES[p.type], true);
+        if (st.level === 1) {
+          let gy = p.y;
+          while (!this.collide(p.m, p.x, gy + 1)) gy++;
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          for (let y = 0; y < p.m.length; y++) {
+            for (let x = 0; x < p.m.length; x++) {
+              if (!p.m[y][x]) continue;
+              const by = gy + y;
+              if (by < 0) continue;
+              this.block(ox + (p.x + x) * c, oy + by * c, c, SHAPES[p.type], true);
+            }
           }
+          ctx.restore();
         }
-        ctx.restore();
         for (let y = 0; y < p.m.length; y++) {
           for (let x = 0; x < p.m.length; x++) {
             if (!p.m[y][x]) continue;
@@ -1312,7 +1314,8 @@
         piece: p ? { type: p.type, x: p.x, y: p.y } : null,
         rows: (st.board || []).map(row => row.map(c => (c ? 1 : 0)).join('')),
         filled: (st.board || []).reduce((a, row) => a + row.filter(Boolean).length, 0),
-        cell: +(this.cell || 0).toFixed(2)
+        cell: +(this.cell || 0).toFixed(2),
+        ghost: !!(p && st.level === 1)
       };
     }
   };
