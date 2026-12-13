@@ -588,7 +588,18 @@
       const ctx = this.nctx;
       const st = this.st;
       if (!ctx || !st || !this.nextCanvas) return;
-      const W = this.nextCanvas.width, H = this.nextCanvas.height;
+      /* 캔버스 논리 크기를 화면에 보이는 정사각형 크기 × 화소밀도로 맞춥니다.
+         (고정 150px 비트맵을 늘이면 흐려지고, CSS 비율이 틀어지면 블록이 납작해져요) */
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const box = this.nextCanvas.getBoundingClientRect();
+      const W = Math.max(40, Math.round(box.width || this.nextCanvas.clientWidth || 100));
+      const H = Math.max(40, Math.round(box.height || box.width || 100));
+      const px = Math.round(W * dpr), py = Math.round(H * dpr);
+      if (this.nextCanvas.width !== px || this.nextCanvas.height !== py) {
+        this.nextCanvas.width = px;
+        this.nextCanvas.height = py;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, H);
       const t = st.next;
       if (!t) return;
@@ -603,7 +614,8 @@
         }
       }
       const bw = maxX - minX + 1, bh = maxY - minY + 1;
-      const size = Math.min(W / (bw + 0.6), H / (bh + 0.6));
+      /* 정사각형 셀 — 가로·세로에 같은 size 를 씁니다 */
+      const size = Math.min(W / (bw + 0.7), H / (bh + 0.7));
       const dx = (W - bw * size) / 2, dy = (H - bh * size) / 2;
       const saved = this.ctx;
       this.ctx = ctx;
