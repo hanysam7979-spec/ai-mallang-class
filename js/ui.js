@@ -470,7 +470,7 @@
       { key: 'print', label: '가슴 프린트', kind: 'part', list: 'PRINTS', view: 'full' }
     ],
     shoes: [
-      { key: 'shoes', label: '신발', kind: 'part', list: 'SHOES', view: 'full' },
+      { key: 'shoes', label: '신발', kind: 'part', list: 'SHOES', view: 'feet' },
       { key: 'shoeColor', label: '신발 색', kind: 'swatch', list: 'SHOE_COLORS' }
     ]
   };
