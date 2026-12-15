@@ -793,7 +793,7 @@ a.mini-chip{text-decoration:none}
 }
 /* ① 갈색 흙 언덕 (맨 뒤) — 구멍 둘레의 땅 */
 .ml-hole::before{
-  content:"";position:absolute;left:50%;bottom:-10%;height:71%;aspect-ratio:2.34/1;z-index:0;
+  content:"";position:absolute;left:50%;bottom:-10%;height:71%;aspect-ratio:2.34/1;max-width:82%;z-index:0;
   transform:translateX(-50%);
   border-radius:50%;
   background:radial-gradient(ellipse at 50% 26%,#B0895F 0%,#8A6544 52%,#5C3E26 100%);
@@ -801,7 +801,7 @@ a.mini-chip{text-decoration:none}
 }
 /* ② 땅에 파인 어두운 구멍 속 (두더지 뒤) */
 .ml-rim{
-  position:absolute;left:50%;bottom:5.5%;height:38%;aspect-ratio:3.39/1;z-index:1;
+  position:absolute;left:50%;bottom:5.5%;height:38%;aspect-ratio:3.39/1;max-width:64%;z-index:1;
   transform:translateX(-50%);pointer-events:none;
   border-radius:50%;
   background:radial-gradient(ellipse at 50% 20%,#5C4029 0%,#33241A 58%,#190F09 100%);
@@ -829,7 +829,7 @@ a.mini-chip{text-decoration:none}
 }
 /* ④ 앞 흙 언덕 (맨 앞) — 두더지 아래쪽을 감싸 준다 */
 .ml-hole::after{
-  content:"";position:absolute;left:50%;bottom:-28.5%;height:45%;aspect-ratio:2.86/1;z-index:3;
+  content:"";position:absolute;left:50%;bottom:-28.5%;height:45%;aspect-ratio:2.86/1;max-width:64%;z-index:3;
   transform:translateX(-50%);pointer-events:none;
   border-radius:50%;
   background:radial-gradient(ellipse at 50% 2%,#6C4A2F 0%,#8E6944 46%,#5A3D25 100%);
