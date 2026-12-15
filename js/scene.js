@@ -2,8 +2,8 @@
    scene.js — AI 말랑 컴퓨터 교실 v4 (모던 컴퓨터 교실)
    · 배경 이미지(bg_classroom.png) 없이 캔버스에 직접 그립니다.
    · 앞(위) 중앙: 대형 TV · 왼쪽 앞: 강의대(교사 PC) + 하니쌤
-   · 출입문은 오른쪽에만 · 책상은 가로 6열 × 세로 7행 = 42석
-   · 한 자리 그리는 순서: ① 의자(뒤) ② 앉은 학생 ③ 책상 + 모니터 + 번호표(앞)
+   · 출입문은 오른쪽에만 · 책상은 3분단(가로로 긴 2인용 책상 3개) × 세로 7행 = 42석
+   · 한 자리 그리는 순서: ① 의자(뒤) ② 앉은 학생 ③ 2인용 책상 + 모니터 2대 + 번호표(앞)
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -696,16 +696,20 @@
      ══════════════════════════════════════════════════════════ */
   function drawChair(g, x, y, s) {
     g.fillStyle = 'rgba(90,70,50,.13)';
-    ell(g, x, y + 12 * s, 30 * s, 7 * s);
-    /* 등받이 — 학생 뒤로 낮게 (밝은 회색) */
-    rr(g, x - 23 * s, y - 30 * s, 46 * s, 28 * s, 10 * s, '#C3CBD8', '#9AA5B6', 2 * s);
-    rr(g, x - 17 * s, y - 25 * s, 34 * s, 19 * s, 7 * s, '#DCE2EB', null, 0);
-    /* 좌판 */
-    rr(g, x - 25 * s, y - 6 * s, 50 * s, 11 * s, 5 * s, '#AEB8C7', '#8D98AA', 2 * s);
+    ell(g, x, y + 10 * s, 27 * s, 6 * s);
     /* 기둥 · 받침 */
     g.fillStyle = CL.metalDark;
-    g.fillRect(x - 3 * s, y + 2 * s, 6 * s, 8 * s);
-    rr(g, x - 19 * s, y + 9 * s, 38 * s, 5 * s, 2.5 * s, CL.metalDark, null, 0);
+    g.fillRect(x - 3 * s, y + 2 * s, 6 * s, 9 * s);
+    rr(g, x - 18 * s, y + 9 * s, 36 * s, 5 * s, 2.5 * s, CL.metalDark, null, 0);
+    /* 좌판 */
+    rr(g, x - 23 * s, y - 9 * s, 46 * s, 12 * s, 5 * s, '#AEB8C7', '#8D98AA', 2 * s);
+    /* 등받이 — 책상 뒤로 살짝만 보이는 낮은 패드 */
+    const bg = g.createLinearGradient(0, y - 8 * s, 0, y + 6 * s);
+    bg.addColorStop(0, '#CDD7E4');
+    bg.addColorStop(1, '#A6B1C2');
+    rr(g, x - 18 * s, y - 8 * s, 36 * s, 14 * s, 7 * s, bg, '#8D98AA', 1.8 * s);
+    g.fillStyle = 'rgba(255,255,255,.30)';
+    rr(g, x - 12 * s, y - 6 * s, 24 * s, 3.5 * s, 1.8 * s, null, null, 0);
   }
 
   function drawPlate(g, x, y, s, num, state) {
@@ -720,64 +724,130 @@
       state === 'mine' ? '#FFFFFF' : (state === 'empty' ? '#9A9080' : '#4A3F5C'));
   }
 
-  function drawDesk(g, x, y, s, num, state) {
-    const tw = 58 * s;
+  /* ── 2인용 책상 — 가로로 긴 책상 하나에 PC(모니터·키보드·마우스) 2대 ── */
+  function drawDeskPair(g, cx, y, s, seats) {
+    const hw = CC.DESK_HALF * s;                 /* 상판 절반 폭 */
+    const topY = y + 10 * s, botY = y + 32 * s;
+
     /* 책상 그림자 */
-    g.fillStyle = 'rgba(90,70,50,.14)';
-    ell(g, x, y + 54 * s, tw * 1.05, 9 * s);
-    /* 다리 */
+    g.fillStyle = 'rgba(90,70,50,.15)';
+    ell(g, cx, y + 56 * s, hw * 1.04, 8 * s);
+
+    /* 다리 — 양 끝·가운데 4개 + 가로 연결대 */
     g.fillStyle = CL.metal;
-    g.fillRect(x - tw - 2 * s, y + 34 * s, 6 * s, 20 * s);
-    g.fillRect(x + tw - 4 * s, y + 34 * s, 6 * s, 20 * s);
-    /* 앞판 */
-    rr(g, x - tw - 4 * s, y + 32 * s, (tw + 4 * s) * 2, 20 * s, 4 * s, CL.woodMid, CL.woodEdge, 2.2 * s);
+    [-hw + 10 * s, -hw * 0.30, hw * 0.30, hw - 10 * s].forEach(dx => {
+      g.fillRect(cx + dx - 3.5 * s, y + 34 * s, 7 * s, 20 * s);
+    });
+    g.fillStyle = CL.metalDark;
+    g.fillRect(cx - hw + 10 * s, y + 48 * s, 2.4 * s, 6 * s);
+    g.fillRect(cx + hw - 12 * s, y + 48 * s, 2.4 * s, 6 * s);
+    /* 발밑 받침 */
+    g.fillStyle = CL.metalDark;
+    [-hw + 5 * s, hw - 5 * s].forEach(dx => {
+      g.fillRect(cx + dx - 7 * s, y + 52 * s, 14 * s, 3.5 * s);
+    });
+
+    /* 앞판 (두께가 있는 상판 옆면) */
+    const pg2 = g.createLinearGradient(0, y + 30 * s, 0, y + 52 * s);
+    pg2.addColorStop(0, CL.woodMid);
+    pg2.addColorStop(1, '#D8B183');
+    rr(g, cx - hw - 4 * s, y + 30 * s, (hw + 4 * s) * 2, 22 * s, 3 * s, pg2, CL.woodEdge, 2.2 * s);
+    /* 아래 그늘 */
+    g.fillStyle = 'rgba(120,86,52,.18)';
+    g.fillRect(cx - hw - 4 * s, y + 48 * s, (hw + 4 * s) * 2, 4 * s);
+
     /* 상판 (원근 사다리꼴) */
     g.beginPath();
-    g.moveTo(x - tw, y + 16 * s);
-    g.lineTo(x + tw, y + 16 * s);
-    g.lineTo(x + tw + 5 * s, y + 34 * s);
-    g.lineTo(x - tw - 5 * s, y + 34 * s);
+    g.moveTo(cx - hw, topY);
+    g.lineTo(cx + hw, topY);
+    g.lineTo(cx + hw + 5 * s, botY);
+    g.lineTo(cx - hw - 5 * s, botY);
     g.closePath();
-    g.fillStyle = CL.wood;
+    const wg = g.createLinearGradient(cx, topY, cx, botY);
+    wg.addColorStop(0, '#F7E3C6');
+    wg.addColorStop(0.55, CL.wood);
+    wg.addColorStop(1, CL.woodMid);
+    g.fillStyle = wg;
     g.fill();
     g.strokeStyle = CL.woodEdge;
     g.lineWidth = 2.2 * s;
     g.stroke();
     /* 상판 하이라이트 */
-    g.fillStyle = 'rgba(255,255,255,.35)';
+    g.fillStyle = 'rgba(255,255,255,.34)';
     g.beginPath();
-    g.moveTo(x - tw + 6 * s, y + 19 * s);
-    g.lineTo(x + tw - 6 * s, y + 19 * s);
-    g.lineTo(x + tw - 3 * s, y + 23 * s);
-    g.lineTo(x - tw + 3 * s, y + 23 * s);
+    g.moveTo(cx - hw + 8 * s, topY + 2.5 * s);
+    g.lineTo(cx + hw - 8 * s, topY + 2.5 * s);
+    g.lineTo(cx + hw - 5 * s, topY + 7 * s);
+    g.lineTo(cx - hw + 5 * s, topY + 7 * s);
     g.closePath();
     g.fill();
+    /* 나뭇결 */
+    g.strokeStyle = 'rgba(150,104,62,.16)';
+    g.lineWidth = 1 * s;
+    for (let i = 1; i <= 3; i++) {
+      const yy = topY + (botY - topY) * (i / 4);
+      g.beginPath();
+      g.moveTo(cx - hw + 6 * s, yy);
+      g.lineTo(cx + hw - 6 * s, yy);
+      g.stroke();
+    }
+    /* 상판 앞 모서리 마감 (밝은 띄) */
+    g.fillStyle = 'rgba(255,252,240,.55)';
+    g.fillRect(cx - hw - 4.4 * s, botY - 1.6 * s, (hw + 4.4 * s) * 2, 2 * s);
 
-    /* 모니터 — 책상 오른쪽에 살짝 두어 학생 얼굴·옷이 잘 보이게 */
-    const mx = x + 16 * s;
-    g.fillStyle = CL.metalDark;
-    g.fillRect(mx - 2.5 * s, y + 24 * s, 5 * s, 7 * s);
-    rr(g, mx - 11 * s, y + 27 * s, 22 * s, 5 * s, 2.5 * s, CL.metalDark, null, 0);
-    rr(g, mx - 16 * s, y + 4 * s, 32 * s, 24 * s, 4 * s, '#2F3646', '#171C26', 2 * s);
-    rr(g, mx - 13 * s, y + 6.5 * s, 26 * s, 18 * s, 2.5 * s, '#3E4859', null, 0);
-    g.fillStyle = 'rgba(150,180,215,.55)';
-    g.fillRect(mx - 10 * s, y + 10 * s, 11 * s, 2 * s);
-    g.fillRect(mx - 10 * s, y + 14.5 * s, 16 * s, 2 * s);
-    g.fillRect(mx - 10 * s, y + 19 * s, 7 * s, 2 * s);
-    ell(g, mx, y + 27 * s, 1.6 * s, 1.6 * s, 'rgba(160,180,210,.7)');
-    /* 키보드 */
-    rr(g, x - 42 * s, y + 24 * s, 32 * s, 7 * s, 2 * s, '#39414F', null, 0);
+    /* 자리마다 — 모니터 · 키보드 · 마우스 */
+    seats.forEach(seat => {
+      const dir = seat.side === 0 ? -1 : 1;      /* 바깥쪽을 향해 놓습니다 */
+      const mx = seat.x + dir * 15 * s;
+      /* 모니터 받침 */
+      g.fillStyle = CL.metalDark;
+      g.fillRect(mx - 2.2 * s, y + 21 * s, 4.4 * s, 7 * s);
+      rr(g, mx - 10 * s, y + 26 * s, 20 * s, 4.5 * s, 2 * s, CL.metalDark, null, 0);
+      /* 모니터 본체 */
+      rr(g, mx - 16 * s, y + 0.5 * s, 32 * s, 22 * s, 3.8 * s, '#2F3646', '#171C26', 1.8 * s);
+      const sg = g.createLinearGradient(0, y + 3 * s, 0, y + 20 * s);
+      sg.addColorStop(0, '#5A90B8');
+      sg.addColorStop(1, '#2A5273');
+      rr(g, mx - 13 * s, y + 2.8 * s, 26 * s, 16.5 * s, 2.4 * s, sg, null, 0);
+      /* 화면 속 코드 */
+      g.fillStyle = 'rgba(190,225,245,.55)';
+      g.fillRect(mx - 10 * s, y + 5.8 * s, 10 * s, 1.8 * s);
+      g.fillRect(mx - 10 * s, y + 9.4 * s, 16 * s, 1.8 * s);
+      g.fillStyle = 'rgba(143,224,192,.85)';
+      g.fillRect(mx - 10 * s, y + 13 * s, 8 * s, 1.8 * s);
+      g.fillStyle = 'rgba(255,255,255,.10)';
+      g.fillRect(mx - 12.6 * s, y + 3 * s, 25.2 * s, 3 * s);
 
-    /* 번호표 — 책상 앞판에 붙은 이름표 */
-    drawPlate(g, x, y + 43 * s, s, num, state);
+      /* 키보드 */
+      const kx = seat.x - dir * 24 * s;
+      rr(g, kx - 17 * s, y + 22 * s, 34 * s, 7.5 * s, 2 * s, '#39414F', '#1B2029', 1.2 * s);
+      g.fillStyle = 'rgba(205,218,234,.5)';
+      for (let r0 = 0; r0 < 2; r0++) {
+        for (let c0 = 0; c0 < 9; c0++) g.fillRect(kx - 14 * s + c0 * 3.3 * s, y + 23.7 * s + r0 * 2.7 * s, 2.3 * s, 1.2 * s);
+      }
+      /* 마우스 */
+      ell(g, kx + dir * 24 * s, y + 25 * s, 3.6 * s, 4.4 * s, '#3D4657');
+    });
+
+    /* 가운데 — 상판 위의 작은 겁통 (아기자기한 소품) */
+    rr(g, cx - 4.5 * s, y + 16 * s, 9 * s, 11 * s, 2.4 * s, '#8FD0F0', '#4E92B4', 1.4 * s);
+    g.strokeStyle = '#FFCE4A'; g.lineWidth = 1.8 * s; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx - 1.6 * s, y + 16 * s); g.lineTo(cx - 3.6 * s, y + 8 * s); g.stroke();
+    g.strokeStyle = '#FF9C7A';
+    g.beginPath(); g.moveTo(cx + 1.6 * s, y + 16 * s); g.lineTo(cx + 4 * s, y + 9 * s); g.stroke();
+
+    /* 번호표 — 자리마다 앞판에 붙은 이름표 */
+    seats.forEach(seat => {
+      drawPlate(g, seat.x, y + 41 * s, s, seat.num, seat.state);
+    });
   }
 
   /* ── 한 줄(7행 중 한 줄) 레이어 ────────────────────────── */
   function buildRowLayer(rowIdx) {
     const seats = CC.SEATS.filter(s => s.row === rowIdx);
     const s0 = seats[0].s;
-    const top = seats[0].y - 90 * s0;
-    const bottom = seats[0].y + 80 * s0;
+    const top = seats[0].y - 96 * s0;
+    const bottom = seats[0].y + 82 * s0;
     const mk = () => {
       const cv = document.createElement('canvas');
       cv.width = W;
@@ -787,13 +857,18 @@
       return { canvas: cv, ctx: g };
     };
     const A = mk(), B = mk();
-    seats.forEach(seat => {
-      const s = seat.s, x = seat.x, y = seat.y;
-      const occupied = !S.occupied || S.occupied.has(seat.num);
-      const mine = S.meNum === seat.num;
-      drawChair(A.ctx, x, y, s);
-      drawDesk(B.ctx, x, y, s, seat.num, mine ? 'mine' : (occupied ? 'on' : 'empty'));
+    /* 분단별 2인용 책상 — 한 분단의 두 자리를 한 번에 그립니다 */
+    CC.DESK_GROUPS.forEach((gp, gi) => {
+      const info = seats.filter(seat => seat.group === gi).map(seat => {
+        const occupied = !S.occupied || S.occupied.has(seat.num);
+        const mine = S.meNum === seat.num;
+        return { x: seat.x, num: seat.num, side: seat.side, state: mine ? 'mine' : (occupied ? 'on' : 'empty') };
+      });
+      if (!info.length) return;
+      drawDeskPair(B.ctx, gp.cx, seats[0].y, s0, info);
     });
+    /* 의자 — 책상에 가려 보이지 않게 뒤쪽에만 그립니다 (빈자리가 어색하지 않도록) */
+    seats.forEach(seat => drawChair(A.ctx, seat.x, seat.y + 14 * seat.s, seat.s * 0.92));
     return { chair: A, desk: B, top };
   }
 
@@ -812,8 +887,8 @@
   /* ══════════════════════════════════════════════════════════
      학생 · 걷는 사람 · 선생님
      ══════════════════════════════════════════════════════════ */
-  const SEAT_STU_H = 132;      /* 앉은 학생 키 (좌석 배율 곱) */
-  const SEAT_STU_FOOT = 44;    /* 좌석 기준 발 높이 */
+  const SEAT_STU_H = 136;      /* 앉은 학생 키 (좌석 배율 곱) */
+  const SEAT_STU_FOOT = 40;    /* 좌석 기준 발 높이 */
 
   function poseOf(p, now) {
     let pose = 'stand', bob = 0;

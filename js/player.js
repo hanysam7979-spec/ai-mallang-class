@@ -197,15 +197,21 @@
     p.anim = { type, life: 0, dur: dur || 1.1 };
   };
 
-  /* ── 충돌 박스 (책상) ──────────────────────────────────── */
+  /* ── 충돌 박스 (2인용 책상 한 개 = 한 덩어리) ──────────────── */
   let boxes = null;
   function deskBoxes() {
     if (boxes) return boxes;
-    boxes = CC.SEATS.map(s => {
-      const w = 68 * s.s;
-      const y0 = s.y - 10 * s.s;      /* 모니터 뒤쪽 */
-      const y1 = s.y + 54 * s.s;      /* 책상 앞판 */
-      return { x0: s.x - w, x1: s.x + w, y0, y1 };
+    boxes = [];
+    CC.ROW_DEF.forEach(r => {
+      CC.DESK_GROUPS.forEach(gp => {
+        const s = r.s;
+        boxes.push({
+          x0: gp.cx - CC.DESK_HALF * s - 4 * s,
+          x1: gp.cx + CC.DESK_HALF * s + 4 * s,
+          y0: r.y - 10 * s,      /* 모니터 뒤쪽 */
+          y1: r.y + 58 * s       /* 책상 앞판 */
+        });
+      });
     });
     return boxes;
   }
@@ -314,13 +320,14 @@
     return true;
   };
 
-  /* 클릭한 지점의 책상 찾기 (가까운 자리 하나) */
+  /* 클릭한 지점의 책상 찾기 (2인용 책상 안에서 가까운 자리 하나) */
   P.deskAt = function (wx, wy) {
     let best = null, bestD = 1e9;
     for (let i = 0; i < CC.SEATS.length; i++) {
       const s = CC.SEATS[i];
-      const w = 72 * s.s;
-      if (wx > s.x - w && wx < s.x + w && wy > s.y - 30 * s.s && wy < s.y + 60 * s.s) {
+      const gp = CC.DESK_GROUPS[s.group];
+      const hw = CC.DESK_HALF * s.s + 4 * s.s;
+      if (wx > gp.cx - hw && wx < gp.cx + hw && wy > s.y - 30 * s.s && wy < s.y + 60 * s.s) {
         const d = Math.hypot((wx - s.x) / 1.6, wy - (s.y + 10 * s.s));
         if (d < bestD) { bestD = d; best = s; }
       }
