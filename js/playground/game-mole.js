@@ -52,6 +52,7 @@
     spawnIv: 0,
     sweepIv: 0,
     tickIv: 0,
+    swingT: 0,
 
     mount(root) {
       const saved = parseInt(PG.store.get('cc.playground.mole.stage.v1', 1), 10);
@@ -88,7 +89,7 @@
           <div class="ovl" id="ml-ovl"></div>
         </div>
         <div class="ml-foot">
-          <span class="ml-foot-tip">🐹 두더지를 마우스로 <b>콕!</b> &nbsp;·&nbsp; 💣 폭탄은 누르지 마세요!</span>
+          <span class="ml-foot-tip">🐹 두더지를 <b>뿅망치</b>로 콕! &nbsp;·&nbsp; 💣 폭탄은 누르지 마세요!</span>
           <span class="ml-foot-stage" id="ml-foot-stage">1단계 · 목표 10마리</span>
         </div>
       </div>`;
@@ -110,6 +111,7 @@
         const hole = e.target.closest('.ml-hole');
         if (!hole) return;
         e.preventDefault();
+        this.swing(e);                                   /* 뿅망치 손맛(판정과 무관) */
         this.hit(parseInt(hole.dataset.i, 10), e);
       });
 
@@ -118,7 +120,27 @@
 
     unmount() {
       this.stopLoops();
+      clearTimeout(this.swingT);
       if (this.st) this.st.playing = false;
+    },
+
+    /* 뿅망치를 톡! 내려친 손맛 — 누른 자리에 짧은 타격 이펙트를 남기고
+       커서를 잠깐 '내려치는 뿅망치'로 바꾼다. 클릭 판정은 hit() 가 그대로 한다. */
+    swing(ev) {
+      const stage = this.stageEl;
+      if (!stage || !ev) return;
+      const r = stage.getBoundingClientRect();
+      const thump = document.createElement('div');
+      thump.className = 'ml-thump';
+      thump.style.left = (ev.clientX - r.left) + 'px';
+      thump.style.top = (ev.clientY - r.top) + 'px';
+      stage.appendChild(thump);
+      setTimeout(() => thump.remove(), 360);
+      if (this.grid) {
+        this.grid.classList.add('is-swing');
+        clearTimeout(this.swingT);
+        this.swingT = setTimeout(() => this.grid.classList.remove('is-swing'), 140);
+      }
     },
 
     stopLoops() {
