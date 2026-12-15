@@ -705,15 +705,64 @@
       k['arrowup'] || k['arrowdown'] || k['arrowleft'] || k['arrowright']);
   }
 
+  /* 교실 여백(레터박스) 색 — 검은 띠 대신 교실 벽·바닥과 어울리는 밝은 크림 톤 */
+  const STAGE_BG = '#F3EFE6';
+
   function draw(now) {
     if (!ctx) return;
     const dpr = view.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#141024';
+    ctx.fillStyle = STAGE_BG;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const s = view.s * dpr;
-    ctx.setTransform(s, 0, 0, s, view.ox * dpr, view.oy * dpr);
+    const ox = view.ox * dpr, oy = view.oy * dpr;
+    const dw = CC.W * s, dh = CC.H * s;
+    /* 남는 여백 — 교실 가장자리 색을 늘여 방이 이어지는 느낌으로 채웁니다.
+       (검은 띠 대신 벽·바닥과 같은 톤이라 어색하지 않습니다) */
+    if (view.ox > 0.5 || view.oy > 0.5) {
+      const bg = CC.scene.getBg();
+      const ew = 5;                               /* 월드 기준 가장자리 띠 (화분 같은 소품이 섞이지 않게 아주 얇게) */
+      ctx.imageSmoothingEnabled = true;
+      if (view.oy > 0.5) {
+        ctx.drawImage(bg, 0, 0, CC.W, ew, ox, 0, dw, oy);
+        ctx.drawImage(bg, 0, CC.H - ew, CC.W, ew, ox, oy + dh, dw, canvas.height - (oy + dh));
+      }
+      if (view.ox > 0.5) {
+        ctx.drawImage(bg, 0, 0, ew, CC.H, 0, oy, ox, dh);
+        ctx.drawImage(bg, CC.W - ew, 0, ew, CC.H, ox + dw, oy, canvas.width - (ox + dw), dh);
+      }
+      ctx.imageSmoothingEnabled = false;
+    }
+    /* 교실 그림 둘레에 아주 옅은 그림자 — 창 비율에 따라 생기는 여백을 정리 */
+    if (view.ox > 1 || view.oy > 1) {
+      /* 여백과 교실이 만나는 이음새를 아주 옅게 눌러 부드럽게 잇습니다 */
+      const bw = Math.min(ox, 60 * dpr);
+      const bh = Math.min(oy, 60 * dpr);
+      const shade = (x0, y0, x1, y1, w, h, dx, dy) => {
+        const g2 = ctx.createLinearGradient(x0, y0, x1, y1);
+        g2.addColorStop(0, 'rgba(140,116,86,.15)');
+        g2.addColorStop(1, 'rgba(140,116,86,0)');
+        ctx.fillStyle = g2;
+        ctx.fillRect(Math.min(x0, x1), Math.min(y0, y1), w, h);
+      };
+      if (bw > 1) {
+        shade(ox, 0, ox - bw, 0, bw, dh);
+        shade(ox + dw, 0, ox + dw + bw, 0, bw, dh);
+      }
+      if (bh > 1) {
+        shade(0, oy, 0, oy - bh, dw, bh);
+        shade(0, oy + dh, 0, oy + dh + bh, dw, bh);
+      }
+      ctx.save();
+      ctx.shadowColor = 'rgba(126,104,86,.14)';
+      ctx.shadowBlur = 16 * dpr;
+      ctx.strokeStyle = 'rgba(255,255,255,0)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(ox + 1, oy + 1, dw - 2, dh - 2);
+      ctx.restore();
+    }
+    ctx.setTransform(s, 0, 0, s, ox, oy);
     ctx.imageSmoothingEnabled = false;
 
     const players = [];
