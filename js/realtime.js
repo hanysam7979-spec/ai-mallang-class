@@ -265,7 +265,7 @@
         const id = 'demo_' + stu.num;
         st.peers.set(id, {
           id, num: stu.num, name: stu.name,
-          v: { face: i % 6, hair: (i * 2 + 1) % 6, shirt: i % 8, style: (i + 1) % 4 },
+          v: CC.avatar.demo(i),
           x: seat.x, y: seat.y, seatRow: seat.row, seated: true,
           pose: 'sit', dir: 'front', present: true, demo: true,
           wander: { t: CC.rand(6, 26), go: false }
@@ -417,8 +417,7 @@
   RT.setMe = function (me, force) {
     st.me = me;
     const idSig = [me.num, me.name, me.teacher, me.seated, me.seatRow, me.pose, me.dir,
-      me.v.sp, me.v.hat, me.v.glasses, me.v.plate,
-      me.v.face, me.v.hair, me.v.shirt, me.v.style].join('|');
+      CC.avatar.sig(me.v)].join('|');
     const moved = Math.abs(me.x - lastPos.x) + Math.abs(me.y - lastPos.y) > 1.5;
     const now = CC.now();
     if (!force && idSig === lastSig && !(moved && now - lastSend > 150)) return;

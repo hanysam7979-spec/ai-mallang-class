@@ -8,16 +8,9 @@
   const CC = window.CC;
   const ART = (CC.art = {});
 
-  const FILES = {
-    bg: 'assets/bg_classroom.png',
-    desk: 'assets/desk.png',
-    chair: 'assets/chair.png',
-    teacher: 'assets/teacher_front.png'
-  };
-  for (let i = 1; i <= 8; i++) {
-    FILES['s' + i + 'f'] = 'assets/stu0' + i + '_front.png';
-    FILES['s' + i + 'b'] = 'assets/stu0' + i + '_back.png';
-  }
+  /* v4 부터 교실·학생·책상·의자는 캔버스에 직접 그립니다(avatar.js · scene.js).
+     예전 PNG 스프라이트는 더 이상 불러오지 않아 첫 화면이 훨씬 가볍습니다. */
+  const FILES = {};
   ART.FILES = FILES;
   ART.img = {};
   ART.ready = false;
@@ -31,6 +24,11 @@
   ART.load = function () {
     const inline = window.__CC_ASSETS || null;
     const keys = Object.keys(FILES);
+    if (!keys.length) {
+      ART.ready = true;
+      waiters.splice(0).forEach(fn => { try { fn(); } catch (e) {} });
+      return;
+    }
     let left = keys.length;
     const done = () => {
       left--;

@@ -90,7 +90,7 @@
     if (caret) caret.hidden = !me.teacher; /* 학생에게는 반 이동 표시가 보이지 않음 */
 
     const c1 = document.getElementById('mini-avatar');
-    if (c1) CC.avatar.paintPreview(c1, me.v, {});
+    if (c1) CC.avatar.paintBust(c1, me.v, {});
     const actSit = document.querySelector('.act-sit');
     if (actSit) actSit.classList.toggle('is-on', !!me.seated);
   };
@@ -435,62 +435,97 @@
   };
 
   /* ══════════════════════════════════════════════════════════
-     아바타 꾸미기 — 캐릭터 8종 + 모자/머리띠 · 안경 · 이름표 색
+     아바타 꾸미기 — 얼굴 · 머리 · 옷 · 신발 · 악세사리를 자유롭게
      ══════════════════════════════════════════════════════════ */
+  const AV_GROUPS = {
+    face: [
+      { key: 'skin', label: '피부톤', kind: 'color', list: 'SKINS' },
+      { key: 'face', label: '표정', kind: 'part', list: 'FACES' }
+    ],
+    hair: [
+      { key: 'hair', label: '헤어스타일', kind: 'part', list: 'HAIRS' },
+      { key: 'hairColor', label: '머리 색', kind: 'color', list: 'HAIR_COLORS' }
+    ],
+    outfit: [
+      { key: 'outfit', label: '옷 스타일', kind: 'part', list: 'OUTFITS' },
+      { key: 'outfitColor', label: '옷 색', kind: 'color', list: 'OUTFIT_COLORS' }
+    ],
+    shoes: [
+      { key: 'shoes', label: '신발', kind: 'part', list: 'SHOES' },
+      { key: 'shoeColor', label: '신발 색', kind: 'color', list: 'SHOE_COLORS' }
+    ],
+    extra: [
+      { key: 'hat', label: '머리장식', kind: 'part', list: 'HATS' },
+      { key: 'glasses', label: '안경', kind: 'part', list: 'GLASSES' },
+      { key: 'bag', label: '가방 · 소품', kind: 'part', list: 'BAGS' },
+      { key: 'plate', label: '이름표 색', kind: 'plate', list: 'PLATES' }
+    ]
+  };
+  const AV_TAB_NAMES = { face: '얼굴', hair: '머리', outfit: '옷', shoes: '신발', extra: '악세사리' };
+  const AV_TAB_ICONS = { face: '🙂', hair: '💇', outfit: '👕', shoes: '👟', extra: '🎀' };
+
+  function avMiniCanvas(v, w, hh, bust) {
+    const cv = document.createElement('canvas');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(hh * dpr);
+    cv.style.width = w + 'px';
+    cv.style.height = hh + 'px';
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (bust) {
+      const H2 = hh / 0.62;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, w, hh); ctx.clip();
+      CC.avatar.draw(ctx, { x: w / 2, y: hh + 0.40 * H2, h: H2, v, pose: 'stand', dir: 'front', t: 0 });
+      ctx.restore();
+      return cv;
+    }
+    const H2 = Math.min(hh * 0.97, w * 2.2);
+    CC.avatar.draw(ctx, { x: w / 2, y: hh * 0.99, h: H2, v, pose: 'stand', dir: 'front', t: 0 });
+    return cv;
+  }
+
   UI.avatarModal = function () {
-    const draft = CC.avatar.norm(CC.me ? CC.me.v : CC.myAvatar);
     const AV = CC.avatar;
-
-    const charOpts = [1, 2, 3, 4, 5, 6, 7, 8].map(i => `
-      <button class="opt ${draft.sp === i ? 'is-on' : ''}" data-kind="sp" data-v="${i}">
-        <img src="${CC.art.url('s' + i + 'f')}" alt="${AV.CHAR_NAMES[i - 1]}">
-        <span>${AV.CHAR_NAMES[i - 1]}</span>
-      </button>`).join('');
-
-    const hatOpts = AV.HATS.map(o => `
-      <button class="opt opt-emo ${draft.hat === o.id ? 'is-on' : ''}" data-kind="hat" data-v="${o.id}" title="${o.name}">
-        <span class="opt-ico">${o.ico}</span><span>${o.name}</span>
-      </button>`).join('');
-
-    const glassOpts = AV.GLASSES.map(o => `
-      <button class="opt opt-emo ${draft.glasses === o.id ? 'is-on' : ''}" data-kind="glasses" data-v="${o.id}" title="${o.name}">
-        <span class="opt-ico">${o.ico}</span><span>${o.name}</span>
-      </button>`).join('');
-
-    const plateOpts = AV.PLATES.map(o => `
-      <button class="sw ${draft.plate === o.id ? 'is-on' : ''}" data-kind="plate" data-v="${o.id}"
-        style="background:${o.color}" title="이름표 ${o.name}" aria-label="이름표 ${o.name}"></button>`).join('');
+    const draft = AV.norm(CC.me ? CC.me.v : CC.myAvatar);
+    let dir = 'front';
 
     const html = `
-      <div class="avatar-wrap">
-        <div class="avatar-prev">
-          <canvas id="av-canvas"></canvas>
-          <span id="av-label">미리보기</span>
+      <div class="av2">
+        <div class="av2-prev">
+          <div class="av2-stage"><canvas id="av-canvas"></canvas></div>
+          <div class="av2-label" id="av-label">미리보기</div>
+          <div class="av2-tools">
+            <button class="av2-tool" id="av-flip" title="뒷모습 보기">↻ 뒷모습</button>
+            <button class="av2-tool" id="av-random" title="무작위로 꾸며 보기">🎲 랜덤</button>
+          </div>
         </div>
-        <div class="avatar-opts">
-          <div class="opt-group"><b>내 캐릭터를 골라요 (8명)</b><div class="opt-row">${charOpts}</div></div>
-          <div class="opt-group"><b>모자 · 머리띠</b><div class="opt-row opt-row-6">${hatOpts}</div></div>
-          <div class="opt-group"><b>안경</b><div class="opt-row opt-row-3">${glassOpts}</div></div>
-          <div class="opt-group"><b>이름표 색</b><div class="sw-row">${plateOpts}</div></div>
-          <div class="hint-box">교실에서는 <b>앞모습</b>이 보이고, 걸어 다닐 때는 뒷모습이에요.<br>마음에 들면 <b>저장</b>을 눌러요. 친구들에게도 바로 보여요!</div>
+        <div class="av2-side">
+          <div class="av2-tabs" id="av-tabs">
+            ${Object.keys(AV_GROUPS).map((k, i) =>
+              `<button class="av2-tab ${i === 0 ? 'is-on' : ''}" data-tab="${k}">
+                 <span>${AV_TAB_ICONS[k]}</span>${AV_TAB_NAMES[k]}</button>`).join('')}
+          </div>
+          <div class="av2-pane" id="av-pane"></div>
         </div>
       </div>`;
 
     UI.openModal({
-      icon: '★', title: '아바타 꾸미기', sub: '캐릭터 8종 · 모자 · 안경 · 이름표',
-      size: 'lg', body: html,
-      foot: `<span class="grow"></span>
-             <button class="btn btn-sm btn-sky" id="av-random">랜덤</button>
+      icon: '★', title: '아바타 꾸미기',
+      sub: '얼굴 · 머리 · 옷 · 신발 · 악세사리를 내 마음대로',
+      size: 'md', body: html,
+      foot: `<span class="grow" style="font-size:10.5px;color:#6B5C88">저장하면 교실 · 친구 화면 · 내 이름표에 바로 반영돼요</span>
              <button class="btn btn-sm btn-gray" id="av-cancel">취소</button>
              <button class="btn btn-sm btn-coral" id="av-save">저장</button>`,
       onMount(root) {
         const cv = root.querySelector('#av-canvas');
         const label = root.querySelector('#av-label');
+        const pane = root.querySelector('#av-pane');
+        let tab = 'face';
 
-        const nameOf = (list, id) => (list.find(o => o.id === id) || {}).name || '';
-        const draw = () => {
-          AV.paintPreview(cv, draft, { shadow: true });
-          /* 이름표 색 미리보기 — 캐릭터 발밑에 이름표를 그려 봅니다 */
+        const drawPreview = () => {
+          AV.paintPreview(cv, draft, { dir, shadow: true });
           try {
             const ctx = cv.getContext('2d');
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -498,41 +533,109 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             const w = cv.clientWidth || cv.width / dpr;
             const hh = cv.clientHeight || cv.height / dpr;
-            CC.scene.drawName(ctx, w / 2, hh - 26, '이름표',
-              { bg: AV.plate(draft), size: 9 });
+            CC.scene.drawName(ctx, w / 2, hh - 24, CC.me ? CC.me.name : '내 이름',
+              { bg: AV.plate(draft), size: 11 });
             ctx.restore();
-          } catch (e) { /* 미리보기 이름표는 실패해도 괜찮아요 */ }
-          label.textContent = AV.CHAR_NAMES[draft.sp - 1] + ' · ' + nameOf(AV.HATS, draft.hat) +
-            ' · ' + nameOf(AV.GLASSES, draft.glasses);
+          } catch (e) { /* 이름표 미리보기는 실패해도 괜찮아요 */ }
+          label.textContent = AV.label(draft) + (dir === 'back' ? ' · 뒷모습' : '');
         };
-        const sync = () => {
-          root.querySelectorAll('.opt[data-kind]').forEach(x => {
-            x.classList.toggle('is-on', draft[x.dataset.kind] ===
-              (x.dataset.kind === 'sp' ? parseInt(x.dataset.v, 10) : x.dataset.v));
-          });
-          root.querySelectorAll('.sw[data-kind]').forEach(x => {
-            x.classList.toggle('is-on', draft.plate === x.dataset.v);
+
+        const renderPane = () => {
+          const groups = AV_GROUPS[tab] || [];
+          pane.innerHTML = groups.map(g => {
+            const list = AV[g.list];
+            const items = list.map(o => {
+              const on = draft[g.key] === o.id;
+              if (g.kind === 'part') {
+                const v = Object.assign({}, draft, { [g.key]: o.id });
+                return { id: o.id, name: o.name, ico: o.ico, on, v };
+              }
+              return { id: o.id, name: o.name, color: o.color, c: o.c, on };
+            });
+            if (g.kind === 'part') {
+              return `<div class="av2-group"><b>${g.label}</b>
+                <div class="av2-opts">${items.map(it =>
+                  `<button class="av2-opt ${it.on ? 'is-on' : ''}" data-key="${g.key}" data-val="${it.id}" title="${CC.esc(it.name)}">
+                     <span class="av2-ico" data-vid="${it.id}"></span>
+                     <span class="av2-optx">${it.ico ? it.ico + ' ' : ''}${CC.esc(it.name)}</span>
+                   </button>`).join('')}</div></div>`;
+            }
+            const cls = g.kind === 'plate' ? 'av2-swatches av2-swatches--plate' : 'av2-swatches';
+            return `<div class="av2-group"><b>${g.label}</b>
+              <div class="${cls}">${items.map(it =>
+                `<button class="av2-sw ${it.on ? 'is-on' : ''}" data-key="${g.key}" data-val="${it.id}"
+                   style="background:${it.color || it.c}" title="${CC.esc(it.name)}" aria-label="${CC.esc(it.name)}">
+                   <span>${CC.esc(it.name)}</span></button>`).join('')}</div></div>`;
+          }).join('');
+          /* 파츠 미리보기 그림 채우기 */
+          const groupsEl = pane.querySelectorAll('.av2-group');
+          groups.forEach((g, gi) => {
+            if (g.kind !== 'part') return;
+            const btnEls = groupsEl[gi].querySelectorAll('.av2-opt');
+            btnEls.forEach(btn => {
+              const key = btn.dataset.key, val = btn.dataset.val;
+              const v = Object.assign({}, draft, { [key]: val });
+              const holder = btn.querySelector('.av2-ico');
+              holder.innerHTML = '';
+              const bust = (key === 'face' || key === 'hair' || key === 'hat' || key === 'glasses');
+              holder.appendChild(avMiniCanvas(v, bust ? 52 : 46, bust ? 58 : 62, bust));
+            });
           });
         };
-        root.querySelectorAll('.opt[data-kind], .sw[data-kind]').forEach(btn => {
-          btn.onclick = () => {
-            const kind = btn.dataset.kind;
-            draft[kind] = kind === 'sp' ? parseInt(btn.dataset.v, 10) : btn.dataset.v;
+
+        const refresh = () => {
+          pane.querySelectorAll('.av2-opt').forEach(x => {
+            x.classList.toggle('is-on', draft[x.dataset.key] === x.dataset.val);
+          });
+          pane.querySelectorAll('.av2-sw').forEach(x => {
+            x.classList.toggle('is-on', draft[x.dataset.key] === x.dataset.val);
+          });
+          drawPreview();
+        };
+
+        pane.addEventListener('click', (e) => {
+          const btn = e.target.closest('.av2-opt, .av2-sw');
+          if (!btn) return;
+          draft[btn.dataset.key] = btn.dataset.val;
+          CC.sfx.click();
+          renderPane();       /* 파츠 그림도 새 조합으로 다시 */
+          drawPreview();
+        });
+
+        root.querySelectorAll('.av2-tab').forEach(t => {
+          t.onclick = () => {
+            tab = t.dataset.tab;
             CC.sfx.click();
-            sync();
-            draw();
+            root.querySelectorAll('.av2-tab').forEach(x => x.classList.toggle('is-on', x === t));
+            renderPane();
           };
         });
-        root.querySelector('#av-random').onclick = () => {
-          const pickI = (a) => a[CC.randInt(0, a.length - 1)];
-          draft.sp = CC.randInt(1, 8);
-          draft.hat = pickI(AV.HATS).id;
-          draft.glasses = pickI(AV.GLASSES).id;
-          draft.plate = pickI(AV.PLATES).id;
-          CC.sfx.pop();
-          sync();
-          draw();
+
+        root.querySelector('#av-flip').onclick = () => {
+          dir = dir === 'front' ? 'back' : 'front';
+          root.querySelector('#av-flip').textContent = dir === 'front' ? '↻ 뒷모습' : '↻ 앞모습';
+          CC.sfx.click();
+          drawPreview();
         };
+
+        root.querySelector('#av-random').onclick = () => {
+          const pick = (a) => a[CC.randInt(0, a.length - 1)].id;
+          draft.skin = pick(AV.SKINS);
+          draft.face = pick(AV.FACES);
+          draft.hair = pick(AV.HAIRS);
+          draft.hairColor = pick(AV.HAIR_COLORS);
+          draft.outfit = pick(AV.OUTFITS);
+          draft.outfitColor = pick(AV.OUTFIT_COLORS);
+          draft.shoes = pick(AV.SHOES);
+          draft.shoeColor = pick(AV.SHOE_COLORS);
+          draft.hat = pick(AV.HATS);
+          draft.glasses = pick(AV.GLASSES);
+          draft.bag = pick(AV.BAGS);
+          CC.sfx.pop();
+          renderPane();
+          drawPreview();
+        };
+
         root.querySelector('#av-cancel').onclick = () => { CC.sfx.click(); UI.closeModal(); };
         root.querySelector('#av-save').onclick = () => {
           CC.sfx.pop();
@@ -543,7 +646,11 @@
           UI.closeModal();
           UI.toast('아바타를 저장했어요!');
         };
-        setTimeout(draw, 20);
+
+        renderPane();
+        setTimeout(drawPreview, 20);
+        /* 창 크기가 바뀌어도 미리보기 비율 유지 */
+        setTimeout(drawPreview, 120);
       }
     });
   };
@@ -974,7 +1081,7 @@
       <div class="hint-box" style="margin-bottom:8px"><b>선생님</b> 상단 반 표시(▣)를 누르면 <b>반 이동</b> · 출석 명단에서 <b>[명단 수정]</b>으로 이름을 바로 고칠 수 있어요(교실을 나가지 않아도 됩니다).</div>
       <div class="hint-box"><b>미니게임</b> ▤ 블록코딩 미로 · ⚡ 타자대결 · 🌍 지구타이핑 · 그리고 오른쪽 위 <b>🎮 틈새 놀이터</b>에서 초성 퀴즈 · 타자 놀이 · 미로 · 숨은 그림 · 지오메트리 대시 · 공포 게임 3종과 <b>AI 그림 선생님</b>까지 즐길 수 있어요.</div>`;
     UI.openModal({
-      icon: '?', title: '도움말', sub: 'AI 말랑 컴퓨터 교실 v3', size: 'sm', body: html,
+      icon: '?', title: '도움말', sub: 'AI 말랑 컴퓨터 교실 v4', size: 'sm', body: html,
       foot: `<span class="grow"></span><button class="btn btn-sm btn-gray" onclick="CC.ui.closeModal()">닫기</button>`
     });
   };

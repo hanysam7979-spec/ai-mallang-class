@@ -8,7 +8,7 @@
 
   const R_BODY = 16;
   const SPEED = 230;
-  const BOUND = { x0: 46, x1: CC.W - 46, y0: 566, y1: CC.H - 14 };
+  const BOUND = { x0: 40, x1: CC.W - 40, y0: 330, y1: CC.H - 18 };
 
   P.make = function (o) {
     const seat = o.num ? CC.seat(o.num) : null;
@@ -202,9 +202,9 @@
   function deskBoxes() {
     if (boxes) return boxes;
     boxes = CC.SEATS.map(s => {
-      const w = 66 * s.s;
-      const y1 = s.y - 22 * s.s;
-      const y0 = y1 - 86 * s.s;
+      const w = 68 * s.s;
+      const y0 = s.y - 10 * s.s;      /* 모니터 뒤쪽 */
+      const y1 = s.y + 54 * s.s;      /* 책상 앞판 */
       return { x0: s.x - w, x1: s.x + w, y0, y1 };
     });
     return boxes;
@@ -319,9 +319,9 @@
     let best = null, bestD = 1e9;
     for (let i = 0; i < CC.SEATS.length; i++) {
       const s = CC.SEATS[i];
-      const w = 82 * s.s;
-      if (wx > s.x - w && wx < s.x + w && wy > s.y - 190 * s.s && wy < s.y + 16) {
-        const d = Math.hypot((wx - s.x) / 1.4, wy - (s.y - 70 * s.s));
+      const w = 72 * s.s;
+      if (wx > s.x - w && wx < s.x + w && wy > s.y - 30 * s.s && wy < s.y + 60 * s.s) {
+        const d = Math.hypot((wx - s.x) / 1.6, wy - (s.y + 10 * s.s));
         if (d < bestD) { bestD = d; best = s; }
       }
     }

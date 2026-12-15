@@ -343,7 +343,7 @@
     } else {
       /* 42명 초과 — 통로에 서 있기 */
       CC.ui.toast(`${name}님, 자리가 없어 통로로 안내할게요`);
-      CC.player.walkTo(me, 700, 1050 - 20, () => {
+      CC.player.walkTo(me, 750, CC.H - 40, () => {
         CC.player.bubble(me, '자리가 없어 통로에 섰어요', 3);
       });
     }
@@ -369,7 +369,7 @@
     startClass();
     if (again) {
       /* 놀이터에 다녀온 선생님 — 문 앞에서 걷지 않고 교탁 옆에 바로 */
-      me.x = CC.TEACHER.x + 60; me.y = CC.TEACHER.y + 10;
+      me.x = CC.TEACHER.x + 70; me.y = CC.TEACHER.y + 26;
       CC.me.x = me.x; CC.me.y = me.y;
       CC.ui.toast(`${name} 선생님, 다시 오셨네요!`);
       syncMe();
@@ -379,7 +379,7 @@
     CC.sfx.join();
     CC.ui.toast(`${name} 선생님, 환영합니다!`);
     CC.scene.spawnSparkle(me.x, me.y - 60, 18);
-    CC.player.walkTo(me, CC.TEACHER.x + 60, CC.TEACHER.y + 10, () => {
+    CC.player.walkTo(me, CC.TEACHER.x + 70, CC.TEACHER.y + 26, () => {
       CC.player.bubble(me, '안녕하세요!', 2.6);
       CC.player.animate(me, 'hi', 1.4);
       syncMe();
@@ -500,14 +500,14 @@
     return { ok: true, classId, before, same: false };
   };
 
-  /* 데모 가상 친구들의 스프라이트를 명단 순서대로 다시 배정 */
+  /* 데모 가상 친구들의 아바타를 명단 순서대로 다시 배정 */
   function buildDemoPeers() {
     const list = CC.classList(CC.roster.activeClass);
     const peers = CC.rt.peersList();
     peers.forEach(p => {
       if (!p.demo) return;
       const idx = list.findIndex(s => s.num === p.num);
-      p.v = { sp: ((idx < 0 ? p.num : idx) % 8) + 1 };
+      p.v = CC.avatar.demo(idx < 0 ? p.num : idx + 3);
     });
   }
 
@@ -727,13 +727,13 @@
       let tp = null;
       state.players.forEach(p => { if (p.teacher) tp = p; });
       if (tp) {
-        teacher = { x: CC.TEACHER.x, y: CC.TEACHER.y, h: 160, v: tp.v, name: (tp.name || '하니쌤') + ' 선생님' };
+        teacher = { x: CC.TEACHER.x, y: CC.TEACHER.y, h: 168, v: CC.avatar.teacher(), name: (tp.name || '하니쌤') + ' 선생님' };
       } else if (CC.me && CC.me.teacher) {
-        teacher = { x: CC.TEACHER.x, y: CC.TEACHER.y, h: 160, v: CC.me.v, name: CC.me.name + ' 선생님' };
+        teacher = { x: CC.TEACHER.x, y: CC.TEACHER.y, h: 168, v: CC.avatar.teacher(), name: CC.me.name + ' 선생님' };
       } else {
         teacher = {
-          x: CC.TEACHER.x, y: CC.TEACHER.y, h: 160,
-          v: { sp: 1 }, name: (CC.settings.teacherName || '하니쌤') + ' 선생님'
+          x: CC.TEACHER.x, y: CC.TEACHER.y, h: 168,
+          v: CC.avatar.teacher(), name: (CC.settings.teacherName || '하니쌤') + ' 선생님'
         };
       }
     }
@@ -778,7 +778,7 @@
       if (desk) {
         if (me.teacher) { CC.ui.toast(`${desk.num}번 자리`); return; }
         if (desk.num === me.num) {
-          CC.player.walkTo(me, desk.x, desk.y + 46, () => {
+          CC.player.walkTo(me, desk.x, desk.y + 40, () => {
             CC.player.sit(me, desk);
             CC.player.bubble(me, '내 자리!', 1.8);
             updateActionStates();
@@ -841,7 +841,7 @@
     if (name === 'sit') {
       const seat = CC.seat(me.num);
       if (!seat) { CC.ui.toast('앉을 자리가 없어요'); return; }
-      CC.player.walkTo(me, seat.x, seat.y + 46, () => {
+      CC.player.walkTo(me, seat.x, seat.y + 40, () => {
         CC.player.sit(me, seat);
         CC.player.bubble(me, '자리에 앉았어요', 1.8);
         CC.sfx.pop();
