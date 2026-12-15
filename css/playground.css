@@ -791,15 +791,26 @@ a.mini-chip{text-decoration:none}
   position:relative;padding:0;border:0;background:transparent;overflow:hidden;cursor:pointer;
   -webkit-tap-highlight-color:transparent;
 }
+/* ① 갈색 흙 언덕 (맨 뒤) — 구멍 둘레의 땅 */
 .ml-hole::before{
-  content:"";position:absolute;left:9%;right:9%;bottom:0;height:40%;z-index:0;
+  content:"";position:absolute;left:50%;bottom:-10%;height:71%;aspect-ratio:2.34/1;z-index:0;
+  transform:translateX(-50%);
   border-radius:50%;
-  background:radial-gradient(ellipse at 50% 34%,#A07C56,#6F4F33 72%);
-  box-shadow:0 3px 0 rgba(255,255,255,.16);
+  background:radial-gradient(ellipse at 50% 26%,#B0895F 0%,#8A6544 52%,#5C3E26 100%);
+  box-shadow:0 2px 0 rgba(255,255,255,.12);
 }
+/* ② 땅에 파인 어두운 구멍 속 (두더지 뒤) */
+.ml-rim{
+  position:absolute;left:50%;bottom:5.5%;height:38%;aspect-ratio:3.39/1;z-index:1;
+  transform:translateX(-50%);pointer-events:none;
+  border-radius:50%;
+  background:radial-gradient(ellipse at 50% 20%,#5C4029 0%,#33241A 58%,#190F09 100%);
+  box-shadow:inset 0 7px 12px rgba(0,0,0,.7),inset 0 -3px 8px rgba(150,110,70,.22);
+}
+/* ③ 두더지 · 폭탄 (구멍 안에서 위로) */
 .ml-mole{
-  position:absolute;left:50%;bottom:12%;width:94%;height:92%;z-index:1;
-  transform:translate(-50%,116%);
+  position:absolute;left:50%;bottom:11%;width:94%;height:94%;z-index:2;
+  transform:translate(-50%,118%);
   transition:transform .17s cubic-bezier(.34,1.6,.5,1);
   filter:drop-shadow(0 4px 6px rgba(0,0,0,.22));
   will-change:transform;
@@ -816,19 +827,25 @@ a.mini-chip{text-decoration:none}
   25%{transform:translate(-50%,0) rotate(-9deg)}
   75%{transform:translate(-50%,0) rotate(9deg)}
 }
-.ml-rim{
-  position:absolute;left:12%;right:12%;bottom:1%;height:30%;z-index:2;pointer-events:none;
+/* ④ 앞 흙 언덕 (맨 앞) — 두더지 아래쪽을 감싸 준다 */
+.ml-hole::after{
+  content:"";position:absolute;left:50%;bottom:-28.5%;height:45%;aspect-ratio:2.86/1;z-index:3;
+  transform:translateX(-50%);pointer-events:none;
   border-radius:50%;
-  background:radial-gradient(ellipse at 50% 26%,#6E4E33,#2A1E13 74%);
-  box-shadow:inset 0 7px 12px rgba(0,0,0,.62),0 2px 0 rgba(255,255,255,.2);
+  background:radial-gradient(ellipse at 50% 2%,#6C4A2F 0%,#8E6944 46%,#5A3D25 100%);
+  box-shadow:inset 0 3px 0 rgba(255,228,184,.18);
+  transition:box-shadow .14s ease;
 }
-.ml-hole.is-up .ml-rim{box-shadow:inset 0 7px 12px rgba(0,0,0,.62),0 0 0 4px rgba(255,206,74,.7)}
+.ml-hole.is-up .ml-rim{box-shadow:inset 0 7px 12px rgba(0,0,0,.7),inset 0 -3px 8px rgba(150,110,70,.22)}
+.ml-hole.is-up::before{box-shadow:0 2px 0 rgba(255,255,255,.12),0 0 0 5px rgba(255,206,74,.62)}
 .ml-hole.is-up .ml-mole svg{animation:mlBob .62s ease-in-out infinite}
 @keyframes mlBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4%)}}
-.ml-hole.is-bad .ml-rim{box-shadow:inset 0 7px 12px rgba(0,0,0,.62),0 0 0 5px rgba(255,90,120,.6)}
-.ml-hole.is-hit .ml-rim{box-shadow:inset 0 7px 12px rgba(0,0,0,.62),0 0 0 5px rgba(127,227,192,.75)}
+.ml-hole.is-bad .ml-rim{box-shadow:inset 0 7px 12px rgba(0,0,0,.7)}
+.ml-hole.is-bad::before{box-shadow:0 2px 0 rgba(255,255,255,.12),0 0 0 5px rgba(255,90,120,.65)}
+.ml-hole.is-hit .ml-rim{box-shadow:inset 0 7px 12px rgba(0,0,0,.7)}
+.ml-hole.is-hit::before{box-shadow:0 2px 0 rgba(255,255,255,.12),0 0 0 5px rgba(127,227,192,.8)}
 .ml-hit{
-  position:absolute;left:50%;top:-2%;z-index:4;pointer-events:none;opacity:0;
+  position:absolute;left:50%;top:-2%;z-index:5;pointer-events:none;opacity:0;
   font-family:"Galmuri11","Noto Sans KR",monospace;font-weight:900;
   font-size:clamp(14px,2.2vw,21px);transform:translate(-50%,0);
 }
