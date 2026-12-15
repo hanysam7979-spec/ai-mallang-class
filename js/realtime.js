@@ -352,10 +352,11 @@
       p.wander.t -= dt;
       if (p.wander.t <= 0) {
         if (p.seated) {
-          /* 가끔 일어나서 통로로 */
+          /* 가끔 일어나서 통로로 (앞쪽 빈 바닥 / 맨 뒷줄 아래 통로) */
           if (Math.random() < 0.5) {
-            const y = Math.random() < 0.5 ? CC.rand(410, 444) : CC.rand(872, 930);
-            const x = CC.rand(140, 1260);
+            const y0 = CC.ROW_Y[0], y1 = CC.ROW_Y[CC.ROW_Y.length - 1];
+            const y = Math.random() < 0.5 ? CC.rand(y0 - 44, y0 - 16) : CC.rand(y1 + 74, y1 + 106);
+            const x = CC.rand(80, CC.W - 120);
             if (isFree(x, y)) {
               p.seated = false; p.seatRow = null; p.pose = 'stand';
               p.x = p.x; p.y = p.y;

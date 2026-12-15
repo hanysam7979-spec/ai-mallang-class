@@ -369,7 +369,7 @@
     startClass();
     if (again) {
       /* 놀이터에 다녀온 선생님 — 문 앞에서 걷지 않고 교탁 옆에 바로 */
-      me.x = CC.TEACHER.x + 70; me.y = CC.TEACHER.y + 26;
+      me.x = CC.TEACHER.x + 72; me.y = CC.TEACHER.y + 92;
       CC.me.x = me.x; CC.me.y = me.y;
       CC.ui.toast(`${name} 선생님, 다시 오셨네요!`);
       syncMe();
@@ -379,7 +379,7 @@
     CC.sfx.join();
     CC.ui.toast(`${name} 선생님, 환영합니다!`);
     CC.scene.spawnSparkle(me.x, me.y - 60, 18);
-    CC.player.walkTo(me, CC.TEACHER.x + 70, CC.TEACHER.y + 26, () => {
+    CC.player.walkTo(me, CC.TEACHER.x + 72, CC.TEACHER.y + 92, () => {
       CC.player.bubble(me, '안녕하세요!', 2.6);
       CC.player.animate(me, 'hi', 1.4);
       syncMe();

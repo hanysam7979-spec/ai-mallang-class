@@ -58,8 +58,15 @@
 
   P.walkTo = function (p, x, y, onArrive) {
     if (p.seated) P.stand(p);
-    const tx = CC.clamp(x, BOUND.x0, BOUND.x1);
-    const ty = CC.clamp(y, BOUND.y0, BOUND.y1);
+    if (!grid) buildGrid();
+    let tx = CC.clamp(x, BOUND.x0, BOUND.x1);
+    let ty = CC.clamp(y, BOUND.y0, BOUND.y1);
+    /* 목표가 책상 안이면(내 책상 클릭·앉기) 걸을 수 있는 가장 가까운 칸으로 바꿉니다.
+       그대로 두면 책상에 막혀 도착하지 못해 앉기 콜백이 사라집니다. */
+    if (!cellFree(Math.floor(tx / CELL), Math.floor(ty / CELL))) {
+      const nf = nearestFree(Math.floor(tx / CELL), Math.floor(ty / CELL));
+      if (nf) { tx = nf.gx * CELL + CELL / 2; ty = nf.gy * CELL + CELL / 2; }
+    }
     const path = findPath(p.x, p.y, tx, ty);
     p.path = path && path.length ? path : null;
     p._stuck = 0; p._lx = null; p._ly = null;
@@ -214,11 +221,11 @@
     if (boxes) return boxes;
     boxes = [];
     CC.ROW_DEF.forEach(r => {
-      CC.DESK_GROUPS.forEach(gp => {
+      r.desks.forEach(cx => {
         const s = r.s;
         boxes.push({
-          x0: gp.cx - CC.DESK_HALF * s,
-          x1: gp.cx + CC.DESK_HALF * s,
+          x0: cx - CC.DESK_HALF * s,
+          x1: cx + CC.DESK_HALF * s,
           y0: r.y - 26 * s,      /* 모니터 뒤쪽 */
           y1: r.y + 58 * s       /* 책상 앞판 */
         });
@@ -347,9 +354,9 @@
     let best = null, bestD = 1e9;
     for (let i = 0; i < CC.SEATS.length; i++) {
       const s = CC.SEATS[i];
-      const gp = CC.DESK_GROUPS[s.group];
+      const cx = s.deskCx;
       const hw = CC.DESK_HALF * s.s + 8 * s.s;
-      if (wx > gp.cx - hw && wx < gp.cx + hw && wy > s.y - 36 * s.s && wy < s.y + 64 * s.s) {
+      if (wx > cx - hw && wx < cx + hw && wy > s.y - 36 * s.s && wy < s.y + 64 * s.s) {
         const d = Math.hypot((wx - s.x) / 1.6, wy - (s.y - 4 * s.s));
         if (d < bestD) { bestD = d; best = s; }
       }

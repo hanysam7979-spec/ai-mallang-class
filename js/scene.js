@@ -2,7 +2,7 @@
    scene.js — AI 말랑 컴퓨터 교실 v4 (모던 컴퓨터 교실)
    · 배경 이미지(bg_classroom.png) 없이 캔버스에 직접 그립니다.
    · 앞(위) 중앙: 대형 TV · 왼쪽 앞: 강의대(교사 PC) + 하니쌤
-   · 출입문은 오른쪽에만 · 책상은 3분단(가로로 긴 2인용 책상 3개) × 세로 7행 = 42석
+   · 출입문은 오른쪽에만 · 책상은 4분단(가로로 긴 2인용 책상 4개) × 세로 6행 = 42석
    · 한 자리 그리는 순서: ① 의자(뒤) ② 앉은 학생 ③ 2인용 책상 + 모니터 2대 + 번호표(앞)
    ══════════════════════════════════════════════════════════════ */
 (function () {
@@ -441,7 +441,7 @@
     drawDoor(g);
     drawFloor(g);
     drawTV(g);
-    drawPlant(g, 288, 350, 0.92);
+    drawPlant(g, 296, 622, 0.92);
     drawPlant(g, 1462, 372, 1.06);
     return cv;
   }
@@ -605,6 +605,8 @@
      강의대 (교사 책상 · 모니터 · 마이크)
      ══════════════════════════════════════════════════════════ */
   const POD = { x0: 18, y0: 236, x1: 300, y1: 430 };
+  /* 강의대를 통째로 아래로 내립니다 (2026-12-15: 하니쌤 얼굴·이름표가 상단에 걸리지 않게) */
+  const POD_DY = CC.PODIUM_DY || 0;
   let podCv = null;
   function buildPodium() {
     const cv = document.createElement('canvas');
@@ -887,7 +889,7 @@
     });
   }
 
-  /* ── 한 줄(7행 중 한 줄) 레이어 ────────────────────────── */
+  /* ── 한 줄(6행 중 한 줄) 레이어 ────────────────────────── */
   function buildRowLayer(rowIdx) {
     const seats = CC.SEATS.filter(s => s.row === rowIdx);
     const s0 = seats[0].s;
@@ -902,16 +904,19 @@
       return { canvas: cv, ctx: g };
     };
     const A = mk(), B = mk();
-    /* 분단별 2인용 책상 — 한 분단의 두 자리를 한 번에 그립니다 */
-    CC.DESK_GROUPS.forEach((gp, gi) => {
-      const info = seats.filter(seat => seat.group === gi).map(seat => {
-        const occupied = !S.occupied || S.occupied.has(seat.num);
-        const mine = S.meNum === seat.num;
-        return { x: seat.x, num: seat.num, side: seat.side, state: mine ? 'mine' : (occupied ? 'on' : 'empty') };
+    /* 분단별 2인용 책상 — 한 책상의 두 자리를 한 번에 그립니다 */
+    const desks = [];
+    seats.forEach(seat => {
+      let d = desks.find(o => o.cx === seat.deskCx);
+      if (!d) { d = { cx: seat.deskCx, seats: [] }; desks.push(d); }
+      const occupied = !S.occupied || S.occupied.has(seat.num);
+      const mine = S.meNum === seat.num;
+      d.seats.push({
+        x: seat.x, num: seat.num, side: seat.side,
+        state: mine ? 'mine' : (occupied ? 'on' : 'empty')
       });
-      if (!info.length) return;
-      drawDeskPair(B.ctx, gp.cx, seats[0].y, s0, info);
     });
+    desks.forEach(d => drawDeskPair(B.ctx, d.cx, seats[0].y, s0, d.seats));
     /* 의자 — 책상에 가려 보이지 않게 뒤쪽에만 그립니다 (빈자리가 어색하지 않도록) */
     seats.forEach(seat => drawChair(A.ctx, seat.x, seat.y + 14 * seat.s, seat.s * 0.92));
     return { chair: A, desk: B, top };
@@ -1136,7 +1141,7 @@
     /* 선생님 + 강의대 */
     if (teacher) drawTeacher(ctx, now, teacher);
     const pod = S.getPodium();
-    ctx.drawImage(pod, POD.x0, POD.y0);
+    ctx.drawImage(pod, POD.x0, POD.y0 + POD_DY);
 
     /* ② 줄 하나씩: 의자 → 앉은 학생 → 책상 → 그 앞을 걷는 사람 */
     for (let r = 0; r < S.layers.length; r++) {
