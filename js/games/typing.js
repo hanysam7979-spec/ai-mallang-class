@@ -614,7 +614,7 @@
           ctx.clearRect(0, 0, w, h);
           ctx.imageSmoothingEnabled = false;
           const v = CC.avatar.norm(CC.me ? CC.me.v : CC.myAvatar);
-          CC.avatar.draw(ctx, { x: w / 2, y: h - 4 + bob, h: 84, v, pose: 'stand', dir: 'front', t: now / 1000 });
+          CC.art.draw(ctx, CC.art.stuFront(v.sp), w / 2, h - 4 + bob, { h: 80 });
           const bub = root.querySelector('#t-bubble');
           if (bub) {
             if (st.bubble && now - st.bubbleT < 1500) bub.textContent = st.bubble;

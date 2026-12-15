@@ -713,132 +713,177 @@
   }
 
   function drawPlate(g, x, y, s, num, state) {
-    const w = 38 * s, h = 19 * s;
+    const w = 36 * s, h = 19 * s;
     const fill = state === 'mine' ? '#FF8A73' : (state === 'empty' ? '#DCD5C8' : '#FFFFFF');
     const edge = state === 'mine' ? '#D9614B' : (state === 'empty' ? '#C3BAA9' : '#CDBF9E');
-    rr(g, x - w / 2, y - h / 2, w, h, 4 * s, fill, edge, 1.6 * s);
-    const px = Math.max(1.6, 2.1 * s);
+    rr(g, x - w / 2, y - h / 2, w, h, 5 * s, fill, edge, 1.8 * s);
+    rr(g, x - w / 2 + 3 * s, y - h / 2 + 3 * s, w - 6 * s, h - 6 * s, Math.max(1, 3.4 * s),
+      null, state === 'mine' ? '#FFD8CC' : '#E4D9BE', Math.max(1, 1.2 * s));
+    const px = Math.max(1.8, 2.2 * s);
     const str = String(num);
     const tw = str.length * 4 * px - px;
     dotNum(g, str, x - tw / 2, y - 2.5 * px, px,
       state === 'mine' ? '#FFFFFF' : (state === 'empty' ? '#9A9080' : '#4A3F5C'));
   }
 
-  /* ── 2인용 책상 — 가로로 긴 책상 하나에 PC(모니터·키보드·마우스) 2대 ── */
+  /* ── 2인용 책상 — 가로로 긴 책상 하나에 PC(모니터·키보드·마우스) 2대 ──
+     2026-12-15: 상판·앞판·다리를 두껍게, PC 를 1.8배 큼직하게 다시 그렸습니다.
+     세로 위치는 좌석 y 기준 (y = 의자에 앉은 발 높이) —
+       상판 뒤 -2 · 상판 앞 +38 · 앞판 +36~+58 · 다리 끝 +74
+       모니터 -22~+18 (높이 40) · 키보드 +22~+34 · 번호표 -2(모니터 아래) */
+  const DK = {
+    topBack: -2, topFront: 38,
+    apronTop: 36, apronBottom: 58,
+    legBottom: 74, shadow: 76,
+    monTop: -22, monH: 40, monW: 58,
+    plateY: -2
+  };
   function drawDeskPair(g, cx, y, s, seats) {
-    const hw = CC.DESK_HALF * s;                 /* 상판 절반 폭 */
-    const topY = y + 10 * s, botY = y + 32 * s;
+    const hw = CC.DESK_HALF * s;                       /* 상판 절반 폭 */
+    const topY = y + DK.topBack * s, botY = y + DK.topFront * s;
+    const apronY = y + DK.apronTop * s, apronB = y + DK.apronBottom * s;
+    const legB = y + DK.legBottom * s;
 
     /* 책상 그림자 */
-    g.fillStyle = 'rgba(90,70,50,.15)';
-    ell(g, cx, y + 56 * s, hw * 1.04, 8 * s);
+    g.fillStyle = 'rgba(90,70,50,.16)';
+    ell(g, cx, y + DK.shadow * s, hw * 1.02, 7 * s);
 
     /* 다리 — 양 끝·가운데 4개 + 가로 연결대 */
     g.fillStyle = CL.metal;
-    [-hw + 10 * s, -hw * 0.30, hw * 0.30, hw - 10 * s].forEach(dx => {
-      g.fillRect(cx + dx - 3.5 * s, y + 34 * s, 7 * s, 20 * s);
+    [-hw + 12 * s, -hw * 0.34, hw * 0.34, hw - 12 * s].forEach(dx => {
+      g.fillRect(cx + dx - 4 * s, apronY + 16 * s, 8 * s, legB - apronY - 16 * s);
     });
     g.fillStyle = CL.metalDark;
-    g.fillRect(cx - hw + 10 * s, y + 48 * s, 2.4 * s, 6 * s);
-    g.fillRect(cx + hw - 12 * s, y + 48 * s, 2.4 * s, 6 * s);
+    g.fillRect(cx - hw + 12 * s, legB - 11 * s, (hw - 12 * s) * 2, 3 * s);
     /* 발밑 받침 */
-    g.fillStyle = CL.metalDark;
-    [-hw + 5 * s, hw - 5 * s].forEach(dx => {
-      g.fillRect(cx + dx - 7 * s, y + 52 * s, 14 * s, 3.5 * s);
+    [-hw + 6 * s, hw - 6 * s].forEach(dx => {
+      rr(g, cx + dx - 9 * s, legB - 4 * s, 18 * s, 4.5 * s, 2 * s, CL.metalDark, null, 0);
     });
 
-    /* 앞판 (두께가 있는 상판 옆면) */
-    const pg2 = g.createLinearGradient(0, y + 30 * s, 0, y + 52 * s);
-    pg2.addColorStop(0, CL.woodMid);
-    pg2.addColorStop(1, '#D8B183');
-    rr(g, cx - hw - 4 * s, y + 30 * s, (hw + 4 * s) * 2, 22 * s, 3 * s, pg2, CL.woodEdge, 2.2 * s);
-    /* 아래 그늘 */
-    g.fillStyle = 'rgba(120,86,52,.18)';
-    g.fillRect(cx - hw - 4 * s, y + 48 * s, (hw + 4 * s) * 2, 4 * s);
+    /* 앞판 (책상 앞 두꺼운 옆면) */
+    const pg2 = g.createLinearGradient(0, apronY, 0, apronB);
+    pg2.addColorStop(0, '#C79463');
+    pg2.addColorStop(0.22, CL.woodMid);
+    pg2.addColorStop(1, '#D3A876');
+    rr(g, cx - hw - 5 * s, apronY, (hw + 5 * s) * 2, apronB - apronY, 4 * s, pg2, CL.woodEdge, 2.4 * s);
+    /* 앞판 아래 그늘 */
+    g.fillStyle = 'rgba(120,86,52,.20)';
+    g.fillRect(cx - hw - 5 * s, apronB - 6 * s, (hw + 5 * s) * 2, 5 * s);
 
-    /* 상판 (원근 사다리꼴) */
+    /* 상판 (원근 사다리꼴 — 뒤보다 앞이 조금 넓습니다) */
     g.beginPath();
     g.moveTo(cx - hw, topY);
     g.lineTo(cx + hw, topY);
-    g.lineTo(cx + hw + 5 * s, botY);
-    g.lineTo(cx - hw - 5 * s, botY);
+    g.lineTo(cx + hw + 7 * s, botY);
+    g.lineTo(cx - hw - 7 * s, botY);
     g.closePath();
     const wg = g.createLinearGradient(cx, topY, cx, botY);
-    wg.addColorStop(0, '#F7E3C6');
-    wg.addColorStop(0.55, CL.wood);
+    wg.addColorStop(0, '#F3DDBC');
+    wg.addColorStop(0.35, '#F7E3C6');
     wg.addColorStop(1, CL.woodMid);
     g.fillStyle = wg;
     g.fill();
     g.strokeStyle = CL.woodEdge;
-    g.lineWidth = 2.2 * s;
+    g.lineWidth = 2.4 * s;
     g.stroke();
-    /* 상판 하이라이트 */
+    /* 상판 하이라이트 (뒤 모서리) */
     g.fillStyle = 'rgba(255,255,255,.34)';
     g.beginPath();
-    g.moveTo(cx - hw + 8 * s, topY + 2.5 * s);
-    g.lineTo(cx + hw - 8 * s, topY + 2.5 * s);
-    g.lineTo(cx + hw - 5 * s, topY + 7 * s);
-    g.lineTo(cx - hw + 5 * s, topY + 7 * s);
+    g.moveTo(cx - hw + 9 * s, topY + 2.5 * s);
+    g.lineTo(cx + hw - 9 * s, topY + 2.5 * s);
+    g.lineTo(cx + hw - 5 * s, topY + 8 * s);
+    g.lineTo(cx - hw + 5 * s, topY + 8 * s);
     g.closePath();
     g.fill();
     /* 나뭇결 */
-    g.strokeStyle = 'rgba(150,104,62,.16)';
-    g.lineWidth = 1 * s;
-    for (let i = 1; i <= 3; i++) {
-      const yy = topY + (botY - topY) * (i / 4);
+    g.strokeStyle = 'rgba(150,104,62,.14)';
+    g.lineWidth = 1.1 * s;
+    for (let i = 1; i <= 4; i++) {
+      const yy = topY + (botY - topY) * (i / 5);
       g.beginPath();
       g.moveTo(cx - hw + 6 * s, yy);
       g.lineTo(cx + hw - 6 * s, yy);
       g.stroke();
     }
     /* 상판 앞 모서리 마감 (밝은 띄) */
-    g.fillStyle = 'rgba(255,252,240,.55)';
-    g.fillRect(cx - hw - 4.4 * s, botY - 1.6 * s, (hw + 4.4 * s) * 2, 2 * s);
+    g.fillStyle = 'rgba(255,252,240,.58)';
+    g.fillRect(cx - hw - 6.4 * s, botY - 2.2 * s, (hw + 6.4 * s) * 2, 2.6 * s);
 
     /* 자리마다 — 모니터 · 키보드 · 마우스 */
     seats.forEach(seat => {
       const dir = seat.side === 0 ? -1 : 1;      /* 바깥쪽을 향해 놓습니다 */
-      const mx = seat.x + dir * 15 * s;
-      /* 모니터 받침 */
-      g.fillStyle = CL.metalDark;
-      g.fillRect(mx - 2.2 * s, y + 21 * s, 4.4 * s, 7 * s);
-      rr(g, mx - 10 * s, y + 26 * s, 20 * s, 4.5 * s, 2 * s, CL.metalDark, null, 0);
-      /* 모니터 본체 */
-      rr(g, mx - 16 * s, y + 0.5 * s, 32 * s, 22 * s, 3.8 * s, '#2F3646', '#171C26', 1.8 * s);
-      const sg = g.createLinearGradient(0, y + 3 * s, 0, y + 20 * s);
-      sg.addColorStop(0, '#5A90B8');
-      sg.addColorStop(1, '#2A5273');
-      rr(g, mx - 13 * s, y + 2.8 * s, 26 * s, 16.5 * s, 2.4 * s, sg, null, 0);
-      /* 화면 속 코드 */
-      g.fillStyle = 'rgba(190,225,245,.55)';
-      g.fillRect(mx - 10 * s, y + 5.8 * s, 10 * s, 1.8 * s);
-      g.fillRect(mx - 10 * s, y + 9.4 * s, 16 * s, 1.8 * s);
-      g.fillStyle = 'rgba(143,224,192,.85)';
-      g.fillRect(mx - 10 * s, y + 13 * s, 8 * s, 1.8 * s);
-      g.fillStyle = 'rgba(255,255,255,.10)';
-      g.fillRect(mx - 12.6 * s, y + 3 * s, 25.2 * s, 3 * s);
+      const mx = seat.x + dir * 6 * s;
+      const mTop = y + DK.monTop * s, mBot = mTop + DK.monH * s;
 
-      /* 키보드 */
-      const kx = seat.x - dir * 24 * s;
-      rr(g, kx - 17 * s, y + 22 * s, 34 * s, 7.5 * s, 2 * s, '#39414F', '#1B2029', 1.2 * s);
-      g.fillStyle = 'rgba(205,218,234,.5)';
-      for (let r0 = 0; r0 < 2; r0++) {
-        for (let c0 = 0; c0 < 9; c0++) g.fillRect(kx - 14 * s + c0 * 3.3 * s, y + 23.7 * s + r0 * 2.7 * s, 2.3 * s, 1.2 * s);
+      /* 모니터 받침 — 목 + 넓은 발 */
+      g.fillStyle = CL.metalDark;
+      g.fillRect(mx - 3.5 * s, mBot - 2 * s, 7 * s, 8 * s);
+      ell(g, mx, mBot + 6 * s, 15 * s, 3.6 * s, CL.metalDark);
+
+      /* 모니터 본체 (58 × 40) */
+      g.fillStyle = 'rgba(40,34,30,.18)';
+      rr(g, mx - 29 * s + 2 * s, mTop + 3 * s, 58 * s, 40 * s, 5 * s, '#2A2E38');
+      rr(g, mx - 29 * s, mTop, 58 * s, 40 * s, 5 * s, '#2F3646', '#151A22', 2 * s);
+      const sg = g.createLinearGradient(0, mTop + 3 * s, 0, mTop + 34 * s);
+      sg.addColorStop(0, '#6EA6CC');
+      sg.addColorStop(0.55, '#4A83AC');
+      sg.addColorStop(1, '#2C5878');
+      rr(g, mx - 25 * s, mTop + 3 * s, 50 * s, 32 * s, 3 * s, sg, null, 0);
+      /* 화면 속 코드 줄 */
+      g.fillStyle = 'rgba(214,240,255,.72)';
+      g.fillRect(mx - 21 * s, mTop + 6 * s, 15 * s, 3 * s);
+      g.fillRect(mx - 21 * s, mTop + 11 * s, 24 * s, 3 * s);
+      g.fillStyle = 'rgba(160,255,220,.9)';
+      g.fillRect(mx + 7 * s, mTop + 11 * s, 9 * s, 3 * s);
+      /* 화면 반사 + 베젤 하이라이트 */
+      g.save();
+      g.globalAlpha = 0.16;
+      g.fillStyle = '#FFFFFF';
+      g.beginPath();
+      g.moveTo(mx - 22 * s, mTop + 31 * s);
+      g.lineTo(mx - 4 * s, mTop + 4 * s);
+      g.lineTo(mx + 6 * s, mTop + 4 * s);
+      g.lineTo(mx - 12 * s, mTop + 31 * s);
+      g.closePath();
+      g.fill();
+      g.restore();
+      g.fillStyle = 'rgba(255,255,255,.12)';
+      g.fillRect(mx - 26 * s, mTop + 0.8 * s, 52 * s, 2.4 * s);
+      /* 전원 램프 */
+      ell(g, mx + 24 * s, mBot - 4 * s, 1.8 * s, 1.8 * s, '#7FE3C0');
+
+      /* 키보드 (42 × 12) */
+      const kx = seat.x + dir * 3 * s;
+      rr(g, kx - 21 * s, y + 22 * s, 42 * s, 12 * s, 2.4 * s, '#39414F', '#1B2029', 1.3 * s);
+      g.fillStyle = 'rgba(205,218,234,.55)';
+      for (let r0 = 0; r0 < 3; r0++) {
+        for (let c0 = 0; c0 < 11; c0++) {
+          g.fillRect(kx - 17.5 * s + c0 * 3.4 * s, y + 24 * s + r0 * 3.2 * s, 2.5 * s, 1.6 * s);
+        }
       }
+      g.fillStyle = 'rgba(205,218,234,.35)';
+      g.fillRect(kx - 8 * s, y + 24 * s + 3 * 3.2 * s, 16 * s, 1.6 * s);
       /* 마우스 */
-      ell(g, kx + dir * 24 * s, y + 25 * s, 3.6 * s, 4.4 * s, '#3D4657');
+      ell(g, seat.x + dir * 27 * s, y + 28 * s, 4.6 * s, 5.6 * s, '#3D4657');
+      g.strokeStyle = 'rgba(20,24,32,.6)';
+      g.lineWidth = 1 * s;
+      g.beginPath();
+      g.moveTo(seat.x + dir * 27 * s, y + 23 * s);
+      g.lineTo(seat.x + dir * 27 * s, y + 26 * s);
+      g.stroke();
     });
 
     /* 가운데 — 상판 위의 작은 겁통 (아기자기한 소품) */
-    rr(g, cx - 4.5 * s, y + 16 * s, 9 * s, 11 * s, 2.4 * s, '#8FD0F0', '#4E92B4', 1.4 * s);
-    g.strokeStyle = '#FFCE4A'; g.lineWidth = 1.8 * s; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(cx - 1.6 * s, y + 16 * s); g.lineTo(cx - 3.6 * s, y + 8 * s); g.stroke();
+    rr(g, cx - 6 * s, y + 18 * s, 12 * s, 14 * s, 3 * s, '#8FD0F0', '#4E92B4', 1.5 * s);
+    g.strokeStyle = '#FFCE4A'; g.lineWidth = 2 * s; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx - 2 * s, y + 18 * s); g.lineTo(cx - 4.5 * s, y + 6 * s); g.stroke();
     g.strokeStyle = '#FF9C7A';
-    g.beginPath(); g.moveTo(cx + 1.6 * s, y + 16 * s); g.lineTo(cx + 4 * s, y + 9 * s); g.stroke();
+    g.beginPath(); g.moveTo(cx + 2 * s, y + 18 * s); g.lineTo(cx + 5 * s, y + 7 * s); g.stroke();
 
-    /* 번호표 — 자리마다 앞판에 붙은 이름표 */
+    /* 번호표 — 자리마다 모니터 아래쪽에 붙은 이름표 (멀리서도 번호가 보이게) */
     seats.forEach(seat => {
-      drawPlate(g, seat.x, y + 41 * s, s, seat.num, seat.state);
+      const dir2 = seat.side === 0 ? -1 : 1;
+      drawPlate(g, seat.x + dir2 * 6 * s, y + DK.plateY * s, s, seat.num, seat.state);
     });
   }
 
@@ -846,8 +891,8 @@
   function buildRowLayer(rowIdx) {
     const seats = CC.SEATS.filter(s => s.row === rowIdx);
     const s0 = seats[0].s;
-    const top = seats[0].y - 96 * s0;
-    const bottom = seats[0].y + 82 * s0;
+    const top = seats[0].y - 110 * s0;
+    const bottom = seats[0].y + 88 * s0;
     const mk = () => {
       const cv = document.createElement('canvas');
       cv.width = W;
@@ -887,8 +932,8 @@
   /* ══════════════════════════════════════════════════════════
      학생 · 걷는 사람 · 선생님
      ══════════════════════════════════════════════════════════ */
-  const SEAT_STU_H = 136;      /* 앉은 학생 키 (좌석 배율 곱) */
-  const SEAT_STU_FOOT = 40;    /* 좌석 기준 발 높이 */
+  const SEAT_STU_H = 126;      /* 앉은 학생 키 (좌석 배율 곱) */
+  const SEAT_STU_FOOT = 38;    /* 좌석 기준 발 높이 */
 
   function poseOf(p, now) {
     let pose = 'stand', bob = 0;
@@ -911,8 +956,7 @@
     const h = SEAT_STU_H * s;
     CC.avatar.draw(ctx, {
       x: seat.x, y: seat.y + SEAT_STU_FOOT * s + idle + a.bob * s,
-      h, v: p.v, pose: p.seated ? (a.pose === 'stand' ? 'sit' : a.pose) : a.pose,
-      dir: 'front', t: now / 1000
+      h, v: p.v, pose: a.pose, dir: 'front', shadow: false
     });
     if (p.showName) {
       S.drawName(ctx, seat.x, seat.y - h * 0.86, p.name,
@@ -932,14 +976,20 @@
     const walking = p.target || p.walk;
     const t = now / 1000;
     if (walking) bob += Math.abs(Math.sin(now / 130)) * -2.5 * s;
-    CC.avatar.draw(ctx, {
-      x: p.x, y: p.y + bob, h: CC.avatar.H * s, v: p.v,
-      pose: walking ? 'walk' : a.pose,
-      dir: p.dir === 'back' ? 'back' : 'front',
-      t, shadow: true
-    });
+    if (p.teacher) {
+      /* 선생님이 걸어 다닐 때도 하니쌤 PNG 그대로 */
+      CC.art.shadow(ctx, p.x, p.y + 3, 34 * s, 9 * s, 0.22);
+      CC.art.draw(ctx, 'teacher', p.x, p.y + bob, { h: 172 * s, anchor: 'bottom' });
+    } else {
+      CC.avatar.draw(ctx, {
+        x: p.x, y: p.y + bob, h: CC.avatar.H * s, v: p.v,
+        pose: walking ? 'walk' : a.pose,
+        dir: p.dir === 'back' ? 'back' : 'front',
+        t, shadow: true
+      });
+    }
     if (p.isMe) {
-      const ay = p.y - CC.avatar.H * s - 8 - Math.sin(now / 320) * 4;
+      const ay = p.y - CC.avatar.H * s - 10 - Math.sin(now / 320) * 4;
       ctx.beginPath();
       ctx.moveTo(p.x - 8, ay);
       ctx.lineTo(p.x + 8, ay);
@@ -956,14 +1006,14 @@
     }
   }
 
+  const TEACHER_H = 178;
   function drawTeacher(ctx, now, t) {
     const x = CC.TEACHER.x, y = CC.TEACHER.y;
     const bob = Math.sin(now / 1000) * 1.4;
-    CC.avatar.draw(ctx, {
-      x, y: y + bob, h: 168, v: CC.avatar.teacher(), pose: 'stand', dir: 'front',
-      t: now / 1000, shadow: true
-    });
-    S.drawName(ctx, x, y - 168 * 0.93 - 12,
+    /* 하니쌤 — 귀여운 teacher_front.png 그대로 */
+    CC.art.shadow(ctx, x, y + 4, 40, 11, 0.22);
+    CC.art.draw(ctx, 'teacher', x, y + bob, { h: TEACHER_H, anchor: 'bottom' });
+    S.drawName(ctx, x, y - TEACHER_H - 10,
       t.name || ((CC.settings && CC.settings.teacherName ? CC.settings.teacherName : '하니쌤') + ' 선생님'),
       { bg: '#FFF0B8', size: 13 });
   }

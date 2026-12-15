@@ -8,7 +8,7 @@
 
   const R_BODY = 16;
   const SPEED = 230;
-  const BOUND = { x0: 40, x1: CC.W - 40, y0: 330, y1: CC.H - 18 };
+  const BOUND = { x0: 40, x1: CC.W - 40, y0: 326, y1: CC.H - 10 };
 
   P.make = function (o) {
     const seat = o.num ? CC.seat(o.num) : null;
@@ -62,6 +62,7 @@
     const ty = CC.clamp(y, BOUND.y0, BOUND.y1);
     const path = findPath(p.x, p.y, tx, ty);
     p.path = path && path.length ? path : null;
+    p._stuck = 0; p._lx = null; p._ly = null;
     p.onArrive = onArrive || null;
     if (p.path) p.target = p.path.shift();
     else p.target = { x: tx, y: ty };
@@ -76,20 +77,23 @@
   let grid = null;
 
   function buildGrid() {
+    /* 칸의 '가운데'가 책상(+여유) 안에 들어가는지만 봅니다.
+       범위를 칸 단위로 올림하면 좁은 복도(60px)의 빈 칸까지 막혀 길찾기가 실패합니다. */
     grid = new Uint8Array(GW * GH).fill(1);
-    deskBoxes().forEach(b => {
-      const pad = R_BODY - 8;
-      const x0 = Math.floor((b.x0 - pad) / CELL), x1 = Math.ceil((b.x1 + pad) / CELL);
-      const y0 = Math.floor((b.y0 - pad) / CELL), y1 = Math.ceil((b.y1 + pad) / CELL);
-      for (let gy = Math.max(0, y0); gy <= Math.min(GH - 1, y1); gy++) {
-        for (let gx = Math.max(0, x0); gx <= Math.min(GW - 1, x1); gx++) grid[gy * GW + gx] = 0;
-      }
-    });
+    const bx = deskBoxes();
+    const pad = R_BODY;      /* 칸 가운데에서 책상까지 몸 반지름만큼은 비워야 실제로 걸어갈 수 있습니다 */
     for (let gy = 0; gy < GH; gy++) {
       const cy = gy * CELL + CELL / 2;
       for (let gx = 0; gx < GW; gx++) {
         const cx = gx * CELL + CELL / 2;
-        if (cx < BOUND.x0 || cx > BOUND.x1 || cy < BOUND.y0 || cy > BOUND.y1) grid[gy * GW + gx] = 0;
+        let free = !(cx < BOUND.x0 || cx > BOUND.x1 || cy < BOUND.y0 || cy > BOUND.y1);
+        if (free) {
+          for (let i = 0; i < bx.length; i++) {
+            const b = bx[i];
+            if (cx > b.x0 - pad && cx < b.x1 + pad && cy > b.y0 - pad && cy < b.y1 + pad) { free = false; break; }
+          }
+        }
+        grid[gy * GW + gx] = free ? 1 : 0;
       }
     }
   }
@@ -171,6 +175,13 @@
       cur = j;
     }
     if (!out.length) out.push(pts[pts.length - 1]);
+    /* 마지막 지점이 책상 안(막힌 칸)이면 걷다가 책상에 막혀 멈추므로,
+       그 앞의 갈 수 있는 지점에서 멈추게 합니다. (앉기 콜백도 그때 불립니다) */
+    while (out.length > 1) {
+      const last = out[out.length - 1];
+      if (cellFree(Math.floor(last.x / CELL), Math.floor(last.y / CELL))) break;
+      out.pop();
+    }
     return out;
   }
 
@@ -206,9 +217,9 @@
       CC.DESK_GROUPS.forEach(gp => {
         const s = r.s;
         boxes.push({
-          x0: gp.cx - CC.DESK_HALF * s - 4 * s,
-          x1: gp.cx + CC.DESK_HALF * s + 4 * s,
-          y0: r.y - 10 * s,      /* 모니터 뒤쪽 */
+          x0: gp.cx - CC.DESK_HALF * s,
+          x1: gp.cx + CC.DESK_HALF * s,
+          y0: r.y - 26 * s,      /* 모니터 뒤쪽 */
           y1: r.y + 58 * s       /* 책상 앞판 */
         });
       });
@@ -259,6 +270,17 @@
       const dx = p.target.x - p.x, dy = p.target.y - p.y;
       const dist = Math.hypot(dx, dy);
       const step = p.speed * dt;
+      /* 책상에 막혀 제자리걸음이면 다음 지점으로 넘어갑니다 (멈춰 서는 것 방지) */
+      if (dist > step) {
+        const moved = Math.hypot(p.x - (p._lx == null ? p.x : p._lx), p.y - (p._ly == null ? p.y : p._ly));
+        p._stuck = moved < step * 0.25 ? (p._stuck || 0) + dt : 0;
+        p._lx = p.x; p._ly = p.y;
+        if (p._stuck > 0.45) {
+          p._stuck = 0;
+          if (p.path && p.path.length) { p.target = p.path.shift(); }
+          else { p.target = null; p.onArrive = null; p.path = null; p._lx = null; p._ly = null; return; }
+        }
+      } else { p._stuck = 0; }
       if (dist <= step || dist < 3) {
         p.x = p.target.x; p.y = p.target.y;
         if (p.path && p.path.length) {
@@ -326,9 +348,9 @@
     for (let i = 0; i < CC.SEATS.length; i++) {
       const s = CC.SEATS[i];
       const gp = CC.DESK_GROUPS[s.group];
-      const hw = CC.DESK_HALF * s.s + 4 * s.s;
-      if (wx > gp.cx - hw && wx < gp.cx + hw && wy > s.y - 30 * s.s && wy < s.y + 60 * s.s) {
-        const d = Math.hypot((wx - s.x) / 1.6, wy - (s.y + 10 * s.s));
+      const hw = CC.DESK_HALF * s.s + 8 * s.s;
+      if (wx > gp.cx - hw && wx < gp.cx + hw && wy > s.y - 36 * s.s && wy < s.y + 64 * s.s) {
+        const d = Math.hypot((wx - s.x) / 1.6, wy - (s.y - 4 * s.s));
         if (d < bestD) { bestD = d; best = s; }
       }
     }

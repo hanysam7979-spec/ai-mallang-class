@@ -104,7 +104,7 @@
   /* 내 세미 픽셀 아바타 스프라이트 (앞모습) + 방향 표시 */
   function charHTML(dir) {
     const v = CC.avatar.norm(CC.me ? CC.me.v : CC.myAvatar);
-    const url = CC.avatar.dataURL(v, 64, (dir || 0) === 1 ? 'back' : 'front');
+    const url = CC.art.url(CC.art.stuFront(v.sp));
     const flip = (dir || 0) === 2 ? 'transform:scaleX(-1);' : '';
     const arrow = ['→', '↓', '←', '↑'][dir || 0];
     return `<img src="${url}" alt="내 캐릭터" style="${flip}"><span class="mz-dir">${arrow}</span>`;
