@@ -267,6 +267,18 @@
   function pick(id, list, fallback) {
     return id != null && list.indexOf(id) >= 0 ? id : fallback;
   }
+  /* 예전 파츠 이름 → 새 파츠 이름 (옷·신발 목록이 바뀌어도 옛 아바타가 그대로 보이게) */
+  const RENAME = {
+    shirt: 'sweat', coat: 'knit', track: 'track', overall: 'overall', dress: 'dress',
+    long: 'wave', short: 'short', bang: 'bang', pony: 'pony', bun: 'bun', twin: 'twin',
+    boots: 'ugg', crocs: 'crocs', slipon: 'slipon', maryjane: 'maryjane', sneakers: 'sneakers',
+    star: 'star', bunny: 'bunny', cat: 'cat', crown: 'crown', ribbon: 'ribbon',
+    backpack: 'backpack', cross: 'cross', tote: 'tote'
+  };
+  function pickPart(id, list, fallback) {
+    const map = RENAME[id];
+    return pick(map || id, list, fallback);
+  }
 
   /* 예전 얼굴(face) → 눈 · 입 조합 */
   const FACE_MAP = {
@@ -306,20 +318,21 @@
     out.skin = pick(v.skin, IDS.SKIN, out.skin);
     out.blush = pick(v.blush, IDS.BLUSH, out.blush);
     out.blushColor = pick(v.blushColor, IDS.BLUSH_COL, out.blushColor);
-    out.hair = pick(v.hair, IDS.HAIR, out.hair);
+    out.hair = pickPart(v.hair, IDS.HAIR, out.hair);
     out.hairColor = pick(v.hairColor, IDS.HAIR_COL, out.hairColor);
     out.eyes = pick(v.eyes, IDS.EYES, legacyFace ? legacyFace.eyes : out.eyes);
     out.eyeColor = pick(v.eyeColor, IDS.EYE_COL, out.eyeColor);
     out.nose = pick(v.nose, IDS.NOSE, out.nose);
     out.mouth = pick(v.mouth, IDS.MOUTH, legacyFace ? legacyFace.mouth : out.mouth);
-    out.hat = pick(v.hat, IDS.HAT, out.hat);
+    out.hat = pickPart(v.hat, IDS.HAT, out.hat);
     out.glasses = pick(v.glasses, IDS.GLASSES, out.glasses);
-    out.prop = pick(v.prop, IDS.PROP, v.bag != null ? (IDS.PROP.indexOf(v.bag) >= 0 ? v.bag : out.prop) : out.prop);
+    out.prop = pickPart(v.prop, IDS.PROP, out.prop);
+    if (v.bag != null) out.prop = pickPart(v.bag, IDS.PROP, out.prop);
     out.plate = pick(v.plate, IDS.PLATE, out.plate);
-    out.outfit = pick(v.outfit, IDS.OUTFIT, out.outfit);
+    out.outfit = pickPart(v.outfit, IDS.OUTFIT, out.outfit);
     out.outfitColor = pick(v.outfitColor, IDS.OUTFIT_COL, out.outfitColor);
     out.print = pick(v.print, IDS.PRINT, out.print);
-    out.shoes = pick(v.shoes, IDS.SHOES, out.shoes);
+    out.shoes = pickPart(v.shoes, IDS.SHOES, out.shoes);
     out.shoeColor = pick(v.shoeColor, IDS.SHOE_COL, out.shoeColor);
     return out;
   };
