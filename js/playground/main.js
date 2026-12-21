@@ -8,7 +8,7 @@
 
   const DESC = {
     chosung: '초성만 보고 낱말 맞히기 · 케이팝까지',
-    typing: '한글·영어 낱말을 타자로 없애기',
+    bubble: '방울 쏴서 적 가두고 팡! 과일 먹는 5단계 오락실 게임',
     maze: '매번 새로 생기는 미로 탈출',
     spot: '두 그림의 다른 곳 찾기 · 난이도 3단계',
     rhythm: '방향키 ←·→·↓·↑ 네 칸 리듬! · 4곡 × 3단계',
@@ -21,7 +21,7 @@
     tetris: '블록 쌓아 줄 지우기 · 10줄 클리어 🎉'
   };
   const COLOR = {
-    chosung: 'gc-chosung', typing: 'gc-typing', maze: 'gc-maze',
+    chosung: 'gc-chosung', bubble: 'gc-bubble', maze: 'gc-maze',
     spot: 'gc-spot', rhythm: 'gc-rhythm',
     dash: 'gc-dash', memory: 'gc-memory', ghost: 'gc-ghost', mole: 'gc-mole',
     fruit: 'gc-fruit', minesweeper: 'gc-minesweeper', tetris: 'gc-tetris'

@@ -989,7 +989,7 @@
       <div class="hint-box" style="margin-bottom:8px"><b>입장</b> 반을 고르고 이름을 입력하면 명단의 <b>번호 자리</b>로 안내해요. <b>명단에 없는 이름은 입장할 수 없어요</b> — 선생님께 명단 등록을 부탁해요.</div>
       <div class="hint-box" style="margin-bottom:8px"><b>출석 전광판</b> 그 반의 실제 수강인원 기준 <b>출석 N명 / 전체 T명 · 결석 M명</b>으로 표시돼요.</div>
       <div class="hint-box" style="margin-bottom:8px"><b>선생님</b> 상단 반 표시(▣)를 누르면 <b>반 이동</b> · 출석 명단에서 <b>[명단 수정]</b>으로 이름을 바로 고칠 수 있어요(교실을 나가지 않아도 됩니다).</div>
-      <div class="hint-box"><b>미니게임</b> ▤ 블록코딩 미로 · ⚡ 타자대결 · 🌍 지구타이핑 · 그리고 오른쪽 위 <b>🎮 틈새 놀이터</b>에서 초성 퀴즈 · 타자 놀이 · 미로 · 숨은 그림 · 지오메트리 대시 · 공포 게임 3종과 <b>AI 그림 선생님</b>까지 즐길 수 있어요.</div>`;
+      <div class="hint-box"><b>미니게임</b> ▤ 블록코딩 미로 · ⚡ 타자대결 · 🌍 지구타이핑 · 그리고 오른쪽 위 <b>🎮 틈새 놀이터</b>에서 초성 퀴즈 · 보글보글 · 미로 · 숨은 그림 · 지오메트리 대시 · 공포 게임 3종과 <b>AI 그림 선생님</b>까지 즐길 수 있어요.</div>`;
     UI.openModal({
       icon: '?', title: '도움말', sub: 'AI 말랑 컴퓨터 교실 v5', size: 'sm', body: html,
       foot: `<span class="grow"></span><button class="btn btn-sm btn-gray" onclick="CC.ui.closeModal()">닫기</button>`

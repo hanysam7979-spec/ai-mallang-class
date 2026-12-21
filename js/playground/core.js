@@ -308,7 +308,7 @@
      ══════════════════════════════════════════════════════════ */
   const GAME_META = PG.GAME_META = {
     chosung: { name: '초성 퀴즈', short: '초성', ico: '🔤', unit: '점' },
-    typing: { name: '타자 놀이', short: '타자', ico: '⌨️', unit: '점' },
+    bubble: { name: '보글보글', short: '보글', ico: '🫧', unit: '점' },
     maze: { name: '미로 찾기', short: '미로', ico: '🌀', unit: '점' },
     spot: { name: '틀린 그림', short: '틀린그림', ico: '🔍', unit: '점' },
     rhythm: { name: '리듬 펌프', short: '리듬', ico: '🎵', unit: '점' },
