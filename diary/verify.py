@@ -6,13 +6,16 @@
 실행:  python3 diary/verify.py
 · 로컬 정적 서버(127.0.0.1)로 /workspace/ai-mallang-class 를 서빙
 · 로컬 체험 모드(IndexedDB) 전체 흐름 + 승인(pending→approved) 시나리오 검증
+· 로그인(학생·학부모): 반 전체 이름 칩 0개(명단 비노출) · 이름 직접 입력 · 없는 이름 안내(다른 이름 비노출) · 단독 이름 로그인 · 동명이인일 때만 학년·반 후보 2명 표시 → 선택 로그인
 · 학년·반 이름(3-2 김하늘 / 3-2-5 박지호) 개별·일괄 등록 + 공통 입장 코드 일괄 지정 → 학부모 코드 변경 → 새 코드 로그인
+· 실서버 모드(응답 모의) — 로컬 체험 안내 숨김 · 이름 목록 비노출 · 동명이인 흐름 확인
 · 레이아웃(1920×900 · 1280×720 · 390×844) 가로 넘침 0 · 콘솔/페이지 에러 0 · 깨진 이미지 0 · 말랑컴실 링크 0
 · 스크린샷 저장: /workspace/downloads/교실알림장_로그인.png · _선생님.png · _학부모모바일.png
 · 실제 Supabase 서버에 연결돼 있어도 diary_ping 만 404 로 가로채 항상 로컬 체험 모드로 검증합니다.
 """
 import functools
 import http.server
+import json
 import os
 import re
 import shutil
@@ -185,8 +188,20 @@ def toast_text(pg):
         return ""
 
 
-def login_family(pg, name, code, role="parent"):
-    """로그인 화면에서 반(테스트반) · 이름 · 코드를 넣고 입장. wait는 호출자가."""
+def login_card_text(pg):
+    """로그인 카드의 보이는 글자(로컬 체험 모드 샘플 안내 박스는 빼고)."""
+    return pg.evaluate("""(() => {
+        const c = document.querySelector('.login-card');
+        if (!c) return '';
+        const k = c.cloneNode(true);
+        const s = k.querySelector('.sample-hint');
+        if (s) s.remove();
+        return k.innerText;
+    })()""")
+
+
+def login_family(pg, name, code, role="parent", pick=None):
+    """로그인 화면에서 반(테스트반) · 이름 직접 입력 · 코드를 넣고 입장. pick=동명이인 후보 중 고를 학년·반 이름."""
     fam_tab = pg.locator('[data-act="lg-tab"][data-tab="family"]')
     if fam_tab.count() and "on" not in (fam_tab.get_attribute("class") or ""):
         fam_tab.click()
@@ -198,9 +213,14 @@ def login_family(pg, name, code, role="parent"):
     else:
         pg.click('[data-act="lg-role"][data-role="parent"]')
         pg.wait_for_timeout(120)
-    pg.locator(f'.name-btn:has-text("{name}")').first.click()
+    pg.fill("#lgName", str(name))
     pg.wait_for_timeout(120)
     pg.fill("#lgCode", str(code))
+    if pick:
+        pg.click("#lgOpenBtn")
+        pg.wait_for_selector("#lgDupes", timeout=6000)
+        pg.locator(f'#lgDupes .name-btn:has-text("{pick}")').first.click()
+        pg.wait_for_timeout(180)
     pg.click("#lgOpenBtn")
 
 
@@ -261,8 +281,17 @@ def main():
         check("기본 탭: 학생 · 학부모", "학생 · 학부모" in pg.locator(".seg button.on").inner_text())
         check("기본 역할: 학부모", "학부모" in pg.locator(".role-btn.on").inner_text())
         check("반 선택: 테스트반 (2명)", "테스트반 (2명)" in pg.locator("#lgClass").inner_text())
-        check("이름 선택: 김하늘 · 박민수", pg.locator(".name-btn").all_inner_texts() == ["김하늘", "박민수"], pg.locator(".name-btn").all_inner_texts())
-        check("로컬 체험 샘플 안내 표시", "김하늘 1234" in pg.locator(".sample-hint").inner_text() and "박민수 5678" in pg.locator(".sample-hint").inner_text())
+        check("로그인 화면: 반 전체 학생 이름 칩 0개 (이름 목록 완전 비노출)",
+              pg.locator(".name-btn").count() == 0 and pg.locator("#lgNames").count() == 0 and pg.locator("#lgDupes").count() == 0,
+              {"name_btn": pg.locator(".name-btn").count(), "lgNames": pg.locator("#lgNames").count()})
+        ct0 = login_card_text(pg)
+        check("로그인 카드에 학생 이름(김하늘·박민수) 미노출 (샘플 안내 박스 제외)",
+              "김하늘" not in ct0 and "박민수" not in ct0, ct0[:120].replace("\n", " "))
+        check("② 학생 이름 간: 직접 입력 텍스트 박스 input#lgName (placeholder '예: 김하늘')",
+              pg.locator("input#lgName").count() == 1 and pg.locator("#lgName").get_attribute("placeholder") == "예: 김하늘"
+              and pg.locator("#lgName").get_attribute("type") == "text" and pg.locator("textarea#lgName").count() == 0,
+              pg.locator("#lgName").get_attribute("placeholder"))
+        check("로컬 체험 샘플 안내 표시 (로컬 체험 모드일 때만)", "김하늘 1234" in pg.locator(".sample-hint").inner_text() and "박민수 5678" in pg.locator(".sample-hint").inner_text())
         no_mallang("로그인", pg)
 
         # 탭 전환
@@ -279,15 +308,28 @@ def main():
         pg.wait_for_timeout(150)
         check("역할 토글: 학부모 선택", "학부모" in pg.locator(".role-btn.on").inner_text())
 
+        # 없는 이름 → 안내 + 다른 학생 이름 절대 비노출
+        pg.fill("#lgName", "없는아이")
+        pg.fill("#lgCode", "1234")
+        pg.click("#lgOpenBtn")
+        pg.wait_for_timeout(450)
+        check("없는 이름: '등록되지 않은 이름이에요. 반과 이름을 다시 확인해 주세요.' 안내",
+              "등록되지 않은 이름이에요. 반과 이름을 다시 확인해 주세요." in pg.locator("#lgErr").inner_text() and pg.locator(".fam-hd").count() == 0,
+              pg.locator("#lgErr").inner_text())
+        check("없는 이름: 다른 학생 이름 비노출 (김하늘·박민수 미포함 · 이름 칩 0개)",
+              "김하늘" not in pg.locator("#lgErr").inner_text() and "박민수" not in pg.locator("#lgErr").inner_text()
+              and "김하늘" not in login_card_text(pg) and "박민수" not in login_card_text(pg) and pg.locator(".name-btn").count() == 0)
+        check("없는 이름: 이름 칸 흔들림 안내", "shake" in (pg.locator("#lgNameRow").get_attribute("class") or ""))
+
         # 잘못된 입장 코드
-        pg.locator('.name-btn:has-text("김하늘")').click()
+        pg.fill("#lgName", "김하늘")
         pg.wait_for_timeout(120)
         pg.fill("#lgCode", "0000")
         pg.click("#lgOpenBtn")
         pg.wait_for_timeout(450)
         check("잘못된 코드 거부 (김하늘 0000)", "입장 코드가 일치하지 않아요" in pg.locator("#lgErr").inner_text() and pg.locator(".fam-hd").count() == 0, pg.locator("#lgErr").inner_text())
         pg.fill("#lgCode", "")
-        pg.locator('.name-btn:has-text("박민수")').click()
+        pg.fill("#lgName", "박민수")
         pg.wait_for_timeout(120)
         pg.fill("#lgCode", "1234")  # 박민수 코드는 5678
         pg.click("#lgOpenBtn")
@@ -769,11 +811,18 @@ def main():
         pg.wait_for_selector("#lgClass", timeout=5000)
         pg.wait_for_timeout(200)
 
-        # 로그인 화면 반영 확인 (일괄 등록한 10명)
+        # 로그인 화면 반영 확인 (일괄 등록한 10명) — 이름 칩은 절대 표시하지 않음
         check("로그인 화면에 등록 명단 반영: 테스트반 (10명)", "테스트반 (10명)" in pg.locator("#lgClass").inner_text(), pg.locator("#lgClass").inner_text())
-        lg_names = pg.evaluate("Array.from(document.querySelectorAll('.name-btn')).map(b => b.textContent.replace(/\\s+/g, ' ').trim())")
-        check("로그인 화면 이름 10명 (학년·반 이름 포함)", pg.locator(".name-btn").count() == 10 and "3-2 김서윤" in lg_names and "3-2-5 박지호" in lg_names, lg_names)
-        check("로그인 이름 칩에 학년·반 배지 표시", pg.locator(".name-btn .nm-gr").count() == 4, pg.locator(".name-btn .nm-gr").count())
+        check("학생 10명 등록 후에도 로그인 화면 이름 칩 0개 (전체 명단 비노출)",
+              pg.locator(".name-btn").count() == 0 and pg.locator("#lgNames").count() == 0 and pg.locator("#lgDupes").count() == 0,
+              pg.locator(".name-btn").count())
+        card10 = login_card_text(pg)
+        check("로그인 카드에 등록 학생 이름 미노출 (이도윤·김서윤·박지호·김하늘 등)",
+              all(n not in card10 for n in ["이도윤", "최유나", "강하은", "김서윤", "박지호", "이수아", "최민준", "한예린", "김하늘", "박민수"]),
+              card10[:120].replace("\n", " "))
+        check("② 학생 이름 칸: 직접 입력 input#lgName (placeholder '예: 김하늘')",
+              pg.locator("input#lgName").count() == 1 and pg.locator("#lgName").get_attribute("placeholder") == "예: 김하늘")
+        check("안내 문구에도 실제 학생 이름 없음 (예시는 홍길동)", "홍길동" in card10 and "김서윤" not in card10)
 
         # ── 공통 입장 코드 일괄 지정 → 학부모 코드 변경 ──────
         login_teacher(pg, "1234")
@@ -847,6 +896,144 @@ def main():
         check("학생 검색: '이수아' 검색 시 1명 ('3-2 이수아')", pg.locator("#stuList .stu").count() == 1 and "3-2 이수아" in re.sub(r"\s+", " ", stu_txt), stu_txt.strip())
         pg.fill("#tchSearch", "")
         pg.wait_for_timeout(200)
+
+        # ── 동명이인 준비: 같은 반에 '3-2 김민수' · '4-1 김민수' 추가 ──
+        pg.click('[data-act="tch-open-settings"]')
+        pg.wait_for_selector("#stBody", timeout=6000)
+        pg.locator('[data-act="st-class-pick"][data-class="c_test"]').click()
+        pg.wait_for_timeout(200)
+        pg.fill("#bulkText", "3-2 김민수 8888\n4-1 김민수 8889")
+        pg.click('[data-act="st-bulk-add"]')
+        pg.wait_for_function("window.__diaryApp.tch.students.length === 12", timeout=8000)
+        pg.wait_for_timeout(250)
+        stu_map3 = pg.evaluate("Object.fromEntries(window.__diaryApp.tch.students.map(s => [s.name, s.code]))")
+        check("동명이인 준비: '3-2 김민수' 8888 · '4-1 김민수' 8889 추가 (총 12명)",
+              stu_map3.get("3-2 김민수") == "8888" and stu_map3.get("4-1 김민수") == "8889" and len(stu_map3) == 12, stu_map3)
+        pg.click('[data-act="st-close"]')
+        pg.wait_for_timeout(200)
+        logout_teacher(pg)
+
+        # ── 로그인(이름 직접 입력) — 12명 등록 후에도 명단 비노출 ──
+        pg.click('[data-act="lg-tab"][data-tab="family"]')
+        pg.wait_for_selector("#lgName", timeout=5000)
+        pg.wait_for_timeout(250)
+        check("학생 12명이어도 로그인 화면에 이름 칩 0개",
+              pg.locator(".name-btn").count() == 0 and pg.locator("#lgNames").count() == 0 and pg.locator("#lgDupes").count() == 0,
+              pg.locator(".name-btn").count())
+        card12 = login_card_text(pg)
+        check("로그인 카드에 12명 이름 누구도 안 보임 (김민수·이도윤·박지호 등)",
+              all(n not in card12 for n in ["김민수", "이도윤", "최유나", "강하은", "김서윤", "박지호", "이수아", "최민준", "한예린", "김하늘", "박민수"]),
+              card12[:120].replace("\n", " "))
+
+        # 없는 이름 (12명 명단 상황) — 안내 + 12명 이름 중 아무도 비노출
+        pg.fill("#lgName", "왕비빔")
+        pg.fill("#lgCode", "7777")
+        pg.click("#lgOpenBtn")
+        pg.wait_for_timeout(450)
+        card_nf = login_card_text(pg)
+        check("없는 이름 '왕비빔': 안내 표시 + 12명 이름 비노출",
+              "등록되지 않은 이름이에요" in pg.locator("#lgErr").inner_text() and pg.locator(".fam-hd").count() == 0
+              and pg.locator(".name-btn").count() == 0
+              and all(n not in card_nf for n in ["김민수", "이도윤", "박지호", "김서윤", "김하늘", "박민수"]),
+              pg.locator("#lgErr").inner_text())
+        check("없는 이름: 이름 칸 흔들림", "shake" in (pg.locator("#lgNameRow").get_attribute("class") or ""))
+
+        # 이름을 비우고 열기 → 안내
+        pg.fill("#lgName", "")
+        pg.fill("#lgCode", "7777")
+        pg.click("#lgOpenBtn")
+        pg.wait_for_timeout(300)
+        check("이름을 비우면 '학생 이름을 입력해 주세요.' 안내", "학생 이름을 입력해 주세요." in pg.locator("#lgErr").inner_text(), pg.locator("#lgErr").inner_text())
+
+        # ② 단독 학생: 학년·반이 붙은 '3-2-5 박지호'를 순수 이름 '박지호'만 입력 → 코드 확인 후 바로 로그인
+        pg.fill("#lgName", "박지호")
+        pg.fill("#lgCode", "7777")
+        pg.click("#lgOpenBtn")
+        pg.wait_for_selector(".fam-hd", timeout=8000)
+        pg.wait_for_timeout(200)
+        check("순수 이름 '박지호'만 입력 → '3-2-5 박지호'로 바로 로그인 성공 (후보 박스 없음)",
+              "박지호의 알림장" in pg.locator(".fam-hd h1").inner_text()
+              and pg.evaluate("window.__diaryApp.fam.student.name") == "3-2-5 박지호" and pg.locator("#lgDupes").count() == 0,
+              pg.evaluate("window.__diaryApp.fam.student.name"))
+        logout_family(pg)
+
+        # ③ 학년·반까지 직접 입력 ('3-2 김민수') → 동명이인 후보 없이 바로 로그인
+        pg.fill("#lgName", "3-2 김민수")
+        pg.fill("#lgCode", "8888")
+        pg.click("#lgOpenBtn")
+        pg.wait_for_selector(".fam-hd", timeout=8000)
+        pg.wait_for_timeout(200)
+        check("'3-2 김민수' 학년·반까지 입력 → 후보 박스 없이 바로 로그인 성공",
+              "김민수의 알림장" in pg.locator(".fam-hd h1").inner_text()
+              and pg.evaluate("window.__diaryApp.fam.student.name") == "3-2 김민수" and pg.locator("#lgDupes").count() == 0,
+              pg.evaluate("window.__diaryApp.fam.student.name"))
+        logout_family(pg)
+
+        # ④ 동명이인: '김민수' 입력 후 제출 → 오직 '3-2 김민수' · '4-1 김민수' 두 후보만 표시
+        pg.fill("#lgName", "김민수")
+        pg.fill("#lgCode", "8888")
+        pg.click("#lgOpenBtn")
+        pg.wait_for_selector("#lgDupes", timeout=6000)
+        pg.wait_for_timeout(200)
+        dup_names = [re.sub(r"\s+", " ", t).strip() for t in pg.locator("#lgDupes .name-btn").all_inner_texts()]
+        check("동명이인 안내 문구: '같은 이름의 친구가 있어요. 학년·반을 선택해 주세요!'",
+              "같은 이름의 친구가 있어요. 학년·반을 선택해 주세요!" in pg.locator("#lgDupes .dup-msg").inner_text(),
+              pg.locator("#lgDupes .dup-msg").inner_text())
+        check("동명이인 후보는 딱 2명: '3-2 김민수' · '4-1 김민수'", dup_names == ["3-2 김민수", "4-1 김민수"], dup_names)
+        check("후보 칩 2개뿐 (다른 학생 이름 미노출 · 학년·반 배지 2개)",
+              pg.locator(".name-btn").count() == 2 and pg.locator("#lgDupes .nm-gr").count() == 2,
+              pg.locator(".name-btn").count())
+        card_dup = login_card_text(pg)
+        check("동명이인 화면에도 다른 학생 이름 비노출 (김서윤·박지호·이도윤 등)",
+              all(n not in card_dup for n in ["이도윤", "최유나", "강하은", "김서윤", "박지호", "이수아", "최민준", "한예린", "김하늘", "박민수"]),
+              card_dup[:140].replace("\n", " "))
+        check("후보를 아직 고르지 않아 로그인 전", pg.locator(".fam-hd").count() == 0)
+
+        # 선택 없이 열기 → 선택 안내
+        pg.click("#lgOpenBtn")
+        pg.wait_for_timeout(300)
+        check("동명이인 후보 미선택 시 학년·반 선택 안내", "학년·반을 선택해 주세요" in pg.locator("#lgErr").inner_text(), pg.locator("#lgErr").inner_text())
+
+        # 입력이 바뀌면 동명이인 후보 자동 초기화(숨김)
+        pg.fill("#lgName", "김민")
+        pg.wait_for_timeout(220)
+        check("이름 입력이 바뀌면 동명이인 후보 숨김·선택 초기화",
+              pg.locator("#lgDupes").count() == 0 and pg.locator(".name-btn").count() == 0
+              and pg.evaluate("window.__diaryApp.loginDupes.length === 0 && window.__diaryApp.loginPickId === '' && window.__diaryApp.loginDupesFor === ''"))
+
+        # 다시 '김민수' → 후보 → '4-1 김민수' 클릭 선택 → 코드 8889 → 로그인 성공
+        pg.fill("#lgName", "김민수")
+        pg.fill("#lgCode", "8889")
+        pg.click("#lgOpenBtn")
+        pg.wait_for_selector("#lgDupes", timeout=6000)
+        pg.locator('#lgDupes .name-btn:has-text("4-1 김민수")').click()
+        pg.wait_for_timeout(220)
+        check("후보 클릭 선택 시 핑크 강조(.name-btn.on) · 하나만 선택",
+              pg.locator("#lgDupes .name-btn.on").count() == 1
+              and "4-1 김민수" in re.sub(r"\s+", " ", pg.locator("#lgDupes .name-btn.on").inner_text()))
+        check("후보 선택 후에도 입력한 이름·코드 유지", pg.input_value("#lgName") == "김민수" and pg.input_value("#lgCode") == "8889",
+              (pg.input_value("#lgName"), pg.input_value("#lgCode")))
+        pg.click("#lgOpenBtn")
+        pg.wait_for_selector(".fam-hd", timeout=8000)
+        pg.wait_for_timeout(200)
+        check("선택한 '4-1 김민수' · 코드 8889로 로그인 성공",
+              "김민수의 알림장" in pg.locator(".fam-hd h1").inner_text()
+              and pg.evaluate("window.__diaryApp.fam.student.name") == "4-1 김민수",
+              pg.evaluate("window.__diaryApp.fam.student.name"))
+        logout_family(pg)
+
+        # 후보 선택 시 코드가 다르면 기존과 같은 코드 불일치 안내 (후보 다시 표시 X)
+        pg.fill("#lgName", "김민수")
+        pg.fill("#lgCode", "8889")
+        pg.click("#lgOpenBtn")
+        pg.wait_for_selector("#lgDupes", timeout=6000)
+        pg.locator('#lgDupes .name-btn:has-text("3-2 김민수")').click()
+        pg.wait_for_timeout(220)
+        pg.click("#lgOpenBtn")
+        pg.wait_for_timeout(450)
+        check("동명이인 후보 선택 후 남의 코드(8889) 거부",
+              pg.locator(".fam-hd").count() == 0 and "입장 코드가 일치하지 않아요" in pg.locator("#lgErr").inner_text(),
+              pg.locator("#lgErr").inner_text())
 
         check_pg_errors("기능 흐름", st)
         ctx.close()
@@ -951,6 +1138,100 @@ def main():
         pg5.screenshot(path=s3)
         check("스크린샷 저장: 교실알림장_학부모모바일.png (390×844)", os.path.exists(s3) and pg5.viewport_size == {"width": 390, "height": 844})
         c5.close()
+
+        # ══════════════════════════════════════════════════════
+        #  PHASE 4 — 실서버 모드(응답 모의): 샘플 안내 숨김 · 이름 목록 비노출 · 동명이인
+        # ══════════════════════════════════════════════════════
+        srv_students = [
+            {"id": "s_a", "name": "3-2 김민수"},
+            {"id": "s_b", "name": "4-1 김민수"},
+            {"id": "s_c", "name": "김하늘"},
+        ]
+        srv_codes = {"s_a": "1111", "s_b": "2222", "s_c": "3333"}
+
+        def srv_route(route):
+            req = route.request
+            u = req.url
+            try:
+                body = json.loads(req.post_data or "{}")
+            except Exception:
+                body = {}
+            if u.endswith("/rpc/diary_ping"):
+                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "version": 1}))
+            if u.endswith("/rpc/diary_public_classes"):
+                return route.fulfill(status=200, content_type="application/json",
+                                     body=json.dumps([{"id": "c_srv", "name": "서버반", "sort": 0, "studentCount": len(srv_students)}]))
+            if u.endswith("/rpc/diary_public_students"):
+                return route.fulfill(status=200, content_type="application/json",
+                                     body=json.dumps([{"id": s["id"], "name": s["name"]} for s in srv_students]))
+            if u.endswith("/rpc/diary_login"):
+                sid = body.get("p_student_id")
+                code = str(body.get("p_code") or "")
+                if srv_codes.get(sid) != code:
+                    return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": False, "error": "code"}))
+                st = next(s for s in srv_students if s["id"] == sid)
+                return route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                    "ok": True,
+                    "student": {"id": sid, "class_id": "c_srv", "name": st["name"], "class_name": "서버반"},
+                    "posts": [],
+                }))
+            return route.fulfill(status=404, content_type="application/json", body='{"message":"not mocked"}')
+
+        c6 = browser.new_context(viewport={"width": 1920, "height": 900}, locale="ko-KR", timezone_id="Asia/Seoul")
+        c6.route("**/rest/v1/rpc/**", srv_route)
+        pg6, st6 = tracked_page(c6)
+        goto(pg6, st6)
+        check("[실서버 모드] 상단 배지 '🟢 서버 연결됨'", pg6.locator("#modeBadge").inner_text().strip() == "🟢 서버 연결됨", pg6.locator("#modeBadge").inner_text())
+        check("[실서버 모드] 로컬 체험 샘플 안내 박스 없음 (김하늘 1234 미표시)",
+              pg6.locator(".sample-hint").count() == 0 and "김하늘 1234" not in pg6.locator("#app").inner_text() and "박민수 5678" not in pg6.locator("#app").inner_text())
+        check("[실서버 모드] 반 선택: 서버반 (3명)", "서버반 (3명)" in pg6.locator("#lgClass").inner_text(), pg6.locator("#lgClass").inner_text())
+        check("[실서버 모드] 학생 이름 칩 0개 · 이름 목록 미노출",
+              pg6.locator(".name-btn").count() == 0 and pg6.locator("#lgNames").count() == 0
+              and "김민수" not in login_card_text(pg6) and "김하늘" not in login_card_text(pg6),
+              login_card_text(pg6)[:100].replace("\n", " "))
+        ok, o = no_overflow(pg6)
+        check("[실서버 모드] 1920×900 가로 넘침 0", ok, o)
+        sc6 = pg6.evaluate("({sh: document.documentElement.scrollHeight, ih: window.innerHeight})")
+        check("[실서버 모드] 1920×900 로그인 화면 세로 스크롤 0", sc6["sh"] <= sc6["ih"], sc6)
+
+        pg6.fill("#lgName", "없는사람")
+        pg6.fill("#lgCode", "3333")
+        pg6.click("#lgOpenBtn")
+        pg6.wait_for_timeout(500)
+        check("[실서버 모드] 없는 이름 안내 + 다른 학생 이름 비노출",
+              "등록되지 않은 이름이에요" in pg6.locator("#lgErr").inner_text() and pg6.locator(".fam-hd").count() == 0
+              and pg6.locator(".name-btn").count() == 0 and "김민수" not in login_card_text(pg6),
+              pg6.locator("#lgErr").inner_text())
+
+        pg6.fill("#lgName", "김민수")
+        pg6.fill("#lgCode", "2222")
+        pg6.click("#lgOpenBtn")
+        pg6.wait_for_selector("#lgDupes", timeout=6000)
+        pg6.wait_for_timeout(200)
+        dup6 = [re.sub(r"\s+", " ", t).strip() for t in pg6.locator("#lgDupes .name-btn").all_inner_texts()]
+        check("[실서버 모드] 동명이인 '김민수' → 후보 2명(3-2 · 4-1)만 표시", dup6 == ["3-2 김민수", "4-1 김민수"] and pg6.locator(".name-btn").count() == 2, dup6)
+        pg6.locator('#lgDupes .name-btn:has-text("4-1 김민수")').click()
+        pg6.wait_for_timeout(220)
+        pg6.click("#lgOpenBtn")
+        pg6.wait_for_selector(".fam-hd", timeout=8000)
+        pg6.wait_for_timeout(200)
+        check("[실서버 모드] '4-1 김민수' 선택 → 코드 2222로 로그인 성공",
+              "김민수의 알림장" in pg6.locator(".fam-hd h1").inner_text() and pg6.evaluate("window.__diaryApp.fam.student.name") == "4-1 김민수",
+              pg6.evaluate("window.__diaryApp.fam.student.name"))
+        logout_family(pg6)
+        pg6.wait_for_selector("#lgName", timeout=5000)
+        pg6.fill("#lgName", "김하늘")
+        pg6.fill("#lgCode", "3333")
+        pg6.click("#lgOpenBtn")
+        pg6.wait_for_selector(".fam-hd", timeout=8000)
+        pg6.wait_for_timeout(200)
+        check("[실서버 모드] 순수 이름 '김하늘' → 바로 로그인 성공",
+              "김하늘의 알림장" in pg6.locator(".fam-hd h1").inner_text() and pg6.evaluate("window.__diaryApp.fam.student.name") == "김하늘")
+        errs6 = [t for t in st6["console_err"] if not t.startswith("Failed to load resource")]
+        check("[실서버 모드] JS 콘솔 에러 0 · pageerror 0 · 실패 응답 0",
+              len(errs6) == 0 and len(st6["page_err"]) == 0 and len(st6["bad_resp"]) == 0,
+              (errs6[:2], st6["page_err"][:2], st6["bad_resp"][:2]))
+        c6.close()
 
         browser.close()
 

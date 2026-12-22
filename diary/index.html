@@ -537,6 +537,17 @@ body::before{
 .name-btn{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-height:46px;height:auto;padding:7px 17px;border-radius:17px;border:2px solid #F6D6E0;background:#FFF9FB;font-family:var(--font-note);font-weight:700;font-size:15px;color:var(--ink2);line-height:1.3;white-space:normal;max-width:100%;text-align:center;box-shadow:0 3px 0 #F5D7E1;transition:.12s}
 .name-btn:hover{border-color:#F6C2D3;background:#FFF6F9;transform:translateY(-1px)}
 .name-btn.on{background:linear-gradient(180deg,#FFF0F4,#FFD8E3);border-color:var(--mint);color:var(--mint-d);box-shadow:inset 0 2px 0 rgba(255,255,255,.75), 0 3px 0 #F2B3C6}
+.name-row{display:grid;gap:0}
+.name-row.shake{animation:shake .36s}
+.name-input{width:100%;height:52px;border-radius:18px;border:2px solid #F6D6E0;background:#FFF9FB;padding:0 16px;font-family:var(--font-note);font-weight:700;font-size:16px;color:var(--ink);outline:none;min-width:0}
+.name-input:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(236,122,154,.16)}
+.name-input::placeholder{color:var(--soft);font-weight:400}
+.name-step-hint{font-family:var(--font-note);font-size:12px;line-height:1.5;color:var(--muted);font-weight:400;margin:0}
+.name-step-hint b{color:var(--ink2);font-weight:700}
+.dup-box{margin-top:8px;background:linear-gradient(180deg,#FFF1F6,#FFE3ED);border:2px solid #F6C2D3;border-radius:18px;padding:11px 12px 12px;display:grid;gap:8px;box-shadow:0 3px 0 #F9D4DF}
+.dup-msg{font-family:var(--font-note);font-size:12.5px;font-weight:700;color:var(--mint-d);line-height:1.5}
+.dup-box .name-grid{gap:7px}
+.dup-box .name-btn{min-height:40px;padding:5px 14px;font-size:14px;background:#fff}
 .code-row{gap:9px}
 .code-input{height:52px;border-radius:18px;border:2px solid #F6D6E0;background:#FFF9FB;font-size:19px;letter-spacing:5px}
 .code-input:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(67,188,155,.16)}
@@ -1569,6 +1580,25 @@ create policy diary_media_delete on storage.objects
     if (m) return { grade: m[1].replace(/\s*[-–－]\s*/g, '-'), name: m[2].trim() };
     return { grade: '', name: s };
   }
+  // 이름 입력 매칭용 — "3-2 김하늘" · "3-2-5 박지호" · "3학년 2반 김하늘" · "김하늘" 모두 {grade, pureName}으로
+  function parseStudentName(v) {
+    let s = String(v == null ? '' : v).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+    const out = { grade: '', pureName: s.replace(/\s+/g, '') };
+    if (!s) return out;
+    const gm = s.match(/^(\d{1,2})\s*학년\s*(\d{1,2})\s*반(?:\s*(\d{1,3})\s*번)?\s*(.*)$/);
+    if (gm && gm[4]) {
+      out.grade = [gm[1], gm[2], gm[3]].filter(Boolean).join('-');
+      out.pureName = gm[4].replace(/\s+/g, '');
+      return out;
+    }
+    const gm2 = s.match(/^(\d{1,2})\s*[-–－]\s*(\d{1,2})(?:\s*[-–－]\s*(\d{1,4}))?\s*(.*)$/);
+    if (gm2 && gm2[4] && /[^\d\s\-–－]/.test(gm2[4])) {
+      out.grade = [gm2[1], gm2[2], gm2[3]].filter(Boolean).join('-');
+      out.pureName = gm2[4].replace(/\s+/g, '');
+      return out;
+    }
+    return out;
+  }
   function normalizeGrade(v) {
     let s = String(v == null ? '' : v).replace(/\u00a0/g, ' ').trim();
     if (!s) return '';
@@ -1601,7 +1631,12 @@ create policy diary_media_delete on storage.objects
     loginRole: 'parent', // 'parent' | 'student'
     classes: [],
     loginClassId: '',
-    loginStudentId: '',
+    loginName: '',        // 직접 입력한 학생 이름
+    loginStudents: null,  // 반 학생 배열 — 화면에 그리지 않고 메모리에서만 매칭
+    loginStudentsClassId: '',
+    loginDupes: [],       // 동명이인일 때만 보여 줄 후보
+    loginDupesFor: '',
+    loginPickId: '',      // 동명이인 후보 중 고른 학생 id
     loginCode: '',
     fam: null,           // { student, posts, role, code }
     teacherPw: null,
@@ -2348,11 +2383,15 @@ create policy diary_media_delete on storage.objects
     if (!cls && classes.length) { cls = classes[0]; App.loginClassId = cls.id; }
     if (!cls) App.loginClassId = '';
 
-    let students = [];
-    if (cls) {
-      try { students = await Backend.publicStudents(cls.id); } catch (e) { console.error(e); }
+    // 반 학생 배열은 화면에 절대 그리지 않고, 이름 입력 매칭용으로 메모리에만 둡니다.
+    if (cls && (App.loginStudentsClassId !== cls.id || !Array.isArray(App.loginStudents))) {
+      try {
+        App.loginStudents = await Backend.publicStudents(cls.id);
+        App.loginStudentsClassId = cls.id;
+      } catch (e) { console.error(e); App.loginStudents = null; App.loginStudentsClassId = ''; }
     }
-    if (!students.some((s) => s.id === App.loginStudentId)) App.loginStudentId = '';
+    if (!cls) { App.loginStudents = null; App.loginStudentsClassId = ''; }
+    const dupes = (Array.isArray(App.loginDupes) && App.loginDupesFor && App.loginDupesFor === String(App.loginName || '').replace(/\s+/g, ' ').trim()) ? App.loginDupes : [];
 
     const hero = '<section class="hero">' +
       '<span class="tape tape-l" aria-hidden="true"></span><span class="tape tape-r" aria-hidden="true"></span>' +
@@ -2372,17 +2411,24 @@ create policy diary_media_delete on storage.objects
       '<button type="button" class="role-btn ' + (App.loginRole === 'parent' ? 'on' : '') + '" data-act="lg-role" data-role="parent">👨‍👩‍👧 학부모</button>' +
       '<button type="button" class="role-btn ' + (App.loginRole === 'student' ? 'on' : '') + '" data-act="lg-role" data-role="student">🧒 학생</button>' +
       '</div>' +
-      '<div class="step">' +
+      '<div class="step" id="lgClassRow">' +
       '<div class="step-hd"><span class="step-n">1</span><label for="lgClass">반 선택</label></div>' +
       (classes.length
         ? '<select class="sel" id="lgClass">' + classes.map((c) => '<option value="' + esc(c.id) + '"' + (cls && c.id === cls.id ? ' selected' : '') + '>' + esc(c.name) + ' (' + (c.studentCount != null ? c.studentCount : 0) + '명)</option>').join('') + '</select>'
         : '<div class="empty-inline">아직 등록된 반이 없어요. 선생님께 문의해 주세요.<br><small>(선생님은 <b>선생님</b> 탭에서 들어가 첫 반을 만들 수 있어요)</small></div>') +
       '</div>' +
       '<div class="step">' +
-      '<div class="step-hd"><span class="step-n">2</span><label>이름 선택</label></div>' +
-      (students.length
-        ? '<div class="name-grid" id="lgNames">' + students.map((s) => '<button type="button" class="name-btn' + (s.id === App.loginStudentId ? ' on' : '') + '" data-act="lg-name" data-student="' + esc(s.id) + '">' + gradeNameHtml(s.name) + '</button>').join('') + '</div>'
-        : '<div class="empty-inline">' + (cls ? '이 반에 등록된 학생이 없어요.' : '반을 먼저 선택해 주세요.') + '</div>') +
+      '<div class="step-hd"><span class="step-n">2</span><label for="lgName">학생 이름</label></div>' +
+      '<div class="name-row" id="lgNameRow">' +
+      '<input class="name-input" id="lgName" type="text" autocomplete="off" maxlength="30" placeholder="예: 김하늘" value="' + esc(App.loginName || '') + '" aria-label="학생 이름">' +
+      '</div>' +
+      '<p class="name-step-hint">이름을 직접 적어 주세요. <b>학년·반</b>을 함께 적어도 돼요 (예: 3-2 홍길동).</p>' +
+      (dupes.length
+        ? '<div class="dup-box" id="lgDupes">' +
+          '<div class="dup-msg">👯 같은 이름의 친구가 있어요. 학년·반을 선택해 주세요!</div>' +
+          '<div class="name-grid" id="lgDupeNames">' + dupes.map((s) => '<button type="button" class="name-btn' + (s.id === App.loginPickId ? ' on' : '') + '" data-act="lg-pick" data-student="' + esc(s.id) + '">' + gradeNameHtml(s.name) + '</button>').join('') + '</div>' +
+          '</div>'
+        : '') +
       '</div>' +
       '<div class="step">' +
       '<div class="step-hd"><span class="step-n">3</span><label for="lgCode">개인 입장 코드</label></div>' +
@@ -2796,35 +2842,93 @@ create policy diary_media_delete on storage.objects
   async function showLogin() {
     App.view = 'login';
     App.fam = null;
+    App.loginStudents = null; App.loginStudentsClassId = '';
+    App.loginDupes = []; App.loginDupesFor = ''; App.loginPickId = '';
     try { App.classes = await Backend.publicClasses(); } catch (e) { console.error(e); App.classes = []; }
     await render();
   }
   function logout() {
     App.fam = null; App.teacherPw = null; App.tch = null;
-    App.loginCode = ''; App.loginStudentId = ''; App.loginRole = 'parent';
+    App.loginCode = ''; App.loginName = ''; App.loginPickId = ''; App.loginDupes = []; App.loginDupesFor = ''; App.loginRole = 'parent';
+    App.loginStudents = null; App.loginStudentsClassId = '';
     App.view = 'login'; App.view = 'login';
     App.tFilterPending = false; App.tSearch = ''; App.tClassId = ''; App.tStudentId = '';
     clearDraft('fam'); clearDraft('tch');
     App.draftText = { fam: '', tch: '' };
   }
 
+  async function loadLoginStudents(cls) {
+    if (!cls) return [];
+    if (Array.isArray(App.loginStudents) && App.loginStudentsClassId === cls.id) return App.loginStudents;
+    const list = await Backend.publicStudents(cls.id);
+    App.loginStudents = Array.isArray(list) ? list : [];
+    App.loginStudentsClassId = cls.id;
+    return App.loginStudents;
+  }
+
   async function doFamilyLogin() {
     const errEl = document.getElementById('lgErr');
-    const setErr = (msg, shake) => {
+    const shake = (id) => { const row = document.getElementById(id); if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); } };
+    const setErr = (msg, shakeId) => {
       if (errEl) errEl.textContent = msg;
-      if (shake) { const row = document.getElementById('lgCodeRow'); if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); } }
+      if (shakeId) shake(shakeId);
     };
     const cls = App.classes.find((c) => c.id === App.loginClassId);
-    if (!cls) { setErr('반을 먼저 선택해 주세요.'); return; }
-    if (!App.loginStudentId) { setErr('이름을 눌러 선택해 주세요.'); return; }
+    if (!cls) { setErr('반을 먼저 선택해 주세요.', 'lgClassRow'); return; }
+
+    const nameEl = document.getElementById('lgName');
+    const rawName = String(nameEl ? nameEl.value : (App.loginName || '')).replace(/\s+/g, ' ').trim();
+    App.loginName = rawName;
+    if (!rawName) { setErr('학생 이름을 입력해 주세요.', 'lgNameRow'); return; }
+
+    let students = [];
+    try { students = await loadLoginStudents(cls); }
+    catch (e) { console.error(e); setErr('연결에 문제가 있어요. 잠시 뒤 다시 시도해 주세요.'); return; }
+
+    // 입력한 이름을 반 학생 배열(메모리)에서만 대조 — 다른 학생 이름은 절대 화면에 보여 주지 않아요.
+    const pin = parseStudentName(rawName);
+    const cands = (students || []).filter((s) => {
+      const p = parseStudentName(s.name);
+      if (pin.grade) return p.grade === pin.grade && p.pureName === pin.pureName;
+      return p.pureName === pin.pureName;
+    });
+
+    if (!cands.length) {
+      App.loginDupes = []; App.loginDupesFor = ''; App.loginPickId = '';
+      const box = document.getElementById('lgDupes'); if (box) box.remove();
+      setErr('등록되지 않은 이름이에요. 반과 이름을 다시 확인해 주세요.', 'lgNameRow');
+      return;
+    }
+
+    let target = null;
+    if (cands.length > 1) {
+      // 동명이인 — 그때만 후보(학년·반)를 보여 주고 하나를 고르게 합니다.
+      const picked = cands.find((c) => c.id === App.loginPickId) || null;
+      if (!picked) {
+        const shownSame = Array.isArray(App.loginDupes) && App.loginDupesFor === rawName && App.loginDupes.length === cands.length && App.loginDupes.every((d) => cands.some((c) => c.id === d.id));
+        App.loginDupes = cands.slice(); App.loginDupesFor = rawName; App.loginPickId = '';
+        if (!shownSame) {
+          await render();
+          const e2 = document.getElementById('lgErr'); if (e2) e2.textContent = '';
+          return;
+        }
+        setErr('같은 이름의 친구가 있어요. 아래에서 학년·반을 선택해 주세요!', 'lgNameRow');
+        return;
+      }
+      target = picked;
+    } else {
+      target = cands[0];
+      App.loginDupes = []; App.loginDupesFor = ''; App.loginPickId = '';
+    }
+
     const code = ((document.getElementById('lgCode') || {}).value || App.loginCode || '').trim();
-    if (!/^\d{4,6}$/.test(code)) { setErr('개인 입장 코드 4~6자리 숫자를 입력해 주세요.', true); return; }
+    if (!/^\d{4,6}$/.test(code)) { setErr('개인 입장 코드 4~6자리 숫자를 입력해 주세요.', 'lgCodeRow'); return; }
     const btn = document.getElementById('lgOpenBtn');
     if (btn) { btn.disabled = true; btn.textContent = '여는 중…'; }
     try {
-      const res = await Backend.login(App.loginStudentId, code, App.loginRole);
+      const res = await Backend.login(target.id, code, App.loginRole);
       if (!res || !res.ok) {
-        setErr('입장 코드가 일치하지 않아요. 선생님께 받은 4자리 코드를 확인해 주세요.', true);
+        setErr('입장 코드가 일치하지 않아요. 선생님께 받은 4자리 코드를 확인해 주세요.', 'lgCodeRow');
         if (btn) { btn.disabled = false; btn.textContent = '알림장 열기'; }
         return;
       }
@@ -3712,7 +3816,14 @@ create policy diary_media_delete on storage.objects
       /* 로그인 */
       case 'lg-tab': App.loginTab = el.dataset.tab === 'teacher' ? 'teacher' : 'family'; await render(); break;
       case 'lg-role': App.loginRole = el.dataset.role === 'student' ? 'student' : 'parent'; await render(); break;
-      case 'lg-name': App.loginStudentId = el.dataset.student || ''; await render(); break;
+      case 'lg-name': case 'lg-pick': {
+        const id = el.dataset.student || '';
+        if (!Array.isArray(App.loginDupes) || !App.loginDupes.some((d) => d.id === id)) break;
+        App.loginPickId = App.loginPickId === id ? '' : id;
+        await render();
+        const e2 = document.getElementById('lgErr'); if (e2) e2.textContent = '';
+        break;
+      }
       case 'lg-open': await doFamilyLogin(); break;
       case 'lg-teacher-open': await doTeacherLogin(); break;
 
@@ -3795,7 +3906,7 @@ create policy diary_media_delete on storage.objects
   document.addEventListener('change', async (e) => {
     const t = e.target;
     if (!t) return;
-    if (t.id === 'lgClass') { App.loginClassId = t.value; App.loginStudentId = ''; App.loginCode = ''; await render(); return; }
+    if (t.id === 'lgClass') { App.loginClassId = t.value; App.loginPickId = ''; App.loginDupes = []; App.loginDupesFor = ''; App.loginStudents = null; App.loginStudentsClassId = ''; App.loginCode = ''; await render(); return; }
     if (t.id === 'famPhotoInput') { await handlePhotoFiles('fam', t.files); t.value = ''; return; }
     if (t.id === 'famVideoInput') { handleVideoFile('fam', t.files && t.files[0]); t.value = ''; return; }
     if (t.id === 'tchPhotoInput') { await handlePhotoFiles('tch', t.files); t.value = ''; return; }
@@ -3807,6 +3918,15 @@ create policy diary_media_delete on storage.objects
   document.addEventListener('input', (e) => {
     const t = e.target;
     if (!t) return;
+    if (t.id === 'lgName') {
+      App.loginName = t.value;
+      if ((App.loginDupes && App.loginDupes.length) || App.loginPickId || App.loginDupesFor) {
+        App.loginDupes = []; App.loginDupesFor = ''; App.loginPickId = '';
+        const box = document.getElementById('lgDupes'); if (box) box.remove();
+      }
+      const err = document.getElementById('lgErr'); if (err) err.textContent = '';
+      return;
+    }
     if (t.id === 'lgCode') {
       const v = String(t.value || '').replace(/[^\d]/g, '').slice(0, 6);
       if (t.value !== v) t.value = v;
@@ -3833,6 +3953,7 @@ create policy diary_media_delete on storage.objects
     const t = e.target;
     if (!t) return;
     if (e.key === 'Enter') {
+      if (t.id === 'lgName') { e.preventDefault(); await doFamilyLogin(); return; }
       if (t.id === 'lgCode') { e.preventDefault(); await doFamilyLogin(); return; }
       if (t.id === 'lgPw') { e.preventDefault(); await doTeacherLogin(); return; }
       if (t.id === 'dlgInput') return;
