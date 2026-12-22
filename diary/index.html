@@ -1,0 +1,3230 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📒 하니쌤 교실 알림장</title>
+<meta name="description" content="하니쌤 컴퓨터 교실의 1:1 교실 알림장 — 학생·학부모는 반과 이름, 개인 입장 코드로 들어와 선생님의 알림장을 확인하고 답장을 남겨요. 학생은 수업 작품 사진·영상을 올리고, 선생님이 승인하면 부모님께 보여요.">
+<meta name="theme-color" content="#FFFBF4">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23E4F6EF'/><text x='50' y='74' font-size='56' text-anchor='middle'>📒</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════════════════════
+   📒 하니쌤 교실 알림장 (/diary/) — 키즈노트 느낌 1:1 교실 알림장
+   크림 · 민트 · 살구 파스텔 / 둥근 카드 UI / 반응형
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --ink:#3E3548; --ink2:#5C5269; --muted:#8E849C; --soft:#B9B0C7;
+  --cream:#FFFBF4; --paper:#FFFFFF; --line:#F1E7DA;
+  --mint:#35A487; --mint-d:#237A64; --mint-soft:#E4F6EF; --mint-line:#BFE7DA;
+  --apricot:#FF9F6E; --apricot-d:#B5612E; --apricot-soft:#FFF0E3; --apricot-line:#FFD9BF;
+  --sky:#5C9FE8; --sky-soft:#EAF3FE;
+  --rose:#E8637F; --rose-d:#C9385A; --rose-soft:#FFEDF1;
+  --yellow-soft:#FFF7DD;
+  --shadow:0 14px 34px rgba(110,82,60,.10);
+  --shadow-sm:0 5px 14px rgba(110,82,60,.08);
+  --radius:24px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:"Noto Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  color:var(--ink); letter-spacing:-.2px; -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(900px 500px at 6% -8%, #E1F6ED 0, transparent 60%),
+    radial-gradient(900px 520px at 102% -2%, #FFEEDD 0, transparent 58%),
+    radial-gradient(820px 520px at 50% 112%, #FFF4D6 0, transparent 55%),
+    var(--cream);
+  background-attachment:fixed;
+  min-height:100vh;
+  min-height:100dvh;
+}
+button,input,select,textarea{font-family:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:disabled{opacity:.6;cursor:default}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4,p{margin:0}
+img,video{max-width:100%}
+
+/* ── 상단 머리글 ─────────────────────────────────────── */
+.top{position:sticky;top:0;z-index:60;background:rgba(255,251,244,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1.5px solid var(--line)}
+.top-in{max-width:1580px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:9px 22px;min-height:64px}
+.logo{display:flex;align-items:center;gap:11px;min-width:0;flex:0 1 auto}
+.logo-ico{width:42px;height:42px;flex:0 0 auto;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(145deg,#D8F5EA,#B9EAD9);box-shadow:0 6px 14px rgba(53,164,135,.22)}
+.logo-txt{display:flex;flex-direction:column;min-width:0}
+.logo-txt b{font-size:18px;font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo-txt i{font-style:normal;font-size:11.5px;color:var(--muted);font-weight:700;white-space:nowrap;margin-top:2px}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.mode-badge{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 13px;border-radius:999px;font-size:12.5px;font-weight:800;border:1.5px solid transparent;line-height:1.2}
+.mode-badge.local{background:var(--apricot-soft);color:var(--apricot-d);border-color:var(--apricot-line)}
+.mode-badge.local::before{content:"";width:8px;height:8px;border-radius:50%;background:#FF9F6E;box-shadow:0 0 0 3px rgba(255,159,110,.25);flex:0 0 auto}
+.mode-badge.server{background:var(--mint-soft);color:var(--mint-d);border-color:var(--mint-line)}
+
+/* ── 공용 ────────────────────────────────────────────── */
+.page{max-width:1160px;margin:0 auto;padding:30px 22px 64px}
+.fam-wrap{max-width:900px;margin:0 auto;padding:24px 18px 70px}
+.tch-wrap{max-width:1580px;margin:0 auto;padding:18px 22px 60px}
+.ghost-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 14px;border-radius:13px;background:#fff;border:1.5px solid var(--line);font-size:13px;font-weight:800;color:var(--ink2);box-shadow:var(--shadow-sm);white-space:nowrap}
+.ghost-btn:hover{background:#FBF6EE}
+.big-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:50px;padding:0 22px;border-radius:15px;background:var(--mint);color:#fff;font-size:15.5px;font-weight:900;box-shadow:0 8px 18px rgba(53,164,135,.26);transition:transform .08s;white-space:nowrap}
+.big-btn:active{transform:translateY(1px)}
+.big-btn.alt{background:var(--apricot);box-shadow:0 8px 18px rgba(255,159,110,.32)}
+.mini-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:40px;padding:0 15px;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-size:13px;font-weight:800;color:var(--ink2);white-space:nowrap}
+.mini-btn:hover{background:#FBF6EE}
+.mini-btn.mint{background:var(--mint);border-color:var(--mint);color:#fff}
+.mini-btn.mint:hover{filter:brightness(.97)}
+.mini-btn.danger{background:#fff;border-color:#FFC7D3;color:var(--rose-d)}
+.mini-btn.danger:hover{background:var(--rose-soft)}
+.mini-btn.sm{height:34px;padding:0 11px;font-size:12px;border-radius:10px}
+.lnk{font-size:12.5px;font-weight:800;color:var(--muted);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.lnk:hover{color:var(--ink)}
+.lnk.danger{color:var(--rose-d)}
+.note{font-size:12.5px;line-height:1.65;color:var(--muted);font-weight:600}
+.hint{font-size:12px;line-height:1.55;color:var(--muted);font-weight:600}
+.hint2{font-size:12px;color:var(--muted);font-weight:700;margin-top:8px}
+.hint2 b{color:var(--apricot-d)}
+.inp{height:42px;border-radius:12px;border:1.5px solid var(--line);background:#FFFDF9;padding:0 12px;font-size:13.5px;font-weight:700;outline:none;min-width:0;width:100%}
+.inp:focus{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint-soft)}
+.inp.code{letter-spacing:1.5px;font-variant-numeric:tabular-nums;max-width:170px}
+.inp.sm{height:34px;font-size:12.5px;border-radius:10px;max-width:120px}
+.empty-mini{font-size:12.5px;color:var(--muted);font-weight:700;padding:12px 4px;text-align:center}
+.empty-cell{text-align:center;color:var(--muted);font-weight:700;font-size:12.5px;padding:18px 8px !important}
+.empty-inline{font-size:12.5px;color:var(--muted);font-weight:700;background:#FBF6EE;border-radius:13px;padding:12px;text-align:center;line-height:1.5}
+.empty{background:#fff;border-radius:26px;border:1.5px solid #fff;box-shadow:var(--shadow-sm);padding:34px 20px;text-align:center;display:grid;gap:6px;justify-items:center}
+.empty-ico{font-size:44px}
+.empty b{font-size:16px;font-weight:900}
+.empty p{font-size:13px;color:var(--muted);font-weight:600;line-height:1.55}
+.empty.big-empty{padding:56px 20px;gap:10px}
+
+/* ── 로그인 화면 ─────────────────────────────────────── */
+.login-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:26px;align-items:stretch}
+.hero{position:relative;border-radius:32px;padding:38px 36px;background:linear-gradient(160deg,#E5F8F0 0%,#F2FBF6 46%,#FFF4E5 100%);border:1.5px solid #fff;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;justify-content:center;min-height:600px}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:270px;height:270px;border-radius:50%;background:radial-gradient(circle,#FFE2C5 0,transparent 70%);pointer-events:none}
+.hero-tag{display:inline-flex;align-self:flex-start;background:#fff;border:1.5px solid var(--mint-line);color:var(--mint-d);font-weight:800;font-size:13px;padding:6px 14px;border-radius:999px;box-shadow:var(--shadow-sm)}
+.hero h1{font-size:46px;line-height:1.2;font-weight:900;letter-spacing:-1.8px;margin-top:20px}
+.hero h1 em{font-style:normal;color:var(--mint)}
+.hero p{font-size:15.5px;line-height:1.66;color:var(--ink2);margin-top:16px;max-width:430px;font-weight:600}
+.hero-points{display:grid;gap:9px;margin-top:28px;max-width:440px;position:relative;z-index:2}
+.hero-point{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.82);border:1.5px solid #fff;border-radius:16px;padding:11px 14px;font-size:14px;font-weight:700;color:var(--ink2);box-shadow:var(--shadow-sm)}
+.hero-point b{font-size:19px;flex:0 0 auto}
+.hero-point span b{font-size:14px;color:var(--ink)}
+.hero-art{position:absolute;right:22px;top:28px;width:150px;height:150px;pointer-events:none}
+.hero-art .st{position:absolute;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 10px 24px rgba(110,82,60,.16)}
+.hero-art .s1{width:74px;height:74px;font-size:38px;right:6px;top:2px;background:#F1FBF5;animation:bob 3.6s ease-in-out infinite}
+.hero-art .s2{width:54px;height:54px;font-size:27px;right:84px;top:66px;background:#FFF5E8;animation:bob 4.2s ease-in-out .4s infinite}
+.hero-art .s3{width:48px;height:48px;font-size:24px;right:8px;top:96px;background:#EEF6FF;animation:bob 3.9s ease-in-out .8s infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.login-card{background:var(--paper);border-radius:32px;border:1.5px solid #fff;box-shadow:var(--shadow);padding:26px 26px 24px;display:flex;flex-direction:column;min-width:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#F7F1E8;border-radius:17px;padding:5px;gap:5px}
+.seg button{height:46px;border-radius:13px;font-size:14.5px;font-weight:800;color:var(--muted);transition:.15s;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 4px 12px rgba(110,82,60,.14)}
+.lg-body{margin-top:18px;display:grid;gap:15px}
+.role-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.role-btn{height:44px;border-radius:14px;border:1.5px solid var(--line);background:#FFFDF9;font-size:14px;font-weight:800;color:var(--muted);white-space:nowrap}
+.role-btn.on{background:var(--apricot-soft);border-color:var(--apricot);color:var(--apricot-d);box-shadow:inset 0 0 0 1px var(--apricot)}
+.step{display:grid;gap:8px}
+.step-hd{display:flex;align-items:center;gap:8px}
+.step-n{width:23px;height:23px;border-radius:50%;background:var(--mint-soft);color:var(--mint-d);display:grid;place-items:center;font-size:12px;font-weight:900;flex:0 0 auto}
+.step-hd label{font-size:13.5px;font-weight:800;color:var(--ink2)}
+.sel{width:100%;height:50px;border-radius:15px;border:1.5px solid var(--line);background:#FFFDF9;padding:0 14px;font-size:15.5px;font-weight:700;outline:none}
+.sel:focus{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint-soft)}
+.name-grid{display:flex;flex-wrap:wrap;gap:8px}
+.name-btn{height:44px;padding:0 17px;border-radius:14px;border:1.5px solid var(--line);background:#FFFDF9;font-size:15px;font-weight:800;color:var(--ink2)}
+.name-btn:hover{border-color:var(--mint-line)}
+.name-btn.on{background:var(--mint-soft);border-color:var(--mint);color:var(--mint-d);box-shadow:inset 0 0 0 1px var(--mint)}
+.code-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.code-input{height:50px;border-radius:15px;border:1.5px solid var(--line);background:#FFFDF9;padding:0 15px;font-size:18px;font-weight:900;letter-spacing:5px;font-variant-numeric:tabular-nums;outline:none;min-width:0;width:100%}
+.code-input:focus{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint-soft)}
+.code-input.pw{letter-spacing:2px;font-size:16px}
+.code-input::placeholder{letter-spacing:1px;font-weight:700;font-size:15px;color:var(--soft)}
+.code-input.pw::placeholder{letter-spacing:1px}
+.code-row.shake{animation:shake .36s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.lg-err{font-size:13px;font-weight:800;color:var(--rose-d);min-height:18px;line-height:1.4}
+.sample-hint{background:var(--yellow-soft);border:1.5px dashed #EDCF7F;border-radius:14px;padding:10px 14px;font-size:12.5px;color:#846517;font-weight:700;line-height:1.6}
+.sample-hint b{color:#6E5210}
+.tch-intro{font-size:13px;line-height:1.65;color:var(--ink2);font-weight:600;background:#FBF6EE;border-radius:14px;padding:12px 14px}
+
+/* ── 가정(학생·학부모) 화면 ─────────────────────────── */
+.fam-hd{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#EAF9F3,#FFF6EA);border:1.5px solid #fff;border-radius:28px;padding:18px 20px;box-shadow:var(--shadow-sm);flex-wrap:wrap}
+.fam-av{width:58px;height:58px;border-radius:20px;display:grid;place-items:center;font-size:30px;background:#fff;box-shadow:var(--shadow-sm);flex:0 0 auto}
+.fam-ttl{min-width:0;flex:1 1 auto}
+.fam-hd h1{font-size:22px;font-weight:900;letter-spacing:-.6px}
+.fam-hd .sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);font-weight:700;margin-top:4px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:800;background:#fff;border:1.5px solid var(--line);color:var(--ink2);white-space:nowrap}
+.chip.mint{background:var(--mint-soft);border-color:var(--mint-line);color:var(--mint-d)}
+.chip.apricot{background:var(--apricot-soft);border-color:var(--apricot-line);color:var(--apricot-d)}
+.fam-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.stat{background:#fff;border-radius:20px;border:1.5px solid #fff;box-shadow:var(--shadow-sm);padding:12px 14px;display:flex;align-items:center;gap:10px;min-width:0}
+.stat .ico{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+.stat .ico.mint{background:var(--mint-soft)}
+.stat .ico.apricot{background:var(--apricot-soft)}
+.stat .ico.sky{background:var(--sky-soft)}
+.stat b{display:block;font-size:20px;font-weight:900;line-height:1.1}
+.stat .lb{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:2px}
+.compose{background:#fff;border-radius:26px;border:1.5px solid #fff;box-shadow:var(--shadow);padding:18px;margin-top:16px}
+.compose h2{font-size:16px;font-weight:900;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.compose .hint{margin-top:5px}
+.ta{width:100%;min-height:86px;border-radius:16px;border:1.5px solid var(--line);background:#FFFDF9;padding:12px 14px;font-size:15px;font-weight:600;line-height:1.55;resize:vertical;outline:none;margin-top:10px;display:block}
+.ta:focus{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint-soft)}
+.ta.sm{min-height:96px;font-size:13px;margin-top:6px}
+.attach-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.att-btn{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:13px;border:1.5px solid var(--line);background:#FFFDF9;font-size:13.5px;font-weight:800;color:var(--ink2)}
+.att-btn:hover{border-color:var(--mint-line);background:var(--mint-soft)}
+.att-btn small{font-size:11.5px;color:var(--muted);font-weight:700}
+.previews{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.pv{position:relative;width:112px;height:112px;border-radius:15px;overflow:hidden;background:#F4EFE8;border:1.5px solid var(--line)}
+.pv img{width:100%;height:100%;object-fit:cover;display:block}
+.pv.pv-vid{width:196px}
+.pv video{width:100%;height:100%;object-fit:cover;background:#222;display:block}
+.pvx{position:absolute;top:5px;right:5px;width:25px;height:25px;border-radius:50%;background:rgba(40,30,50,.72);color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center}
+.pvtag{position:absolute;left:5px;bottom:5px;background:rgba(40,30,50,.66);color:#fff;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:7px}
+.compose-foot{display:flex;justify-content:flex-end;margin-top:12px}
+.tl{margin-top:18px;display:grid;gap:14px}
+.tl-hd{display:flex;align-items:center;gap:8px;margin-top:22px}
+.tl-hd h2{font-size:17px;font-weight:900}
+.tl-hd .cnt{font-size:12.5px;color:var(--muted);font-weight:800}
+.post{background:#fff;border-radius:26px;border:1.5px solid #fff;box-shadow:var(--shadow);padding:18px 18px 14px;min-width:0}
+.post-hd{display:flex;align-items:center;gap:10px;min-width:0}
+.avatar{width:44px;height:44px;border-radius:16px;display:grid;place-items:center;font-size:22px;flex:0 0 auto}
+.avatar.teacher{background:var(--mint-soft)}
+.avatar.student{background:var(--apricot-soft)}
+.who{display:flex;flex-direction:column;min-width:0}
+.who b{font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:11px;font-weight:800;color:var(--muted)}
+.post-hd time{margin-left:auto;font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap;flex:0 0 auto}
+.post-body{margin-top:12px;font-size:15px;line-height:1.72;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.media{margin-top:12px;display:grid;gap:10px;min-width:0}
+.mgrid{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:580px}
+.mgrid.n1{grid-template-columns:minmax(0,1fr);max-width:480px}
+.mimg{display:block;border-radius:17px;overflow:hidden;background:#F4EFE8;border:1.5px solid var(--line);padding:0;width:100%;aspect-ratio:4/3}
+.mimg img{width:100%;height:100%;object-fit:cover;display:block}
+.mvid video{width:100%;max-height:440px;border-radius:17px;background:#111;display:block}
+.post-foot{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1.5px dashed var(--line);flex-wrap:wrap}
+.seen-btn{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 17px;border-radius:14px;border:1.5px solid var(--mint);background:#fff;color:var(--mint-d);font-size:14px;font-weight:900}
+.seen-btn:hover{background:var(--mint-soft)}
+.seen-btn.on{background:var(--mint);color:#fff}
+.seen-at{font-size:12px;font-weight:700;color:var(--muted)}
+.seen-ok{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;background:var(--mint-soft);color:var(--mint-d);font-size:12px;font-weight:800}
+.seen-wait{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;background:var(--apricot-soft);color:var(--apricot-d);font-size:12px;font-weight:800}
+.replies{margin-top:10px;display:grid;gap:8px}
+.reply{display:flex;align-items:flex-start;gap:8px;background:#FBF7F1;border-radius:15px;padding:9px 11px;min-width:0}
+.reply.parent{background:#FFF3EC}
+.reply.teacher{background:#EEF9F4}
+.rav{flex:0 0 auto;font-size:16px;line-height:1.35}
+.reply .rbody{min-width:0;flex:1 1 auto}
+.reply .rmeta{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.reply b{font-size:12.5px;font-weight:900}
+.reply .rtag{font-size:10.5px;font-weight:800;color:var(--muted);background:#fff;border-radius:999px;padding:1px 7px}
+.reply time{font-size:11px;color:var(--muted);font-weight:700}
+.reply p{font-size:13.5px;font-weight:500;line-height:1.55;margin-top:2px;overflow-wrap:anywhere;white-space:pre-wrap}
+.reply .rdel{flex:0 0 auto}
+.replybox{display:flex;gap:8px;margin-top:2px;min-width:0}
+.replybox input{flex:1 1 auto;min-width:0;height:46px;border-radius:14px;border:1.5px solid var(--line);background:#FFFDF9;padding:0 13px;font-size:14px;font-weight:600;outline:none}
+.replybox input:focus{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint-soft)}
+.replybox button{flex:0 0 auto;height:46px;padding:0 17px;border-radius:14px;background:var(--ink);color:#fff;font-size:13.5px;font-weight:900}
+.replybox button.mint{background:var(--mint)}
+
+/* ── 선생님 화면 ─────────────────────────────────────── */
+.tch-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ctabs{display:flex;gap:8px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+.ctab{display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 16px;border-radius:14px;background:#fff;border:1.5px solid var(--line);font-size:14.5px;font-weight:800;color:var(--ink2);box-shadow:var(--shadow-sm);white-space:nowrap}
+.ctab:hover{border-color:var(--mint-line)}
+.ctab.on{background:var(--mint);border-color:var(--mint);color:#fff}
+.ctab i{font-style:normal;font-size:11.5px;font-weight:800;background:rgba(0,0,0,.07);border-radius:999px;padding:2px 7px}
+.ctab.on i{background:rgba(255,255,255,.26)}
+.tch-grid{display:grid;grid-template-columns:292px minmax(0,1fr);gap:16px;align-items:start}
+.tch-side{position:sticky;top:78px;background:#fff;border-radius:26px;border:1.5px solid #fff;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.side-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.side-hd h3{font-size:15px;font-weight:900}
+.side-hd .cnt{font-size:12px;color:var(--muted);font-weight:800}
+.search{height:42px;border-radius:13px;border:1.5px solid var(--line);background:#FFFDF9;padding:0 12px;font-size:13.5px;font-weight:600;outline:none;width:100%}
+.search:focus{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint-soft)}
+.stu-list{display:flex;flex-direction:column;gap:5px;max-height:calc(100vh - 260px);overflow:auto;padding-right:2px}
+.stu{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:15px;border:1.5px solid transparent;text-align:left;width:100%;min-width:0}
+.stu:hover{background:#FBF7F1}
+.stu.on{background:var(--mint-soft);border-color:var(--mint-line)}
+.stu-av{width:34px;height:34px;border-radius:12px;background:#FFF3E7;display:grid;place-items:center;font-size:17px;flex:0 0 auto}
+.stu-name{font-size:14px;font-weight:800;flex:0 0 auto;white-space:nowrap}
+.badges{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.b{font-style:normal;font-size:10.5px;font-weight:900;padding:3px 7px;border-radius:999px;white-space:nowrap}
+.b.unseen{background:var(--apricot-soft);color:var(--apricot-d);border:1px solid var(--apricot-line)}
+.b.reply{background:var(--rose-soft);color:var(--rose-d);border:1px solid #FFD0DA}
+.tch-main{min-width:0;display:grid;gap:14px}
+.stu-hd{background:linear-gradient(135deg,#EAF9F3,#FFF6EA);border-radius:26px;border:1.5px solid #fff;box-shadow:var(--shadow-sm);padding:16px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.stu-hd .sh-av{width:52px;height:52px;border-radius:18px;background:#fff;display:grid;place-items:center;font-size:26px;flex:0 0 auto;box-shadow:var(--shadow-sm)}
+.stu-hd h2{font-size:21px;font-weight:900;letter-spacing:-.4px}
+.stu-hd .meta{font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px}
+.code-pill{margin-left:auto;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 12px;border-radius:13px;background:#fff;border:1.5px solid var(--line);font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+.code-pill b{font-family:ui-monospace,"D2Coding","Noto Sans Mono",monospace;letter-spacing:2px;font-size:15px;color:var(--ink)}
+.recip-row{display:flex;align-items:center;gap:7px;margin-top:10px;flex-wrap:wrap}
+.rchip{height:36px;padding:0 13px;border-radius:11px;border:1.5px solid var(--line);background:#FFFDF9;font-size:12.5px;font-weight:800;color:var(--ink2);white-space:nowrap}
+.rchip.on{background:var(--apricot-soft);border-color:var(--apricot);color:var(--apricot-d)}
+.recip-note{font-size:12px;font-weight:700;color:var(--apricot-d)}
+
+/* ── 설정 모달 ───────────────────────────────────────── */
+.modal-back{position:fixed;inset:0;z-index:100;background:rgba(56,42,64,.42);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal{background:#FFFDF8;border-radius:28px;box-shadow:0 30px 70px rgba(40,25,50,.3);width:min(1100px,100%);height:min(830px,94vh);display:flex;flex-direction:column;overflow:hidden;border:1.5px solid #fff}
+.modal-hd{display:flex;align-items:center;gap:10px;padding:15px 20px;border-bottom:1.5px solid var(--line);background:#fff;flex:0 0 auto}
+.modal-hd h2{font-size:18px;font-weight:900}
+.mh-ico{width:36px;height:36px;border-radius:12px;background:var(--mint-soft);display:grid;place-items:center;font-size:18px}
+.modal-x{margin-left:auto;width:38px;height:38px;border-radius:12px;background:#F6F1EA;font-size:15px;font-weight:900;display:grid;place-items:center}
+.modal-bd{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:200px minmax(0,1fr)}
+.modal-bd.solo{grid-template-columns:minmax(0,1fr)}
+.st-nav{padding:14px 10px;background:#FBF6EE;border-right:1.5px solid var(--line);display:flex;flex-direction:column;gap:4px;overflow:auto}
+.st-tab{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border-radius:12px;font-size:13.5px;font-weight:800;color:var(--ink2);text-align:left;white-space:nowrap}
+.st-tab:hover{background:#F4EDE1}
+.st-tab.on{background:#fff;color:var(--mint-d);box-shadow:var(--shadow-sm)}
+.st-body{overflow:auto;padding:20px 22px 28px;min-width:0}
+.panel{display:grid;gap:12px;min-width:0}
+.panel h3{font-size:18px;font-weight:900}
+.panel .sub-hd{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:900;color:var(--ink2)}
+.panel .sub-hd span{font-size:11.5px;font-weight:800;color:var(--muted)}
+.roster-grid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+.rc-col{display:grid;gap:9px;min-width:0}
+.cls-list{display:grid;gap:5px}
+.cls-row{display:flex;align-items:center;gap:4px;border-radius:13px;border:1.5px solid var(--line);background:#fff;padding:3px 5px}
+.cls-row.on{border-color:var(--mint);background:var(--mint-soft)}
+.cls-pick{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;height:38px;padding:0 8px;text-align:left}
+.cls-pick b{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cls-pick i{font-style:normal;font-size:11.5px;color:var(--muted);font-weight:800;flex:0 0 auto}
+.ic-btn{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:13px;flex:0 0 auto}
+.ic-btn:hover{background:#F4EDE1}
+.ic-btn.danger:hover{background:var(--rose-soft)}
+.add-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.add-row .inp{flex:1 1 120px;width:auto}
+.add-row .inp.code{flex:0 1 150px}
+.cls-col .add-row{display:grid;grid-template-columns:minmax(0,1fr)}
+.cls-col .add-row .inp{width:100%;flex:none}
+.tbl-wrap{overflow:auto;border:1.5px solid var(--line);border-radius:15px;background:#fff}
+.tbl{width:100%;border-collapse:collapse;min-width:320px}
+.tbl th{font-size:11.5px;color:var(--muted);font-weight:800;text-align:left;padding:9px 12px;background:#FBF6EE;border-bottom:1.5px solid var(--line);white-space:nowrap}
+.tbl td{padding:8px 12px;border-bottom:1px solid #F6F0E7;font-size:13.5px;font-weight:700;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .num{color:var(--muted);font-weight:800;font-size:12px;width:36px}
+.tbl .nm{font-weight:800}
+.tbl .ta-r{text-align:right}
+.tbl .nowrap{white-space:nowrap}
+.code-chip{display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:30px;padding:0 9px;border-radius:9px;background:#FBF6EE;border:1.5px solid var(--line);font-family:ui-monospace,"D2Coding","Noto Sans Mono",monospace;font-weight:800;letter-spacing:2px;font-size:13.5px}
+.code-chip.big{font-size:16px;height:36px;min-width:76px;background:var(--mint-soft);border-color:var(--mint-line);color:var(--mint-d)}
+.code-edit{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
+.bulk-box{border:1.5px dashed var(--line);border-radius:15px;padding:12px;display:grid;gap:6px;background:#FFFDF9}
+.row-end{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.codes-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.codes-bar .lbl{font-size:12.5px;font-weight:800;color:var(--muted)}
+.codes-bar .sel{width:auto;min-width:170px;height:42px;font-size:13.5px;border-radius:12px;padding:0 10px}
+.codes-bar .spacer{flex:1 1 auto}
+.usage-card{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
+.usage-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.usage-top b{font-size:14px;font-weight:900}
+.usage-top span{font-size:15px;font-weight:900;color:var(--mint-d)}
+.usage-top span i{font-style:normal;font-size:12px;font-weight:700;color:var(--muted);margin-left:4px}
+.usage-bar{height:14px;border-radius:999px;background:#F3EEE6;overflow:hidden}
+.usage-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7ED6BC,#35A487);min-width:3px}
+.usage-stats{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;font-weight:800;color:var(--ink2)}
+.danger-zone{border:1.5px solid #FFD5DD;border-radius:18px;padding:16px;display:grid;gap:10px;background:#FFFAFB}
+.danger-zone .sub-hd{color:var(--rose-d)}
+.form-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fld{display:grid;gap:5px;min-width:0}
+.fld span{font-size:11.5px;font-weight:800;color:var(--muted)}
+.fld .sel{height:42px;font-size:13px;border-radius:12px;padding:0 10px;font-weight:700}
+.bulk-preview{font-size:13px;font-weight:700;color:var(--ink2);background:#fff;border-radius:12px;padding:10px 12px;border:1.5px solid var(--line)}
+.bulk-preview b{color:var(--rose-d)}
+.sql-status{font-size:13.5px;font-weight:800;border-radius:15px;padding:13px 15px;line-height:1.55}
+.sql-status.local{background:var(--apricot-soft);border:1.5px solid var(--apricot-line);color:var(--apricot-d)}
+.sql-status.server{background:var(--mint-soft);border:1.5px solid var(--mint-line);color:var(--mint-d)}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:st}
+.steps li{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:11px 14px 11px 46px;font-size:13.5px;font-weight:600;line-height:1.55;color:var(--ink2)}
+.steps li::before{counter-increment:st;content:counter(st);position:absolute;left:12px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--mint);color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center}
+.steps li b{color:var(--ink);font-weight:900}
+.sql-btns{display:flex;gap:8px;flex-wrap:wrap}
+.sql-view summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink2);padding:4px 0}
+#sqlPreview{font-family:ui-monospace,"D2Coding","Noto Sans Mono",monospace;font-size:11.5px;line-height:1.5;border-radius:14px;border:1.5px solid var(--line);background:#fff;padding:12px;width:100%;resize:vertical;color:var(--ink2)}
+.pw-form{display:grid;gap:8px;max-width:360px}
+.pw-form .inp{height:46px;font-size:14px}
+
+/* ── 확인/입력 대화상자 · 토스트 · 라이트박스 ───────── */
+.dlg-back{z-index:170}
+.dlg{background:#fff;border-radius:24px;box-shadow:0 24px 60px rgba(40,25,50,.32);width:min(440px,100%);padding:22px 22px 18px;display:grid;gap:10px}
+.dlg h3{font-size:17px;font-weight:900}
+.dlg-msg{font-size:13.5px;line-height:1.65;font-weight:600;color:var(--ink2);overflow-wrap:anywhere}
+.dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+#toastRoot{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(540px,92vw)}
+.toast{background:#3E3548;color:#fff;padding:11px 18px;border-radius:14px;font-size:13.5px;font-weight:800;box-shadow:0 14px 30px rgba(0,0,0,.25);animation:tin .22s ease;text-align:center;max-width:100%;line-height:1.5}
+.toast.warn{background:var(--apricot-d)}
+.toast.ok{background:var(--mint-d)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lightbox{position:fixed;inset:0;z-index:200;background:rgba(20,14,26,.84);display:flex;align-items:center;justify-content:center;padding:24px}
+.lightbox img{max-width:92vw;max-height:88vh;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#fff}
+.lightbox button{position:absolute;top:18px;right:18px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:18px;font-weight:900}
+.foot{max-width:1580px;margin:0 auto;padding:8px 22px 26px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
+.foot .dot{opacity:.5}
+
+/* ── 학생 글 승인(pending) UI ───────────────────────── */
+.b.pending{background:var(--yellow-soft);color:#7A5C12;border:1px solid #EDCF7F}
+.ctab.pending-tab{width:100%;justify-content:center;height:40px;font-size:13px;background:var(--yellow-soft);border-color:#EDCF7F;color:#7A5C12;box-shadow:none}
+.ctab.pending-tab:hover{border-color:#D9A521}
+.ctab.pending-tab.on{background:#D9A521;border-color:#D9A521;color:#fff}
+.ctab.pending-tab.on i{background:rgba(255,255,255,.28)}
+.pub-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px;background:var(--mint-soft);color:var(--mint-d);border:1px solid var(--mint-line);white-space:nowrap}
+.pub-chip.wait{background:var(--yellow-soft);color:#7A5C12;border:1px solid #EDCF7F}
+.pending-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--yellow-soft);border:1.5px solid #EDCF7F;border-radius:15px;padding:10px 12px;margin-top:12px;font-size:12.5px;font-weight:800;color:#7A5C12;line-height:1.5}
+.pb-btns{display:flex;gap:6px;flex-wrap:wrap}
+.pending-note{font-size:12.5px;font-weight:800;color:#7A5C12;background:var(--yellow-soft);border:1.5px solid #EDCF7F;border-radius:14px;padding:10px 13px;margin-top:12px;line-height:1.55}
+.post.pending{border-color:#F3DFA4;box-shadow:0 14px 34px rgba(160,120,20,.12)}
+.post.pending .post-hd .pub-chip{margin-left:2px}
+@media (max-width:640px){
+  .pending-bar{align-items:flex-start;flex-direction:column}
+}
+/* ── 인쇄용 ─────────────────────────────────────────── */
+#printArea{display:none}
+@media print{
+  body{background:#fff !important}
+  body>*{display:none !important}
+  #printArea{display:block !important;padding:18px;color:#000;font-size:14px}
+  .print-tbl{width:100%;border-collapse:collapse;margin-top:12px}
+  .print-tbl th,.print-tbl td{border:1.5px solid #333;padding:8px 10px;font-size:14px;text-align:left}
+  .print-tbl th{background:#f2f2f2}
+}
+
+/* ── 반응형 ─────────────────────────────────────────── */
+@media (max-width:1120px){
+  .login-grid{grid-template-columns:1fr}
+  .hero{min-height:0;padding:28px 26px}
+  .hero h1{font-size:36px}
+  .hero-art{display:none}
+  .tch-grid{grid-template-columns:1fr}
+  .tch-side{position:static}
+  .stu-list{flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:4px}
+  .stu{width:auto;flex:0 0 auto;border-color:var(--line);background:#fff}
+  .badges{margin-left:6px}
+}
+@media (max-width:820px){
+  .modal-bd{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .st-nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1.5px solid var(--line);padding:10px}
+  .st-tab{flex:0 0 auto}
+  .roster-grid{grid-template-columns:1fr}
+  .form-row{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .top-in{padding:9px 13px;gap:8px;min-height:56px}
+  .logo-ico{width:32px;height:32px;font-size:17px;border-radius:11px}
+  .logo-txt b{font-size:14px}
+  .logo-txt i{display:none}
+  .mode-badge{font-size:10px;padding:4px 8px;min-height:28px;gap:4px}
+  .logo{gap:7px}
+  .page{padding:16px 13px 50px}
+  .hero{padding:22px 18px;border-radius:24px}
+  .hero h1{font-size:29px;letter-spacing:-1px}
+  .hero p{font-size:13.5px}
+  .hero-points{margin-top:18px}
+  .hero-point{font-size:12.5px;padding:9px 11px}
+  .login-card{padding:17px 15px 16px;border-radius:24px}
+  .seg button{font-size:13px;height:42px}
+  .fam-wrap{padding:14px 12px 56px}
+  .fam-hd{padding:14px 14px;border-radius:22px;gap:10px}
+  .fam-av{width:48px;height:48px;font-size:25px;border-radius:17px}
+  .fam-hd h1{font-size:19px}
+  .fam-stats{gap:7px}
+  .stat{padding:9px 9px;flex-direction:column;align-items:flex-start;gap:5px;border-radius:16px}
+  .stat .ico{width:30px;height:30px;font-size:15px;border-radius:10px}
+  .stat b{font-size:17px}
+  .stat .lb{font-size:10.5px}
+  .compose{padding:14px;border-radius:22px}
+  .post{padding:15px 14px 12px;border-radius:22px}
+  .post-hd time{white-space:normal;text-align:right;font-size:11px}
+  .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tch-wrap{padding:12px 12px 50px}
+  .tch-bar{gap:7px}
+  .ctab{height:40px;padding:0 12px;font-size:13px}
+  .stu-hd{padding:13px 13px;border-radius:22px}
+  .code-pill{margin-left:0}
+  .modal-back{padding:10px}
+  .modal{border-radius:22px;height:94vh}
+  .st-body{padding:14px 14px 24px}
+  .sql-btns .big-btn{width:100%}
+  .add-row .inp.code{flex:1 1 120px}
+  .foot{padding:8px 14px 22px;font-size:11px}
+}
+</style>
+</head>
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="./" aria-label="교실 알림장 처음으로">
+      <span class="logo-ico">📒</span>
+      <span class="logo-txt"><b>하니쌤 교실 알림장</b><i>컴퓨터 교실 · 1:1 소통 노트</i></span>
+    </a>
+    <div class="top-r">
+      <button type="button" id="modeBadge" class="mode-badge local" data-act="open-sql">로컬 체험 모드 · 서버 연결 설정 필요</button>
+    </div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer class="foot">
+  <span>📒 하니쌤 교실 알림장</span><span class="dot">·</span><span>수업의 순간을 가정과 1:1로 나눠요</span>
+</footer>
+
+<div id="modalRoot"></div>
+<div id="dialogRoot"></div>
+<div id="toastRoot" aria-live="polite"></div>
+<div id="lightbox" class="lightbox" hidden><img id="lightboxImg" alt="첨부 사진 크게 보기"><button type="button" id="lightboxClose" aria-label="닫기">✕</button></div>
+<div id="printArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script type="text/plain" id="sqlText">-- ══════════════════════════════════════════════════════════════
+--  📒 하니쌤 교실 알림장 (/diary/) · Supabase 준비 SQL
+--
+--  사용법: Supabase → SQL Editor → New query 에 이 파일 전체를
+--          붙여넣고 [Run] 한 번만 누르세요. (다시 실행해도 안전)
+--
+--  · 표 5개 : diary_classes / diary_students / diary_posts /
+--             diary_replies / diary_settings
+--  · Storage 버킷 1개 : diary-media (사진·영상)
+--  · 기존 padlet_* · classroom_rosters 표는 건드리지 않습니다.
+--
+--  🔒 다른 아이 알림장은 절대 열리지 않아요:
+--     표 5개는 RLS 로 anon 직접 읽기/쓰기를 모두 막고,
+--     입장 코드(또는 선생님 비밀번호)를 확인하는
+--     SECURITY DEFINER 함수를 통해서만 내 알림장을 돌려줍니다.
+--     로그인 화면에는 반 이름과 학생 이름만 보입니다.
+--
+--  ⏳ 학생 글 승인:
+--     학생이 올리는 글·사진·영상은 서버에서 무조건 status='pending' 으로 저장되고,
+--     학부모 조회 함수(diary_login · p_role='parent')는 status='approved' 인 글만
+--     돌려줍니다. 선생님이 [승인] 을 눌러야(status='approved') 부모님께 보입니다.
+--     선생님이 쓰는 글은 처음부터 status='approved' 입니다.
+-- ══════════════════════════════════════════════════════════════
+
+create extension if not exists pgcrypto;
+
+-- 1) 반
+create table if not exists public.diary_classes (
+  id         text primary key,
+  name       text not null,
+  sort       integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- 2) 학생 (입장 코드 포함 — 표 직접 접근은 막고, 선생님 함수로만 코드를 봅니다)
+create table if not exists public.diary_students (
+  id         text primary key,
+  class_id   text not null references public.diary_classes(id) on delete cascade,
+  name       text not null,
+  code       text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists diary_students_class_idx on public.diary_students (class_id, created_at);
+
+-- 3) 알림장 글 (사진·영상은 Storage 경로만 저장)
+--    status: 'approved'(부모님께 공개) | 'pending'(선생님 확인 대기)
+--    · 선생님이 쓰는 글 → approved (즉시 공개)
+--    · 학생이 올리는 글·사진·영상 → pending (선생님이 승인해야 부모님께 보임!)
+create table if not exists public.diary_posts (
+  id          text primary key,
+  student_id  text not null references public.diary_students(id) on delete cascade,
+  class_id    text not null,
+  author_role text not null default 'teacher',   -- 'teacher' | 'student'
+  author_name text not null default '',
+  body        text not null default '',
+  media       jsonb not null default '[]'::jsonb, -- [{kind:'image'|'video', path, name, size, type}]
+  status      text not null default 'approved' check (status in ('pending', 'approved')),
+  seen_at     timestamptz,                        -- 학부모 '확인했어요' 누른 시각
+  seen_by     text,
+  created_at  timestamptz not null default now()
+);
+-- (이미 만든 표에도 안전하게 적용)
+alter table public.diary_posts add column if not exists status text not null default 'approved';
+create index if not exists diary_posts_student_idx on public.diary_posts (student_id, created_at desc);
+create index if not exists diary_posts_status_idx  on public.diary_posts (class_id, status, created_at desc);
+
+-- 4) 답장 (학부모·학생·선생님 — 글만)
+create table if not exists public.diary_replies (
+  id              text primary key,
+  post_id         text not null references public.diary_posts(id) on delete cascade,
+  student_id      text not null references public.diary_students(id) on delete cascade,
+  author_role     text not null,                 -- 'parent' | 'student' | 'teacher'
+  author_name     text not null default '',
+  body            text not null,
+  read_by_teacher boolean not null default false,
+  created_at      timestamptz not null default now()
+);
+create index if not exists diary_replies_student_idx on public.diary_replies (student_id, created_at);
+create index if not exists diary_replies_post_idx    on public.diary_replies (post_id, created_at);
+
+-- 5) 설정 (선생님 비밀번호 해시·이름)
+create table if not exists public.diary_settings (
+  id         text primary key,
+  data       jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+-- 기본 선생님 비밀번호 1234 (해시로 저장 · 교사 설정에서 변경 가능)
+insert into public.diary_settings (id, data)
+values ('teacher', jsonb_build_object('name', '하니쌤', 'pw_hash', crypt('1234', gen_salt('bf'))))
+on conflict (id) do nothing;
+
+-- 6) 표 직접 접근 차단 — anon 은 표를 읽지도 쓰지도 못합니다 (모든 접근은 아래 함수로만)
+alter table public.diary_classes  enable row level security;
+alter table public.diary_students enable row level security;
+alter table public.diary_posts    enable row level security;
+alter table public.diary_replies  enable row level security;
+alter table public.diary_settings enable row level security;
+
+revoke all on public.diary_classes, public.diary_students, public.diary_posts,
+              public.diary_replies, public.diary_settings from anon, authenticated;
+
+-- ──────────────────────────────────────────────────────────────
+-- 7) 내부 도우미 — 선생님 비밀번호 확인 (anon 실행 불가)
+-- ──────────────────────────────────────────────────────────────
+create or replace function public.diary_pw_ok(p_pw text) returns boolean
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare v_hash text;
+begin
+  select data->>'pw_hash' into v_hash from public.diary_settings where id = 'teacher';
+  if v_hash is null then return false; end if;
+  return crypt(coalesce(p_pw, ''), v_hash) = v_hash;
+end $$;
+
+revoke all on function public.diary_pw_ok(text) from public, anon, authenticated;
+
+-- ──────────────────────────────────────────────────────────────
+-- 8) 로그인 화면용 공개 함수 — 반 이름과 학생 이름만 돌려줍니다 (코드 없음)
+-- ──────────────────────────────────────────────────────────────
+create or replace function public.diary_ping() returns jsonb
+language sql security definer set search_path = public, extensions, pg_temp stable as $$
+  select jsonb_build_object('ok', true, 'version', 1);
+$$;
+
+create or replace function public.diary_public_classes() returns jsonb
+language sql security definer set search_path = public, extensions, pg_temp stable as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', c.id, 'name', c.name, 'sort', c.sort,
+           'studentCount', (select count(*) from public.diary_students s where s.class_id = c.id)
+         ) order by c.sort, c.created_at), '[]'::jsonb)
+  from public.diary_classes c;
+$$;
+
+create or replace function public.diary_public_students(p_class_id text) returns jsonb
+language sql security definer set search_path = public, extensions, pg_temp stable as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name) order by s.created_at, s.name), '[]'::jsonb)
+  from public.diary_students s
+  where s.class_id = p_class_id;
+$$;
+
+-- ──────────────────────────────────────────────────────────────
+-- 9) 학생·학부모 함수 — 반드시 본인 입장 코드가 맞을 때만!
+-- ──────────────────────────────────────────────────────────────
+
+-- 9-1) 입장: 코드가 맞으면 그 학생의 알림장 + 답장을 돌려줍니다
+--      · p_role = 'parent' (기본) : 승인(approved)된 글만 돌려줍니다 — 확인 대기 글은 절대 안 보여요
+--      · p_role = 'student'        : 학생 본인 화면용 — 확인 대기(pending) 글도 함께 돌려줍니다
+--      (2-인자 옛 버전이 남아 있으면 이름이 겹치지 않게 정리)
+drop function if exists public.diary_login(text, text);
+
+create or replace function public.diary_login(p_student_id text, p_code text, p_role text default 'parent') returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp stable as $$
+declare
+  v_student public.diary_students%rowtype;
+  v_class   text;
+  v_posts   jsonb;
+  v_show_pending boolean := (coalesce(p_role, 'parent') = 'student');
+begin
+  select * into v_student from public.diary_students where id = p_student_id;
+  if not found or v_student.code <> coalesce(p_code, '') then
+    return jsonb_build_object('ok', false, 'error', 'code');
+  end if;
+  select name into v_class from public.diary_classes where id = v_student.class_id;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'id', p.id, 'student_id', p.student_id, 'class_id', p.class_id,
+      'author_role', p.author_role, 'author_name', p.author_name,
+      'body', p.body, 'media', p.media, 'status', p.status,
+      'seen_at', p.seen_at, 'seen_by', p.seen_by,
+      'created_at', p.created_at,
+      'replies', case when p.status = 'approved' then coalesce((
+         select jsonb_agg(jsonb_build_object(
+             'id', r.id, 'post_id', r.post_id, 'student_id', r.student_id,
+             'author_role', r.author_role, 'author_name', r.author_name,
+             'body', r.body, 'created_at', r.created_at
+           ) order by r.created_at)
+         from public.diary_replies r where r.post_id = p.id
+      ), '[]'::jsonb) else '[]'::jsonb end
+    ) order by p.created_at desc), '[]'::jsonb)
+  into v_posts
+  from public.diary_posts p
+  where p.student_id = p_student_id
+    and (v_show_pending or p.status = 'approved');
+
+  return jsonb_build_object('ok', true,
+    'student', jsonb_build_object(
+      'id', v_student.id, 'class_id', v_student.class_id,
+      'name', v_student.name, 'class_name', coalesce(v_class, '')),
+    'posts', v_posts);
+end $$;
+
+-- 9-2) 학생이 작품 글·사진·영상 올리기 (사진·영상은 Storage 경로만 전달)
+--      🔒 클라이언트가 무엇을 보내든 status 는 서버에서 무조건 'pending' 으로 저장!
+--      (선생님이 승인해야 부모님 화면에 보입니다)
+create or replace function public.diary_student_add_post(
+  p_student_id text, p_code text, p_body text, p_media jsonb default '[]'::jsonb
+) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_student public.diary_students%rowtype;
+  v_id text;
+  v_row public.diary_posts%rowtype;
+begin
+  select * into v_student from public.diary_students where id = p_student_id;
+  if not found or v_student.code <> coalesce(p_code, '') then
+    return jsonb_build_object('ok', false, 'error', 'code');
+  end if;
+  if nullif(btrim(coalesce(p_body, '')), '') is null
+     and jsonb_array_length(coalesce(p_media, '[]'::jsonb)) = 0 then
+    return jsonb_build_object('ok', false, 'error', 'empty');
+  end if;
+
+  v_id := 'p_' || replace(gen_random_uuid()::text, '-', '');
+  insert into public.diary_posts (id, student_id, class_id, author_role, author_name, body, media, status)
+  values (v_id, v_student.id, v_student.class_id, 'student', v_student.name,
+          coalesce(p_body, ''), coalesce(p_media, '[]'::jsonb), 'pending')
+  returning * into v_row;
+
+  return jsonb_build_object('ok', true,
+    'post', to_jsonb(v_row) || jsonb_build_object('replies', '[]'::jsonb));
+end $$;
+
+-- 9-3) 학부모 '확인했어요' 켜기/끄기
+create or replace function public.diary_mark_seen(
+  p_student_id text, p_code text, p_post_id text, p_seen boolean default true
+) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_student public.diary_students%rowtype;
+  v_row public.diary_posts%rowtype;
+begin
+  select * into v_student from public.diary_students where id = p_student_id;
+  if not found or v_student.code <> coalesce(p_code, '') then
+    return jsonb_build_object('ok', false, 'error', 'code');
+  end if;
+
+  if coalesce(p_seen, true) then
+    update public.diary_posts set seen_at = now(), seen_by = 'parent'
+     where id = p_post_id and student_id = p_student_id and status = 'approved' returning * into v_row;
+  else
+    update public.diary_posts set seen_at = null, seen_by = null
+     where id = p_post_id and student_id = p_student_id and status = 'approved' returning * into v_row;
+  end if;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+
+  return jsonb_build_object('ok', true, 'post_id', v_row.id,
+    'seen_at', v_row.seen_at, 'seen_by', v_row.seen_by);
+end $$;
+
+-- 9-4) 학부모·학생 답장 (글만 — 첨부 없음)
+create or replace function public.diary_add_reply(
+  p_student_id text, p_code text, p_post_id text, p_body text, p_role text default 'parent'
+) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_student public.diary_students%rowtype;
+  v_id text; v_role text; v_name text;
+  v_row public.diary_replies%rowtype;
+begin
+  select * into v_student from public.diary_students where id = p_student_id;
+  if not found or v_student.code <> coalesce(p_code, '') then
+    return jsonb_build_object('ok', false, 'error', 'code');
+  end if;
+  if not exists (select 1 from public.diary_posts where id = p_post_id and student_id = p_student_id and status = 'approved') then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+  if nullif(btrim(coalesce(p_body, '')), '') is null then
+    return jsonb_build_object('ok', false, 'error', 'empty');
+  end if;
+
+  v_role := case when p_role = 'student' then 'student' else 'parent' end;
+  v_name := case when v_role = 'student' then v_student.name else v_student.name || ' 학부모' end;
+  v_id := 'r_' || replace(gen_random_uuid()::text, '-', '');
+  insert into public.diary_replies (id, post_id, student_id, author_role, author_name, body, read_by_teacher)
+  values (v_id, p_post_id, p_student_id, v_role, v_name, btrim(p_body), false)
+  returning * into v_row;
+
+  return jsonb_build_object('ok', true, 'reply', to_jsonb(v_row));
+end $$;
+
+-- ──────────────────────────────────────────────────────────────
+-- 10) 선생님 함수 — 모두 선생님 비밀번호(p_pw)가 맞을 때만 동작
+-- ──────────────────────────────────────────────────────────────
+
+create or replace function public.diary_teacher_login(p_pw text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp stable as $$
+declare v_name text;
+begin
+  if not public.diary_pw_ok(p_pw) then
+    return jsonb_build_object('ok', false, 'error', 'pw');
+  end if;
+  select coalesce(data->>'name', '하니쌤') into v_name from public.diary_settings where id = 'teacher';
+  return jsonb_build_object('ok', true, 'name', coalesce(v_name, '하니쌤'));
+end $$;
+
+-- 10-1) 선생님 화면 전체 데이터 (반·학생·글·답장·사용량)
+create or replace function public.diary_teacher_data(p_pw text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp stable as $$
+declare
+  v_pw   text := p_pw;  -- (함수 인자)
+  v_classes jsonb; v_students jsonb; v_posts jsonb; v_replies jsonb;
+  v_name text; v_usage jsonb;
+begin
+  if not public.diary_pw_ok(v_pw) then
+    return jsonb_build_object('ok', false, 'error', 'pw');
+  end if;
+
+  select coalesce(jsonb_agg(to_jsonb(c) order by c.sort, c.created_at), '[]'::jsonb)
+    into v_classes from public.diary_classes c;
+  select coalesce(jsonb_agg(to_jsonb(s) order by s.created_at, s.name), '[]'::jsonb)
+    into v_students from public.diary_students s;
+  select coalesce(jsonb_agg(to_jsonb(p) order by p.created_at desc), '[]'::jsonb)
+    into v_posts from public.diary_posts p;
+  select coalesce(jsonb_agg(to_jsonb(r) order by r.created_at), '[]'::jsonb)
+    into v_replies from public.diary_replies r;
+  select coalesce(data->>'name', '하니쌤') into v_name from public.diary_settings where id = 'teacher';
+
+  select jsonb_build_object(
+    'bytes',  coalesce(sum(coalesce((m->>'size')::bigint, 0)), 0),
+    'images', coalesce(sum(case when m->>'kind' = 'image' then 1 else 0 end), 0),
+    'videos', coalesce(sum(case when m->>'kind' = 'video' then 1 else 0 end), 0),
+    'files',  count(m)
+  ) into v_usage
+  from public.diary_posts p, jsonb_array_elements(p.media) m;
+
+  return jsonb_build_object('ok', true,
+    'classes', v_classes, 'students', v_students, 'posts', v_posts, 'replies', v_replies,
+    'settings', jsonb_build_object('teacher_name', coalesce(v_name, '하니쌤')),
+    'usage', v_usage);
+end $$;
+
+-- 10-2) 반 추가/이름 수정
+create or replace function public.diary_teacher_upsert_classes(p_pw text, p_items jsonb) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare v_item jsonb;
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  for v_item in select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) loop
+    insert into public.diary_classes (id, name, sort)
+    values (
+      coalesce(nullif(v_item->>'id', ''), 'c_' || replace(gen_random_uuid()::text, '-', '')),
+      coalesce(nullif(btrim(v_item->>'name'), ''), '새 반'),
+      coalesce((v_item->>'sort')::int, 0)
+    )
+    on conflict (id) do update set name = excluded.name, sort = excluded.sort;
+  end loop;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 10-3) 반 삭제 (그 반 학생·알림장·답장까지 함께 정리)
+create or replace function public.diary_teacher_delete_class(p_pw text, p_class_id text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  delete from public.diary_classes where id = p_class_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 10-4) 학생 추가/이름·코드 수정 (여러 명 한 번에)
+create or replace function public.diary_teacher_upsert_students(p_pw text, p_items jsonb) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare v_item jsonb;
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  for v_item in select * from jsonb_array_elements(coalesce(p_items, '[]'::jsonb)) loop
+    insert into public.diary_students (id, class_id, name, code)
+    values (
+      coalesce(nullif(v_item->>'id', ''), 's_' || replace(gen_random_uuid()::text, '-', '')),
+      v_item->>'class_id',
+      btrim(v_item->>'name'),
+      coalesce(nullif(v_item->>'code', ''), lpad((1000 + floor(random() * 9000))::int::text, 4, '0'))
+    )
+    on conflict (id) do update
+      set class_id = excluded.class_id, name = excluded.name, code = excluded.code;
+  end loop;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 10-5) 학생 삭제 (그 학생의 알림장·답장까지 함께 정리)
+create or replace function public.diary_teacher_delete_student(p_pw text, p_student_id text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  delete from public.diary_students where id = p_student_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 10-6) 선생님 알림장 쓰기 — 여러 학생(반 전체)에게 한 번에
+create or replace function public.diary_teacher_add_posts(
+  p_pw text, p_student_ids jsonb, p_body text, p_media jsonb default '[]'::jsonb
+) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_sid text; v_student public.diary_students%rowtype;
+  v_name text; v_ids jsonb := '[]'::jsonb; v_id text;
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  if nullif(btrim(coalesce(p_body, '')), '') is null
+     and jsonb_array_length(coalesce(p_media, '[]'::jsonb)) = 0 then
+    return jsonb_build_object('ok', false, 'error', 'empty');
+  end if;
+
+  select coalesce(data->>'name', '하니쌤') into v_name from public.diary_settings where id = 'teacher';
+  for v_sid in select jsonb_array_elements_text(coalesce(p_student_ids, '[]'::jsonb)) loop
+    select * into v_student from public.diary_students where id = v_sid;
+    if found then
+      v_id := 'p_' || replace(gen_random_uuid()::text, '-', '');
+      insert into public.diary_posts (id, student_id, class_id, author_role, author_name, body, media, status)
+      values (v_id, v_student.id, v_student.class_id, 'teacher', coalesce(v_name, '하니쌤'),
+              coalesce(p_body, ''), coalesce(p_media, '[]'::jsonb), 'approved');
+      v_ids := v_ids || to_jsonb(v_id);
+    end if;
+  end loop;
+  return jsonb_build_object('ok', true, 'ids', v_ids);
+end $$;
+
+-- 10-7) 선생님 답장 (글만)
+create or replace function public.diary_teacher_add_reply(p_pw text, p_post_id text, p_body text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_student_id text; v_name text; v_id text; v_row public.diary_replies%rowtype;
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  if nullif(btrim(coalesce(p_body, '')), '') is null then
+    return jsonb_build_object('ok', false, 'error', 'empty');
+  end if;
+  select student_id into v_student_id from public.diary_posts where id = p_post_id;
+  if not found then return jsonb_build_object('ok', false, 'error', 'not_found'); end if;
+
+  select coalesce(data->>'name', '하니쌤') into v_name from public.diary_settings where id = 'teacher';
+  v_id := 'r_' || replace(gen_random_uuid()::text, '-', '');
+  insert into public.diary_replies (id, post_id, student_id, author_role, author_name, body, read_by_teacher)
+  values (v_id, p_post_id, v_student_id, 'teacher', coalesce(v_name, '하니쌤'), btrim(p_body), true)
+  returning * into v_row;
+  return jsonb_build_object('ok', true, 'reply', to_jsonb(v_row));
+end $$;
+
+-- 10-8) 글 삭제 (답장도 함께), 답장 삭제
+create or replace function public.diary_teacher_delete_posts(p_pw text, p_ids jsonb) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  delete from public.diary_posts
+   where id in (select jsonb_array_elements_text(coalesce(p_ids, '[]'::jsonb)));
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.diary_teacher_delete_reply(p_pw text, p_reply_id text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  delete from public.diary_replies where id = p_reply_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 10-8-1) 학생 글이 올라온 글 승인(부모님께 공개) / 다시 대기로 되돌리기
+create or replace function public.diary_teacher_set_post_status(p_pw text, p_ids jsonb, p_status text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  if coalesce(p_status, '') not in ('approved', 'pending') then
+    return jsonb_build_object('ok', false, 'error', 'status');
+  end if;
+  update public.diary_posts set status = p_status
+   where id in (select jsonb_array_elements_text(coalesce(p_ids, '[]'::jsonb)));
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 10-9) 글의 첨부 목록 바꾸기 (오래된 영상만 빼기 할 때 사용)
+create or replace function public.diary_teacher_set_post_media(p_pw text, p_post_id text, p_media jsonb) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  update public.diary_posts set media = coalesce(p_media, '[]'::jsonb) where id = p_post_id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 10-10) 학부모 새 답장 '읽음' 처리
+create or replace function public.diary_teacher_mark_read(p_pw text, p_student_id text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  update public.diary_replies set read_by_teacher = true
+   where student_id = p_student_id and author_role = 'parent' and read_by_teacher = false;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 10-11) 선생님 비밀번호 변경
+create or replace function public.diary_teacher_set_password(p_pw text, p_new_pw text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+begin
+  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
+  if length(coalesce(p_new_pw, '')) < 4 or length(p_new_pw) > 20 then
+    return jsonb_build_object('ok', false, 'error', 'length');
+  end if;
+  update public.diary_settings
+     set data = data || jsonb_build_object('pw_hash', crypt(p_new_pw, gen_salt('bf'))), updated_at = now()
+   where id = 'teacher';
+  if not found then
+    insert into public.diary_settings (id, data)
+    values ('teacher', jsonb_build_object('name', '하니쌤', 'pw_hash', crypt(p_new_pw, gen_salt('bf'))));
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- ──────────────────────────────────────────────────────────────
+-- 11) 함수 실행 권한 — anon·authenticated 에게만 열어 둡니다
+-- ──────────────────────────────────────────────────────────────
+revoke all on function public.diary_ping() from public;
+revoke all on function public.diary_public_classes() from public;
+revoke all on function public.diary_public_students(text) from public;
+revoke all on function public.diary_login(text, text, text) from public;
+revoke all on function public.diary_student_add_post(text, text, text, jsonb) from public;
+revoke all on function public.diary_mark_seen(text, text, text, boolean) from public;
+revoke all on function public.diary_add_reply(text, text, text, text, text) from public;
+revoke all on function public.diary_teacher_login(text) from public;
+revoke all on function public.diary_teacher_data(text) from public;
+revoke all on function public.diary_teacher_upsert_classes(text, jsonb) from public;
+revoke all on function public.diary_teacher_delete_class(text, text) from public;
+revoke all on function public.diary_teacher_upsert_students(text, jsonb) from public;
+revoke all on function public.diary_teacher_delete_student(text, text) from public;
+revoke all on function public.diary_teacher_add_posts(text, jsonb, text, jsonb) from public;
+revoke all on function public.diary_teacher_add_reply(text, text, text) from public;
+revoke all on function public.diary_teacher_delete_posts(text, jsonb) from public;
+revoke all on function public.diary_teacher_delete_reply(text, text) from public;
+revoke all on function public.diary_teacher_set_post_status(text, jsonb, text) from public;
+revoke all on function public.diary_teacher_set_post_media(text, text, jsonb) from public;
+revoke all on function public.diary_teacher_mark_read(text, text) from public;
+revoke all on function public.diary_teacher_set_password(text, text) from public;
+
+grant execute on function public.diary_ping() to anon, authenticated;
+grant execute on function public.diary_public_classes() to anon, authenticated;
+grant execute on function public.diary_public_students(text) to anon, authenticated;
+grant execute on function public.diary_login(text, text, text) to anon, authenticated;
+grant execute on function public.diary_student_add_post(text, text, text, jsonb) to anon, authenticated;
+grant execute on function public.diary_mark_seen(text, text, text, boolean) to anon, authenticated;
+grant execute on function public.diary_add_reply(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.diary_teacher_login(text) to anon, authenticated;
+grant execute on function public.diary_teacher_data(text) to anon, authenticated;
+grant execute on function public.diary_teacher_upsert_classes(text, jsonb) to anon, authenticated;
+grant execute on function public.diary_teacher_delete_class(text, text) to anon, authenticated;
+grant execute on function public.diary_teacher_upsert_students(text, jsonb) to anon, authenticated;
+grant execute on function public.diary_teacher_delete_student(text, text) to anon, authenticated;
+grant execute on function public.diary_teacher_add_posts(text, jsonb, text, jsonb) to anon, authenticated;
+grant execute on function public.diary_teacher_add_reply(text, text, text) to anon, authenticated;
+grant execute on function public.diary_teacher_delete_posts(text, jsonb) to anon, authenticated;
+grant execute on function public.diary_teacher_delete_reply(text, text) to anon, authenticated;
+grant execute on function public.diary_teacher_set_post_status(text, jsonb, text) to anon, authenticated;
+grant execute on function public.diary_teacher_set_post_media(text, text, jsonb) to anon, authenticated;
+grant execute on function public.diary_teacher_mark_read(text, text) to anon, authenticated;
+grant execute on function public.diary_teacher_set_password(text, text) to anon, authenticated;
+
+-- ──────────────────────────────────────────────────────────────
+-- 12) Storage 버킷 diary-media — 사진·영상 저장 (이미 있으면 그대로 둡니다)
+--     · 사진: 최대 1280px WebP/JPEG 자동 압축 / 영상: 1개 15MB 이하
+-- ──────────────────────────────────────────────────────────────
+insert into storage.buckets (id, name, public)
+values ('diary-media', 'diary-media', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists diary_media_select on storage.objects;
+drop policy if exists diary_media_insert on storage.objects;
+drop policy if exists diary_media_update on storage.objects;
+drop policy if exists diary_media_delete on storage.objects;
+
+create policy diary_media_select on storage.objects
+  for select to anon, authenticated using (bucket_id = 'diary-media');
+create policy diary_media_insert on storage.objects
+  for insert to anon, authenticated with check (bucket_id = 'diary-media');
+create policy diary_media_update on storage.objects
+  for update to anon, authenticated using (bucket_id = 'diary-media') with check (bucket_id = 'diary-media');
+create policy diary_media_delete on storage.objects
+  for delete to anon, authenticated using (bucket_id = 'diary-media');
+
+-- 끝! 이제 /diary/ 페이지를 새로고침하면 상단 배지가 🟢 서버 연결됨 으로 바뀝니다.</script>
+<script>
+/* ══════════════════════════════════════════════════════════════
+   📒 하니쌤 교실 알림장 (/diary/) — 앱 스크립트
+   · 회원가입 없음: 반 → 이름 → 개인 입장 코드(4~6자리)
+   · Supabase(diary_* 표) 미설정 시 IndexedDB 로컬 체험 모드 자동 폴백
+   · 학생 글·사진·영상은 status='pending' → 선생님 승인 후 부모님께 공개
+   ══════════════════════════════════════════════════════════════ */
+(function () {
+  'use strict';
+
+  /* ── 상수 ─────────────────────────────────────────────── */
+  const SB_URL = 'https://sspmekdqtlzuezebnygc.supabase.co';
+  const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNzcG1la2RxdGx6dWV6ZWJueWdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMTYyMjcsImV4cCI6MjExMDY5MjIyN30.SQQbR3n7-W2GDAt11eW54SmYzbDVyEkHzWB24xerezg';
+  const MAX_VIDEO = 15 * 1024 * 1024;      // 영상 1개 최대 15MB
+  const MAX_PHOTOS = 4;                     // 사진 최대 4장
+  const MAX_IMG_W = 1280;                   // 사진 최대 폭 1280px
+  const STORAGE_LIMIT = 1024 * 1024 * 1024; // Supabase 무료 1GB
+
+  /* ── 작은 도우미 ──────────────────────────────────────── */
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const uid = (p) => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function fmtSize(b) {
+    b = Number(b) || 0;
+    if (b < 1024) return b + 'B';
+    if (b < 1048576) return (b / 1024).toFixed(b < 10240 ? 1 : 0) + 'KB';
+    return (b / 1048576).toFixed(b < 10485760 ? 2 : 1) + 'MB';
+  }
+  function fmtWhen(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    let h = d.getHours();
+    const ap = h < 12 ? '오전' : '오후';
+    h = h % 12 || 12;
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + WD[d.getDay()] + ') ' + ap + ' ' + h + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function fmtShort(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const ap = d.getHours() < 12 ? '오전' : '오후';
+    const h = d.getHours() % 12 || 12;
+    return (d.getMonth() + 1) + '.' + d.getDate() + ' ' + ap + ' ' + h + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+  function textToHtml(s) { return esc(s).replace(/\n/g, '<br>'); }
+  function isPending(p) { return (p && p.status) === 'pending'; }
+  function isApproved(p) { return (p && p.status) !== 'pending'; } // status 없던 옛 글은 공개로 간주
+
+  /* ── 앱 상태 ──────────────────────────────────────────── */
+  const App = {
+    mode: 'local',       // 'local' | 'server'
+    sb: null,
+    view: 'login',       // 'login' | 'family' | 'teacher'
+    loginTab: 'family',  // 'family' | 'teacher'
+    loginRole: 'parent', // 'parent' | 'student'
+    classes: [],
+    loginClassId: '',
+    loginStudentId: '',
+    loginCode: '',
+    fam: null,           // { student, posts, role, code }
+    teacherPw: null,
+    tch: null,           // { name, classes, students, posts, replies, usage }
+    tClassId: '',
+    tStudentId: '',
+    tSearch: '',
+    tRecip: 'one',       // 'one' | 'all'
+    tFilterPending: false,
+    draft: { fam: emptyDraft(), tch: emptyDraft() },
+    draftText: { fam: '', tch: '' },
+    st: {
+      tab: 'roster',
+      rosterClassId: '', codesClassId: '',
+      editCodeSid: '', editCodeVal: '',
+      newClassName: '', newStuName: '', newStuCode: '', bulkText: '',
+      bulk: { days: '30', classId: 'all', mode: 'posts' }
+    }
+  };
+  function emptyDraft() { return { photos: [], video: null }; }
+
+  /* ── IndexedDB (로컬 체험 모드) ────────────────────────── */
+  const IDB = (() => {
+    let dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise((res, rej) => {
+        const r = indexedDB.open('diary_local_v1', 1);
+        r.onupgradeneeded = () => {
+          const db = r.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+          if (!db.objectStoreNames.contains('media')) db.createObjectStore('media');
+        };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      return dbp;
+    }
+    async function get(store, key) {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readonly');
+        const q = tx.objectStore(store).get(key);
+        q.onsuccess = () => res(q.result);
+        q.onerror = () => rej(q.error);
+      });
+    }
+    async function put(store, key, val) {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(val, key);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => rej(tx.error);
+        tx.onabort = () => rej(tx.error);
+      });
+    }
+    async function del(store, key) {
+      const db = await open();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).delete(key);
+        tx.oncomplete = () => res(true);
+        tx.onerror = () => rej(tx.error);
+      });
+    }
+    return { get, put, del };
+  })();
+
+  let LmemOnly = false;
+  async function idbGet(store, key) { try { return await IDB.get(store, key); } catch (e) { LmemOnly = true; return undefined; } }
+  async function idbPut(store, key, val) { if (LmemOnly) return; try { await IDB.put(store, key, val); } catch (e) { LmemOnly = true; } }
+  async function idbDel(store, key) { if (LmemOnly) return; try { await IDB.del(store, key); } catch (e) { LmemOnly = true; } }
+
+  const mediaMem = new Map();      // id -> Blob (이번 세션 메모리)
+  const mediaUrlCache = new Map(); // id -> objectURL
+
+  async function mediaPut(id, blob) { mediaMem.set(id, blob); await idbPut('media', id, blob); }
+  async function mediaGetBlob(id) {
+    if (mediaMem.has(id)) return mediaMem.get(id);
+    const b = await idbGet('media', id);
+    if (b) mediaMem.set(id, b);
+    return b || null;
+  }
+  async function mediaDel(id) { mediaMem.delete(id); mediaUrlCache.delete(id); await idbDel('media', id); }
+
+  /* ── 로컬 체험 모드 데이터 ─────────────────────────────── */
+  let L = null;
+
+  function sampleSvg() {
+    const dots = [[120, 70, 5], [220, 130, 4], [330, 56, 6], [80, 200, 4], [860, 90, 6], [760, 160, 4], [880, 250, 5], [60, 330, 4], [905, 360, 3], [640, 44, 4], [170, 320, 3], [700, 230, 3]]
+      .map(([x, y, r]) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#FFFFFF" opacity="0.85"/>').join('');
+    const orn = [['480', '170', '#FFD66B'], ['452', '228', '#FF9F6E'], ['512', '230', '#E8637F'],
+      ['480', '272', '#5C9FE8'], ['438', '318', '#FFD66B'], ['521', '318', '#FF9F6E'],
+      ['470', '340', '#E8637F'], ['555', '338', '#5C9FE8'], ['476', '372', '#FFD66B'],
+      ['425', '404', '#E8637F'], ['535', '402', '#5C9FE8'], ['385', '424', '#FF9F6E'],
+      ['576', '422', '#FFD66B'], ['480', '428', '#FFFFFF']]
+      .map(([x, y, c]) => '<circle cx="' + x + '" cy="' + y + '" r="13" fill="' + c + '"/>').join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600">' +
+      '<defs>' +
+      '<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE6FF"/><stop offset=".55" stop-color="#E8F6FF"/><stop offset="1" stop-color="#FFF6E6"/></linearGradient>' +
+      '<radialGradient id="glow" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="#FFF2C4" stop-opacity=".9"/><stop offset="1" stop-color="#FFF2C4" stop-opacity="0"/></radialGradient>' +
+      '</defs>' +
+      '<rect width="960" height="600" fill="url(#sky)"/><rect width="960" height="600" fill="url(#glow)"/>' + dots +
+      '<path d="M0 470 Q 240 420 480 462 T 960 450 L960 600 L0 600 Z" fill="#FFFFFF"/>' +
+      '<path d="M0 520 Q 250 484 520 516 T 960 506 L960 600 L0 600 Z" fill="#E6F3FF"/>' +
+      '<rect x="462" y="430" width="36" height="64" rx="10" fill="#8B5E3C"/>' +
+      '<polygon points="480,120 392,262 568,262" fill="#3FA98C"/>' +
+      '<polygon points="480,205 368,352 592,352" fill="#42AE90"/>' +
+      '<polygon points="480,290 346,442 614,442" fill="#39A184"/>' + orn +
+      '<polygon points="480,62 495,100 536,102 504,126 514,166 480,143 446,166 456,126 424,102 465,100" fill="#FFD66B" stroke="#F2B93B" stroke-width="4" stroke-linejoin="round"/>' +
+      '<g font-family="\'Noto Sans KR\',sans-serif" text-anchor="middle">' +
+      '<text x="480" y="540" font-size="36" font-weight="900" fill="#3E3548">하늘의 크리스마스 카드</text>' +
+      '<text x="480" y="574" font-size="18" font-weight="700" fill="#7A7088">컴퓨터 교실 · 2026년 12월</text>' +
+      '</g></svg>';
+  }
+
+  async function seedLocal() {
+    const now = Date.now();
+    const svg = sampleSvg();
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    await mediaPut('m_sample', blob);
+    return {
+      version: 2,
+      classes: [{ id: 'c_test', name: '테스트반', sort: 0, created_at: new Date(now - 86400000).toISOString() }],
+      students: [
+        { id: 's_haneul', class_id: 'c_test', name: '김하늘', code: '1234', created_at: new Date(now - 86400000).toISOString() },
+        { id: 's_minsu', class_id: 'c_test', name: '박민수', code: '5678', created_at: new Date(now - 86300000).toISOString() }
+      ],
+      posts: [{
+        id: 'p_sample_haneul', student_id: 's_haneul', class_id: 'c_test',
+        author_role: 'teacher', author_name: '하니쌤',
+        body: '하늘이야, 오늘 컴퓨터 교실에서 크리스마스 카드를 멋지게 완성했구나! 🎄\n색을 곱게 칠한 부분이 정말 멋져요. 집에서 가족과 함께 봐요.\n내일은 영상 꾸미기를 해 볼 거예요.',
+        media: [{ kind: 'image', id: 'm_sample', name: '크리스마스_카드.svg', size: blob.size, type: 'image/svg+xml' }],
+        status: 'approved',
+        seen_at: null, seen_by: null,
+        created_at: new Date(now - 3 * 3600 * 1000).toISOString()
+      }],
+      replies: [],
+      settings: { teacher_pw: '1234', teacher_name: '하니쌤' }
+    };
+  }
+
+  async function localInit() {
+    let st = await idbGet('kv', 'state');
+    if (st && st.classes && st.students) {
+      L = st;
+      if (!Array.isArray(L.posts)) L.posts = [];
+      if (!Array.isArray(L.replies)) L.replies = [];
+      if (!L.settings) L.settings = { teacher_pw: '1234', teacher_name: '하니쌤' };
+      // 옛 데이터 보정: status 없는 글은 공개(approved)
+      L.posts.forEach((p) => { if (!p.status) p.status = 'approved'; });
+    } else {
+      L = await seedLocal();
+      await localSave();
+    }
+  }
+  async function localSave() { if (LmemOnly) return; await idbPut('kv', 'state', L); }
+
+  /* ── 미디어 ───────────────────────────────────────────── */
+  async function mediaSrc(m) {
+    if (!m) return '';
+    if (m.id) {
+      if (mediaUrlCache.has(m.id)) return mediaUrlCache.get(m.id);
+      const blob = await mediaGetBlob(m.id);
+      if (!blob) return '';
+      const u = URL.createObjectURL(blob);
+      mediaUrlCache.set(m.id, u);
+      return u;
+    }
+    if (App.mode === 'server' && m.path && App.sb) {
+      try { return App.sb.storage.from('diary-media').getPublicUrl(m.path).data.publicUrl; } catch (e) { return ''; }
+    }
+    return m.url || '';
+  }
+
+  async function uploadBlob(blob, kind, name, type) {
+    const id = uid('m');
+    if (App.mode === 'local') {
+      await mediaPut(id, blob);
+      return { kind: kind, id: id, name: name || id, size: blob.size, type: type || blob.type };
+    }
+    const t = String(type || blob.type || '');
+    let ext;
+    if (kind === 'video') ext = t.indexOf('webm') >= 0 ? 'webm' : 'mp4';
+    else ext = t.indexOf('webp') >= 0 ? 'webp' : 'jpg';
+    const prefix = App.view === 'teacher' ? ('teacher/' + (App.tStudentId || 'class')) : ((App.fam && App.fam.student.id) || 'student');
+    const path = prefix + '/' + Date.now() + '_' + id + '.' + ext;
+    const up = await App.sb.storage.from('diary-media').upload(path, blob, { contentType: t || 'application/octet-stream', upsert: false });
+    if (up && up.error) throw up.error;
+    return { kind: kind, path: path, name: name || (id + '.' + ext), size: blob.size, type: t };
+  }
+
+  async function removeMediaItems(items) {
+    const list = (items || []).filter(Boolean);
+    if (!list.length) return;
+    if (App.mode === 'local') {
+      for (const m of list) if (m.id) await mediaDel(m.id);
+      return;
+    }
+    const paths = list.map((m) => m.path).filter(Boolean);
+    for (let i = 0; i < paths.length; i += 50) {
+      try { await App.sb.storage.from('diary-media').remove(paths.slice(i, i + 50)); } catch (e) { /* 파일 정리는 실패해도 글 삭제는 계속 */ }
+    }
+  }
+
+  async function compressImage(file) {
+    let src = null;
+    try { src = await createImageBitmap(file); } catch (e) { src = null; }
+    if (!src) {
+      src = await new Promise((res, rej) => {
+        const img = new Image();
+        const u = URL.createObjectURL(file);
+        img.onload = () => { URL.revokeObjectURL(u); res(img); };
+        img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('image_decode')); };
+        img.src = u;
+      });
+    }
+    const w0 = src.width || src.naturalWidth || 0;
+    const h0 = src.height || src.naturalHeight || 0;
+    if (!w0 || !h0) throw new Error('image_size');
+    const scale = Math.min(1, MAX_IMG_W / w0);
+    const w = Math.max(1, Math.round(w0 * scale));
+    const h = Math.max(1, Math.round(h0 * scale));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(src, 0, 0, w, h);
+    if (src.close) { try { src.close(); } catch (e) {} }
+    let blob = await new Promise((res) => c.toBlob(res, 'image/webp', 0.82));
+    if (!blob || blob.type !== 'image/webp') blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
+    if (!blob) throw new Error('image_encode');
+    return blob;
+  }
+
+  /* ── 백엔드 (서버 ↔ 로컬 동일 인터페이스) ─────────────── */
+  const Backend = {
+    async publicClasses() {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_public_classes');
+        if (r.error) throw r.error;
+        return r.data || [];
+      }
+      return L.classes.slice()
+        .sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.created_at || '').localeCompare(String(b.created_at || '')))
+        .map((c) => ({ id: c.id, name: c.name, sort: c.sort || 0, studentCount: L.students.filter((s) => s.class_id === c.id).length }));
+    },
+
+    async publicStudents(classId) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_public_students', { p_class_id: classId });
+        if (r.error) throw r.error;
+        return r.data || [];
+      }
+      return L.students.filter((s) => s.class_id === classId)
+        .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || a.name.localeCompare(b.name, 'ko'))
+        .map((s) => ({ id: s.id, name: s.name }));
+    },
+
+    // role: 'parent' → 승인된 글만 / 'student' → 확인 대기 글 포함
+    async login(studentId, code, role) {
+      const r0 = role === 'student' ? 'student' : 'parent';
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_login', { p_student_id: studentId, p_code: String(code), p_role: r0 });
+        if (r.error) throw r.error;
+        const d = r.data || { ok: false, error: 'code' };
+        if (d.ok && Array.isArray(d.posts)) d.posts.forEach((p) => { if (!Array.isArray(p.replies)) p.replies = []; if (!p.status) p.status = 'approved'; });
+        return d;
+      }
+      const st = L.students.find((s) => s.id === studentId);
+      if (!st || st.code !== String(code)) return { ok: false, error: 'code' };
+      const cls = L.classes.find((c) => c.id === st.class_id);
+      const posts = L.posts.filter((p) => p.student_id === studentId && (r0 === 'student' || isApproved(p)))
+        .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+        .map((p) => ({
+          id: p.id, student_id: p.student_id, class_id: p.class_id,
+          author_role: p.author_role, author_name: p.author_name,
+          body: p.body, media: p.media || [], status: p.status || 'approved',
+          seen_at: p.seen_at || null, seen_by: p.seen_by || null, created_at: p.created_at,
+          replies: isApproved(p) ? L.replies.filter((x) => x.post_id === p.id)
+            .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+            .map((x) => ({ id: x.id, post_id: x.post_id, student_id: x.student_id, author_role: x.author_role, author_name: x.author_name, body: x.body, created_at: x.created_at })) : []
+        }));
+      return { ok: true, student: { id: st.id, class_id: st.class_id, name: st.name, class_name: cls ? cls.name : '' }, posts: posts };
+    },
+
+    // 학생 업로드 → 서버/로컬 모두 무조건 'pending' 저장
+    async studentAddPost(studentId, code, body, media) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_student_add_post', { p_student_id: studentId, p_code: String(code), p_body: body, p_media: media });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      const st = L.students.find((s) => s.id === studentId);
+      if (!st || st.code !== String(code)) return { ok: false, error: 'code' };
+      if (!body.trim() && !media.length) return { ok: false, error: 'empty' };
+      const post = {
+        id: uid('p'), student_id: st.id, class_id: st.class_id,
+        author_role: 'student', author_name: st.name,
+        body: body.trim(), media: media, status: 'pending',
+        seen_at: null, seen_by: null, created_at: new Date().toISOString()
+      };
+      L.posts.push(post);
+      await localSave();
+      return { ok: true, post: post };
+    },
+
+    async markSeen(studentId, code, postId, seen) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_mark_seen', { p_student_id: studentId, p_code: String(code), p_post_id: postId, p_seen: !!seen });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      const st = L.students.find((s) => s.id === studentId);
+      if (!st || st.code !== String(code)) return { ok: false, error: 'code' };
+      const p = L.posts.find((x) => x.id === postId && x.student_id === studentId && isApproved(x));
+      if (!p) return { ok: false, error: 'not_found' };
+      if (seen) { p.seen_at = new Date().toISOString(); p.seen_by = 'parent'; }
+      else { p.seen_at = null; p.seen_by = null; }
+      await localSave();
+      return { ok: true, post_id: p.id, seen_at: p.seen_at, seen_by: p.seen_by };
+    },
+
+    // 학부모·학생 답장 (글만 — 첨부 없음). 승인된 글에만 달 수 있음
+    async addReply(studentId, code, postId, body, role) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_add_reply', { p_student_id: studentId, p_code: String(code), p_post_id: postId, p_body: body, p_role: role });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      const st = L.students.find((s) => s.id === studentId);
+      if (!st || st.code !== String(code)) return { ok: false, error: 'code' };
+      const p = L.posts.find((x) => x.id === postId && x.student_id === studentId && isApproved(x));
+      if (!p) return { ok: false, error: 'not_found' };
+      if (!body.trim()) return { ok: false, error: 'empty' };
+      const rl = role === 'student' ? 'student' : 'parent';
+      const reply = {
+        id: uid('r'), post_id: postId, student_id: studentId,
+        author_role: rl, author_name: rl === 'student' ? st.name : (st.name + ' 학부모'),
+        body: body.trim(), read_by_teacher: false, created_at: new Date().toISOString()
+      };
+      L.replies.push(reply);
+      await localSave();
+      return { ok: true, reply: reply };
+    },
+
+    /* ─ 선생님 ─ */
+    async teacherLogin(pw) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_login', { p_pw: String(pw) });
+        if (r.error) throw r.error;
+        return r.data || { ok: false, error: 'pw' };
+      }
+      if (String(pw) !== String(L.settings.teacher_pw)) return { ok: false, error: 'pw' };
+      return { ok: true, name: L.settings.teacher_name || '하니쌤' };
+    },
+
+    async teacherData() {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_data', { p_pw: App.teacherPw });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      const posts = L.posts.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      const replies = L.replies.slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      let bytes = 0, images = 0, videos = 0, files = 0;
+      posts.forEach((p) => (p.media || []).forEach((m) => { files++; bytes += Number(m.size) || 0; if (m.kind === 'video') videos++; else images++; }));
+      return {
+        ok: true,
+        classes: L.classes.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.created_at || '').localeCompare(String(b.created_at || ''))),
+        students: L.students.slice().sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || a.name.localeCompare(b.name, 'ko')),
+        posts: posts, replies: replies,
+        settings: { teacher_name: L.settings.teacher_name || '하니쌤' },
+        usage: { bytes: bytes, images: images, videos: videos, files: files }
+      };
+    },
+
+    async tchUpsertClasses(items) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_upsert_classes', { p_pw: App.teacherPw, p_items: items });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      items.forEach((it) => {
+        const ex = L.classes.find((c) => c.id === it.id);
+        if (ex) { if (it.name != null) ex.name = it.name; if (it.sort != null) ex.sort = it.sort; }
+        else L.classes.push({ id: it.id || uid('c'), name: it.name, sort: it.sort != null ? it.sort : L.classes.length, created_at: new Date().toISOString() });
+      });
+      await localSave();
+      return { ok: true };
+    },
+
+    async tchDeleteClass(classId) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_delete_class', { p_pw: App.teacherPw, p_class_id: classId });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      const sids = L.students.filter((s) => s.class_id === classId).map((s) => s.id);
+      const pids = L.posts.filter((p) => p.class_id === classId || sids.indexOf(p.student_id) >= 0).map((p) => p.id);
+      L.replies = L.replies.filter((r) => pids.indexOf(r.post_id) < 0 && sids.indexOf(r.student_id) < 0);
+      L.posts = L.posts.filter((p) => pids.indexOf(p.id) < 0);
+      L.students = L.students.filter((s) => s.class_id !== classId);
+      L.classes = L.classes.filter((c) => c.id !== classId);
+      await localSave();
+      return { ok: true };
+    },
+
+    async tchUpsertStudents(items) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_upsert_students', { p_pw: App.teacherPw, p_items: items });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      items.forEach((it) => {
+        const ex = L.students.find((s) => s.id === it.id);
+        if (ex) { ex.class_id = it.class_id; ex.name = it.name; ex.code = it.code; }
+        else L.students.push({ id: it.id || uid('s'), class_id: it.class_id, name: it.name, code: it.code, created_at: new Date().toISOString() });
+      });
+      await localSave();
+      return { ok: true };
+    },
+
+    async tchDeleteStudent(sid) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_delete_student', { p_pw: App.teacherPw, p_student_id: sid });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      const pids = L.posts.filter((p) => p.student_id === sid).map((p) => p.id);
+      L.replies = L.replies.filter((r) => pids.indexOf(r.post_id) < 0 && r.student_id !== sid);
+      L.posts = L.posts.filter((p) => pids.indexOf(p.id) < 0);
+      L.students = L.students.filter((s) => s.id !== sid);
+      await localSave();
+      return { ok: true };
+    },
+
+    // 선생님 알림장 → 항상 'approved' (즉시 공개)
+    async tchAddPosts(studentIds, body, media) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_add_posts', { p_pw: App.teacherPw, p_student_ids: studentIds, p_body: body, p_media: media });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      const ids = [];
+      const name = (L.settings && L.settings.teacher_name) || '하니쌤';
+      studentIds.forEach((sid) => {
+        const st = L.students.find((s) => s.id === sid);
+        if (!st) return;
+        const p = {
+          id: uid('p'), student_id: st.id, class_id: st.class_id,
+          author_role: 'teacher', author_name: name,
+          body: String(body || '').trim(), media: media || [], status: 'approved',
+          seen_at: null, seen_by: null, created_at: new Date().toISOString()
+        };
+        L.posts.push(p); ids.push(p.id);
+      });
+      await localSave();
+      return { ok: true, ids: ids };
+    },
+
+    async tchAddReply(postId, body) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_add_reply', { p_pw: App.teacherPw, p_post_id: postId, p_body: body });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      if (!body.trim()) return { ok: false, error: 'empty' };
+      const p = L.posts.find((x) => x.id === postId);
+      if (!p) return { ok: false, error: 'not_found' };
+      const reply = {
+        id: uid('r'), post_id: postId, student_id: p.student_id,
+        author_role: 'teacher', author_name: (L.settings && L.settings.teacher_name) || '하니쌤',
+        body: body.trim(), read_by_teacher: true, created_at: new Date().toISOString()
+      };
+      L.replies.push(reply);
+      await localSave();
+      return { ok: true, reply: reply };
+    },
+
+    async tchDeletePosts(ids) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_delete_posts', { p_pw: App.teacherPw, p_ids: ids });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      L.posts = L.posts.filter((p) => ids.indexOf(p.id) < 0);
+      L.replies = L.replies.filter((r) => ids.indexOf(r.post_id) < 0);
+      await localSave();
+      return { ok: true };
+    },
+
+    async tchDeleteReply(replyId) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_delete_reply', { p_pw: App.teacherPw, p_reply_id: replyId });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      L.replies = L.replies.filter((r) => r.id !== replyId);
+      await localSave();
+      return { ok: true };
+    },
+
+    async tchSetPostStatus(ids, status) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_set_post_status', { p_pw: App.teacherPw, p_ids: ids, p_status: status });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      const st = status === 'approved' ? 'approved' : 'pending';
+      L.posts.forEach((p) => { if (ids.indexOf(p.id) >= 0) p.status = st; });
+      await localSave();
+      return { ok: true };
+    },
+
+    async tchSetPostMedia(postId, media) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_set_post_media', { p_pw: App.teacherPw, p_post_id: postId, p_media: media });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      const p = L.posts.find((x) => x.id === postId);
+      if (p) { p.media = media; await localSave(); }
+      return { ok: true };
+    },
+
+    async tchMarkRead(studentId) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_mark_read', { p_pw: App.teacherPw, p_student_id: studentId });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      L.replies.forEach((r) => { if (r.student_id === studentId && r.author_role === 'parent') r.read_by_teacher = true; });
+      await localSave();
+      return { ok: true };
+    },
+
+    async tchSetPassword(newPw) {
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_teacher_set_password', { p_pw: App.teacherPw, p_new_pw: newPw });
+        if (r.error) throw r.error;
+        return r.data;
+      }
+      L.settings.teacher_pw = newPw;
+      await localSave();
+      return { ok: true };
+    }
+  };
+
+  /* ── 공용 UI: 토스트 · 대화상자 · 라이트박스 ──────────── */
+  function toast(msg, kind, ms) {
+    const root = document.getElementById('toastRoot');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (kind || '');
+    el.textContent = msg;
+    root.appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 360); }, ms || 2800);
+  }
+
+  function uiConfirm(opts) {
+    return new Promise((resolve) => {
+      const root = document.getElementById('dialogRoot');
+      root.innerHTML = '<div class="modal-back dlg-back"><div class="dlg" role="alertdialog" aria-modal="true">' +
+        '<h3>' + esc(opts.title || '확인') + '</h3>' +
+        '<p class="dlg-msg">' + esc(opts.message || '').replace(/\n/g, '<br>') + '</p>' +
+        '<div class="dlg-btns"><button type="button" class="ghost-btn" data-dlg="0">' + esc(opts.cancelText || '취소') + '</button>' +
+        '<button type="button" class="mini-btn ' + (opts.danger ? 'danger' : 'mint') + '" data-dlg="1">' + esc(opts.okText || '확인') + '</button></div>' +
+        '</div></div>';
+      $$('[data-dlg]', root).forEach((b) => b.addEventListener('click', () => { const v = b.dataset.dlg === '1'; root.innerHTML = ''; resolve(v); }));
+    });
+  }
+
+  function uiPrompt(opts) {
+    return new Promise((resolve) => {
+      const root = document.getElementById('dialogRoot');
+      root.innerHTML = '<div class="modal-back dlg-back"><div class="dlg" role="dialog" aria-modal="true">' +
+        '<h3>' + esc(opts.title || '입력') + '</h3>' +
+        (opts.message ? '<p class="dlg-msg">' + esc(opts.message) + '</p>' : '') +
+        '<input type="text" class="inp" id="dlgInput" value="' + esc(opts.value || '') + '" placeholder="' + esc(opts.placeholder || '') + '" maxlength="30">' +
+        '<div class="dlg-btns"><button type="button" class="ghost-btn" data-dlg="0">취소</button>' +
+        '<button type="button" class="mini-btn mint" data-dlg="1">' + esc(opts.okText || '저장') + '</button></div>' +
+        '</div></div>';
+      const inp = root.querySelector('#dlgInput');
+      inp.focus(); inp.select();
+      const done = (v) => { root.innerHTML = ''; resolve(v); };
+      $$('[data-dlg]', root).forEach((b) => b.addEventListener('click', () => done(b.dataset.dlg === '1' ? inp.value.trim() : null)));
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); done(inp.value.trim()); }
+        else if (e.key === 'Escape') done(null);
+      });
+    });
+  }
+
+  function openLightbox(src) {
+    const lb = document.getElementById('lightbox');
+    document.getElementById('lightboxImg').src = src;
+    lb.hidden = false;
+  }
+  function closeLightbox() {
+    document.getElementById('lightbox').hidden = true;
+    document.getElementById('lightboxImg').removeAttribute('src');
+  }
+
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
+  /* ── 미디어 미리보기 HTML ─────────────────────────────── */
+  async function mediaHtml(media) {
+    if (!media || !media.length) return '';
+    const items = [];
+    for (const m of media) items.push({ m: m, src: await mediaSrc(m) });
+    const imgs = items.filter((x) => x.m.kind !== 'video');
+    const vids = items.filter((x) => x.m.kind === 'video');
+    let h = '<div class="media">';
+    if (imgs.length) {
+      h += '<div class="mgrid n' + imgs.length + '">' + imgs.map((x) =>
+        '<button type="button" class="mimg" data-act="lightbox" data-src="' + esc(x.src) + '" aria-label="사진 크게 보기"><img src="' + esc(x.src) + '" alt="첨부 사진" loading="lazy"></button>'
+      ).join('') + '</div>';
+    }
+    vids.forEach((v) => {
+      h += '<div class="mvid"><video src="' + esc(v.src) + '" controls playsinline preload="metadata"></video></div>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  /* ── 첨부 초안(사진 4장 · 영상 1개 15MB) ───────────────── */
+  function draftPreviewHtml(ctx) {
+    const d = App.draft[ctx];
+    if (!d.photos.length && !d.video) return '';
+    let h = '<div class="previews">';
+    d.photos.forEach((p, i) => {
+      h += '<div class="pv"><img src="' + esc(p.url) + '" alt="' + esc(p.name) + '">' +
+        '<button type="button" class="pvx" data-act="' + ctx + '-pv-del" data-kind="photo" data-i="' + i + '" aria-label="사진 빼기">✕</button>' +
+        '<span class="pvtag">' + esc(fmtSize(p.size)) + '</span></div>';
+    });
+    if (d.video) {
+      h += '<div class="pv pv-vid"><video src="' + esc(d.video.url) + '" controls playsinline preload="metadata"></video>' +
+        '<button type="button" class="pvx" data-act="' + ctx + '-pv-del" data-kind="video" data-i="0" aria-label="영상 빼기">✕</button>' +
+        '<span class="pvtag">🎬 ' + esc(fmtSize(d.video.size)) + '</span></div>';
+    }
+    h += '</div>';
+    return h;
+  }
+  function refreshDraftUI(ctx) {
+    const el = document.getElementById(ctx === 'fam' ? 'famPreviews' : 'tchPreviews');
+    if (el) el.innerHTML = draftPreviewHtml(ctx);
+    const d = App.draft[ctx];
+    const pc = document.getElementById(ctx === 'fam' ? 'famPhotoCnt' : 'tchPhotoCnt');
+    if (pc) pc.textContent = d.photos.length + '/' + MAX_PHOTOS;
+    const vc = document.getElementById(ctx === 'fam' ? 'famVideoCnt' : 'tchVideoCnt');
+    if (vc) vc.textContent = d.video ? '1/1' : '0/1 · 15MB 이하';
+  }
+  function removeDraftItem(ctx, kind, i) {
+    const d = App.draft[ctx];
+    if (kind === 'photo') {
+      const p = d.photos[Math.max(0, i)];
+      if (p) { try { URL.revokeObjectURL(p.url); } catch (e) {} d.photos.splice(i, 1); }
+    } else if (d.video) {
+      try { URL.revokeObjectURL(d.video.url); } catch (e) {}
+      d.video = null;
+    }
+    refreshDraftUI(ctx);
+  }
+  function clearDraft(ctx) {
+    const d = App.draft[ctx];
+    d.photos.concat(d.video ? [d.video] : []).forEach((x) => { try { URL.revokeObjectURL(x.url); } catch (e) {} });
+    App.draft[ctx] = emptyDraft();
+  }
+  async function handlePhotoFiles(ctx, files) {
+    const d = App.draft[ctx];
+    const list = Array.from(files || []);
+    if (!list.length) return;
+    let skipped = 0, bad = 0;
+    for (const f of list) {
+      if (!f.type || f.type.indexOf('image/') !== 0) { skipped++; continue; }
+      if (d.photos.length >= MAX_PHOTOS) { skipped++; continue; }
+      try {
+        const blob = await compressImage(f);
+        d.photos.push({ tmpId: uid('ph'), blob: blob, url: URL.createObjectURL(blob), name: f.name || '사진', size: blob.size, type: blob.type });
+      } catch (e) { bad++; }
+    }
+    if (bad) toast('사진 ' + bad + '장은 열 수 없어서 빼고 담았어요.', 'warn');
+    if (skipped) toast('사진은 최대 ' + MAX_PHOTOS + '장까지 담을 수 있어요. ' + skipped + '장은 빼고 담았어요.', 'warn', 3600);
+    refreshDraftUI(ctx);
+  }
+  function handleVideoFile(ctx, file) {
+    const d = App.draft[ctx];
+    if (!file) return;
+    if (!file.type || file.type.indexOf('video/') !== 0) { toast('영상 파일(MP4·WebM)만 담을 수 있어요.', 'warn'); return; }
+    if (file.size > MAX_VIDEO) {
+      toast('영상은 1개당 15MB까지 올릴 수 있어요. 이 영상은 ' + fmtSize(file.size) + '예요 — 길이를 줄이거나 화질을 낮춰 다시 담아 주세요.', 'warn', 4800);
+      return;
+    }
+    if (d.video) { toast('영상은 1개만 담을 수 있어요. 먼저 담은 영상을 ✕로 빼 주세요.', 'warn'); return; }
+    d.video = { tmpId: uid('vd'), blob: file, url: URL.createObjectURL(file), name: file.name || '영상', size: file.size, type: file.type };
+    refreshDraftUI(ctx);
+  }
+  async function uploadDraft(ctx) {
+    const d = App.draft[ctx];
+    const media = [];
+    for (const p of d.photos) media.push(await uploadBlob(p.blob, 'image', p.name, p.type));
+    if (d.video) media.push(await uploadBlob(d.video.blob, 'video', d.video.name, d.video.type));
+    return media;
+  }
+
+  /* ── 로그인 화면 ──────────────────────────────────────── */
+  async function renderLoginHtml() {
+    const classes = App.classes || [];
+    let cls = classes.find((c) => c.id === App.loginClassId) || null;
+    if (!cls && classes.length) { cls = classes[0]; App.loginClassId = cls.id; }
+    if (!cls) App.loginClassId = '';
+
+    let students = [];
+    if (cls) {
+      try { students = await Backend.publicStudents(cls.id); } catch (e) { console.error(e); }
+    }
+    if (!students.some((s) => s.id === App.loginStudentId)) App.loginStudentId = '';
+
+    const hero = '<section class="hero">' +
+      '<span class="hero-tag">🍀 하니쌤의 컴퓨터 교실</span>' +
+      '<h1>우리 아이의<br><em>교실 이야기</em>를<br>만나 보세요</h1>' +
+      '<p>수업에서 만든 작품과 선생님의 알림장을<br>우리 아이만의 1:1 알림장으로 주고받아요.</p>' +
+      '<div class="hero-points">' +
+      '<div class="hero-point"><b>🔒</b><span>아이마다 다른 개인 입장 코드 — 내 알림장만 보여요</span></div>' +
+      '<div class="hero-point"><b>📷</b><span>수업 작품 사진·영상을 바로 올려요</span></div>' +
+      '<div class="hero-point"><b>✅</b><span><b>확인했어요</b> 버튼과 답장으로 마음을 전해요</span></div>' +
+      '</div>' +
+      '<div class="hero-art" aria-hidden="true"><span class="st s1">🎄</span><span class="st s2">🎨</span><span class="st s3">📷</span></div>' +
+      '</section>';
+
+    const famPanel = '<div class="lg-body">' +
+      '<div class="role-seg">' +
+      '<button type="button" class="role-btn ' + (App.loginRole === 'parent' ? 'on' : '') + '" data-act="lg-role" data-role="parent">👨‍👩‍👧 학부모</button>' +
+      '<button type="button" class="role-btn ' + (App.loginRole === 'student' ? 'on' : '') + '" data-act="lg-role" data-role="student">🧒 학생</button>' +
+      '</div>' +
+      '<div class="step">' +
+      '<div class="step-hd"><span class="step-n">1</span><label for="lgClass">반 선택</label></div>' +
+      (classes.length
+        ? '<select class="sel" id="lgClass">' + classes.map((c) => '<option value="' + esc(c.id) + '"' + (cls && c.id === cls.id ? ' selected' : '') + '>' + esc(c.name) + ' (' + (c.studentCount != null ? c.studentCount : 0) + '명)</option>').join('') + '</select>'
+        : '<div class="empty-inline">아직 등록된 반이 없어요. 선생님께 문의해 주세요.<br><small>(선생님은 <b>선생님</b> 탭에서 들어가 첫 반을 만들 수 있어요)</small></div>') +
+      '</div>' +
+      '<div class="step">' +
+      '<div class="step-hd"><span class="step-n">2</span><label>이름 선택</label></div>' +
+      (students.length
+        ? '<div class="name-grid" id="lgNames">' + students.map((s) => '<button type="button" class="name-btn' + (s.id === App.loginStudentId ? ' on' : '') + '" data-act="lg-name" data-student="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') + '</div>'
+        : '<div class="empty-inline">' + (cls ? '이 반에 등록된 학생이 없어요.' : '반을 먼저 선택해 주세요.') + '</div>') +
+      '</div>' +
+      '<div class="step">' +
+      '<div class="step-hd"><span class="step-n">3</span><label for="lgCode">개인 입장 코드</label></div>' +
+      '<div class="code-row" id="lgCodeRow">' +
+      '<input class="code-input" id="lgCode" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="4자리 숫자" value="' + esc(App.loginCode || '') + '" aria-label="개인 입장 코드">' +
+      '<button type="button" class="big-btn" id="lgOpenBtn" data-act="lg-open">알림장 열기</button>' +
+      '</div>' +
+      '<div class="lg-err" id="lgErr" role="alert"></div>' +
+      '</div>' +
+      (App.mode === 'local'
+        ? '<div class="sample-hint">🌱 지금은 <b>로컬 체험 모드</b>예요. 샘플 명단이 들어 있어 바로 써 볼 수 있어요.<br>테스트반 — <b>김하늘 1234</b> · <b>박민수 5678</b></div>'
+        : '') +
+      '</div>';
+
+    const tchPanel = '<div class="lg-body">' +
+      '<p class="tch-intro">선생님만 들어가는 관리 화면이에요. 반·학생 명단, 입장 코드, 알림장 쓰기, 학생 글 승인, 저장 공간을 관리할 수 있어요.</p>' +
+      '<div class="step">' +
+      '<div class="step-hd"><span class="step-n">🔒</span><label for="lgPw">선생님 비밀번호</label></div>' +
+      '<div class="code-row">' +
+      '<input class="code-input pw" id="lgPw" type="password" autocomplete="off" placeholder="비밀번호" aria-label="선생님 비밀번호">' +
+      '<button type="button" class="big-btn alt" id="lgTeacherBtn" data-act="lg-teacher-open">들어가기</button>' +
+      '</div>' +
+      '<div class="lg-err" id="lgErrT" role="alert"></div>' +
+      '<p class="hint2">기본 비밀번호는 <b>1234</b> 예요. 들어간 뒤 <b>교사 설정</b>에서 바꿀 수 있어요.</p>' +
+      '</div>' +
+      '</div>';
+
+    return '<div class="page"><div class="login-grid">' + hero +
+      '<section class="login-card">' +
+      '<div class="seg" role="tablist">' +
+      '<button type="button" role="tab" aria-selected="' + (App.loginTab === 'family') + '" class="' + (App.loginTab === 'family' ? 'on' : '') + '" data-act="lg-tab" data-tab="family">🧒 학생 · 학부모</button>' +
+      '<button type="button" role="tab" aria-selected="' + (App.loginTab === 'teacher') + '" class="' + (App.loginTab === 'teacher' ? 'on' : '') + '" data-act="lg-tab" data-tab="teacher">👩‍🏫 선생님</button>' +
+      '</div>' +
+      (App.loginTab === 'family' ? famPanel : tchPanel) +
+      '</section></div></div>';
+  }
+
+  /* ── 가정(학생·학부모) 화면 ───────────────────────────── */
+  function replyListHtml(post, ctx) {
+    const rs = post.replies || [];
+    if (!rs.length) return '';
+    return rs.map((r) => {
+      const role = r.author_role === 'teacher' ? 'teacher' : (r.author_role === 'student' ? 'student' : 'parent');
+      const icon = role === 'teacher' ? '👩‍🏫' : (role === 'student' ? '🧒' : '👨‍👩‍👧');
+      const tag = role === 'teacher' ? '선생님' : (role === 'student' ? '학생' : '학부모');
+      const name = r.author_name || tag;
+      return '<div class="reply ' + role + '" data-reply="' + esc(r.id) + '">' +
+        '<span class="rav">' + icon + '</span>' +
+        '<div class="rbody"><div class="rmeta"><b>' + esc(name) + '</b><span class="rtag">' + tag + '</span><time>' + fmtShort(r.created_at) + '</time></div>' +
+        '<p>' + esc(r.body) + '</p></div>' +
+        (ctx === 'tch' ? '<button type="button" class="lnk danger rdel" data-act="tch-del-reply" data-reply="' + esc(r.id) + '" aria-label="답장 삭제">✕</button>' : '') +
+        '</div>';
+    }).join('');
+  }
+
+  async function familyPostHtml(p, role) {
+    const isParent = role === 'parent';
+    const ar = p.author_role === 'student' ? 'student' : 'teacher';
+    const pending = isPending(p);
+    const media = await mediaHtml(p.media);
+    const who = p.author_name || (ar === 'teacher' ? '선생님' : '');
+    const badge = pending
+      ? '<span class="pub-chip wait">⏳ 선생님 확인 대기</span>'
+      : '';
+    let foot = '';
+    if (pending) {
+      foot = '<div class="pending-note">⏳ 선생님 확인 후 부모님께 보여요! 선생님이 <b>승인</b>하면 부모님 화면에 나타나요.</div>';
+    } else if (isParent) {
+      foot = p.seen_at
+        ? '<button type="button" class="seen-btn on" data-act="fam-seen" data-post="' + esc(p.id) + '" data-on="0">✅ 확인했어요</button>' +
+          '<span class="seen-at">' + fmtShort(p.seen_at) + ' 확인 · <button type="button" class="lnk" data-act="fam-seen" data-post="' + esc(p.id) + '" data-on="0">취소</button></span>'
+        : '<button type="button" class="seen-btn" data-act="fam-seen" data-post="' + esc(p.id) + '" data-on="1">확인했어요</button>' +
+          '<span class="seen-at">읽으면 꼭 눌러 주세요</span>';
+    } else {
+      foot = p.seen_at
+        ? '<span class="seen-ok">✅ 부모님 확인함 · ' + fmtShort(p.seen_at) + '</span>'
+        : '<span class="seen-wait">🕒 부모님 확인 전</span>';
+    }
+    const replies = (!pending) ? replyListHtml(p, 'fam') : '';
+    const replyBox = pending ? '' :
+      '<div class="replybox">' +
+      '<input type="text" id="freply-' + esc(p.id) + '" data-reply-input="' + esc(p.id) + '" placeholder="' + (isParent ? '선생님께 답장을 남겨 보세요' : '한마디 남겨 보세요') + '" maxlength="500" autocomplete="off" aria-label="답장 내용">' +
+      '<button type="button" class="mint" data-act="fam-reply-send" data-post="' + esc(p.id) + '">등록</button>' +
+      '</div>';
+
+    return '<article class="post' + (pending ? ' pending' : '') + '" data-post="' + esc(p.id) + '" data-status="' + esc(p.status || 'approved') + '">' +
+      '<header class="post-hd">' +
+      '<span class="avatar ' + ar + '">' + (ar === 'teacher' ? '👩‍🏫' : '🧒') + '</span>' +
+      '<div class="who"><b>' + esc(who) + '</b><span class="tag">' + (ar === 'teacher' ? '선생님 알림장' : '학생 작품') + '</span></div>' +
+      badge +
+      '<time>' + fmtWhen(p.created_at) + '</time>' +
+      '</header>' +
+      (p.body ? '<div class="post-body">' + textToHtml(p.body) + '</div>' : '') +
+      media +
+      '<div class="post-foot">' + foot + '</div>' +
+      '<div class="replies">' + replies + '</div>' +
+      replyBox +
+      '</article>';
+  }
+
+  async function renderFamilyHtml() {
+    const f = App.fam;
+    if (!f) return '';
+    const isParent = f.role === 'parent';
+    const posts = f.posts || [];
+    const shown = isParent ? posts.filter(isApproved) : posts;
+    const approved = shown.filter(isApproved);
+    const pendingN = shown.filter(isPending).length;
+    const seenCount = approved.filter((p) => p.seen_at).length;
+    const replyCount = approved.reduce((a, p) => a + ((p.replies && p.replies.length) || 0), 0);
+    const d = App.draft.fam;
+
+    const header = '<section class="fam-hd">' +
+      '<span class="fam-av">' + (isParent ? '👨‍👩‍👧' : '🧒') + '</span>' +
+      '<div class="fam-ttl"><h1>' + esc(f.student.name) + '의 알림장</h1>' +
+      '<div class="sub"><span>' + esc(f.student.class_name || '') + '</span>' +
+      '<span class="chip ' + (isParent ? 'apricot' : 'mint') + '">' + (isParent ? '👨‍👩‍👧 학부모로 보고 있어요' : '🧒 학생으로 보고 있어요') + '</span></div></div>' +
+      '<button type="button" class="ghost-btn" data-act="fam-logout">나가기</button>' +
+      '</section>';
+
+    const stats = '<section class="fam-stats">' +
+      '<div class="stat"><span class="ico mint">📒</span><div><b>' + approved.length + '</b><span class="lb">받은 알림장</span></div></div>' +
+      '<div class="stat"><span class="ico apricot">✅</span><div><b>' + seenCount + '</b><span class="lb">확인했어요</span></div></div>' +
+      '<div class="stat"><span class="ico sky">💬</span><div><b>' + replyCount + '</b><span class="lb">나눈 답장</span></div></div>' +
+      '</section>';
+
+    let compose = '';
+    if (!isParent) {
+      compose = '<section class="compose">' +
+        '<h2>🎨 오늘의 작품 올리기</h2>' +
+        '<p class="hint">수업에서 만든 그림(사진)이나 영상(MP4·WebM)을 올려 보세요. 선생님이 확인하면 부모님께 보여요!</p>' +
+        '<textarea class="ta" id="famText" placeholder="오늘 무엇을 만들었나요?">' + esc(App.draftText.fam || '') + '</textarea>' +
+        '<div class="attach-row">' +
+        '<button type="button" class="att-btn" data-act="fam-photo-btn">📷 사진 담기 <small id="famPhotoCnt">' + d.photos.length + '/' + MAX_PHOTOS + '</small></button>' +
+        '<button type="button" class="att-btn" data-act="fam-video-btn">🎬 영상 담기 <small id="famVideoCnt">' + (d.video ? '1/1' : '0/1 · 15MB 이하') + '</small></button>' +
+        '</div>' +
+        '<input type="file" id="famPhotoInput" accept="image/*" multiple hidden>' +
+        '<input type="file" id="famVideoInput" accept="video/mp4,video/webm,video/*" hidden>' +
+        '<div id="famPreviews">' + draftPreviewHtml('fam') + '</div>' +
+        '<div class="compose-foot"><button type="button" class="big-btn" data-act="fam-post-submit">알림장에 올리기</button></div>' +
+        '</section>';
+    }
+
+    const postHtml = [];
+    for (const p of shown) postHtml.push(await familyPostHtml(p, f.role));
+
+    const pendingHint = (!isParent && pendingN)
+      ? '<div class="pending-note">⏳ 선생님 확인을 기다리는 글이 <b>' + pendingN + '건</b> 있어요. 선생님이 승인하면 부모님 화면에 보여요.</div>'
+      : '';
+
+    const timeline = '<div class="tl-hd"><h2>📒 알림장</h2><span class="cnt">' + shown.length + '건</span></div>' +
+      (postHtml.length
+        ? '<div class="tl">' + postHtml.join('') + '</div>'
+        : '<div class="empty" style="margin-top:12px"><div class="empty-ico">📭</div><b>아직 알림장이 없어요</b><p>' + (isParent ? '선생님이 알림장을 남기면 여기에 보여요.' : '위에서 오늘의 작품을 올려 보세요!') + '</p></div>');
+
+    return '<div class="fam-wrap">' + header + stats + compose + pendingHint + timeline + '</div>';
+  }
+
+  /* ── 선생님 화면 ──────────────────────────────────────── */
+  function studentsOfClass(classId) {
+    if (!App.tch) return [];
+    return App.tch.students.filter((s) => s.class_id === classId)
+      .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || String(a.name).localeCompare(String(b.name), 'ko'));
+  }
+  function classNameOf(cid) {
+    const c = App.tch && App.tch.classes.find((x) => x.id === cid);
+    return c ? c.name : '반';
+  }
+  function studentStats(sid) {
+    const posts = App.tch.posts.filter((p) => p.student_id === sid);
+    const approved = posts.filter(isApproved);
+    const pending = posts.length - approved.length;
+    const unseen = approved.filter((p) => !p.seen_at).length;
+    const newReplies = App.tch.replies.filter((r) => r.student_id === sid && r.author_role === 'parent' && !r.read_by_teacher).length;
+    return { posts: posts.length, approved: approved.length, pending: pending, unseen: unseen, newReplies: newReplies };
+  }
+  function repliesForPost(postId) {
+    return App.tch.replies.filter((r) => r.post_id === postId).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  }
+  function postWithReplies(p) {
+    return Object.assign({}, p, { replies: repliesForPost(p.id) });
+  }
+
+  function stuBtnHtml(s) {
+    const st = studentStats(s.id);
+    return '<button type="button" class="stu' + (s.id === App.tStudentId && !App.tFilterPending ? ' on' : '') + '" data-act="tch-student" data-student="' + esc(s.id) + '">' +
+      '<span class="stu-av">🧒</span><span class="stu-name">' + esc(s.name) + '</span>' +
+      '<span class="badges">' +
+      (st.pending ? '<em class="b pending">⏳ 대기 ' + st.pending + '</em>' : '') +
+      (st.unseen ? '<em class="b unseen">미확인 ' + st.unseen + '</em>' : '') +
+      (st.newReplies ? '<em class="b reply">새 답장 ' + st.newReplies + '</em>' : '') +
+      '</span></button>';
+  }
+
+  async function tchPostHtml(p, selName) {
+    const ar = p.author_role === 'student' ? 'student' : 'teacher';
+    const pending = isPending(p);
+    const media = await mediaHtml(p.media);
+    const who = p.author_name || (ar === 'teacher' ? (App.tch.name || '하니쌤') : (selName || '학생'));
+    const replies = replyListHtml(postWithReplies(p), 'tch');
+    const replyBox = pending ? '' :
+      '<div class="replybox">' +
+      '<input type="text" id="treply-' + esc(p.id) + '" data-reply-input="' + esc(p.id) + '" data-ctx="tch" placeholder="선생님 답장 남기기" maxlength="500" autocomplete="off" aria-label="선생님 답장">' +
+      '<button type="button" class="mint" data-act="tch-reply-send" data-post="' + esc(p.id) + '">등록</button>' +
+      '</div>';
+
+    let banner = '';
+    let foot = '';
+    if (pending) {
+      banner = '<div class="pending-bar"><span>⏳ 학생이 올린 글 · <b>선생님 확인 대기</b> — 아직 부모님께 보이지 않아요</span>' +
+        '<span class="pb-btns">' +
+        '<button type="button" class="mini-btn mint sm" data-act="tch-approve" data-post="' + esc(p.id) + '">✅ 부모님께 공개(승인)</button>' +
+        '<button type="button" class="mini-btn danger sm" data-act="tch-del-post" data-post="' + esc(p.id) + '">🗑 삭제(반려)</button>' +
+        '</span></div>';
+    } else {
+      foot = '<div class="post-foot">' +
+        '<span class="pub-chip">✅ 부모님께 공개됨</span>' +
+        (p.seen_at
+          ? '<span class="seen-ok">✅ 확인함 · ' + fmtShort(p.seen_at) + '</span>'
+          : '<span class="seen-wait">⏳ 확인 전</span>') +
+        '<span style="flex:1 1 auto"></span>' +
+        '<button type="button" class="lnk danger" data-act="tch-del-post" data-post="' + esc(p.id) + '">🗑 삭제</button>' +
+        '</div>';
+    }
+
+    return '<article class="post' + (pending ? ' pending' : '') + '" data-post="' + esc(p.id) + '" data-status="' + esc(p.status || 'approved') + '">' +
+      '<header class="post-hd">' +
+      '<span class="avatar ' + ar + '">' + (ar === 'teacher' ? '👩‍🏫' : '🧒') + '</span>' +
+      '<div class="who"><b>' + esc(who) + '</b><span class="tag">' + (ar === 'teacher' ? '선생님 알림장' : '학생 작품 (승인 필요)') + '</span></div>' +
+      (pending ? '<span class="pub-chip wait">⏳ 승인 대기</span>' : '') +
+      '<time>' + fmtWhen(p.created_at) + '</time>' +
+      '</header>' +
+      banner +
+      (p.body ? '<div class="post-body">' + textToHtml(p.body) + '</div>' : '') +
+      media + foot +
+      (replies ? '<div class="replies">' + replies + '</div>' : '') +
+      replyBox +
+      '</article>';
+  }
+
+  async function pendingReviewHtml(clsId) {
+    const posts = App.tch.posts.filter((p) => p.class_id === clsId && isPending(p));
+    const cards = [];
+    for (const p of posts) {
+      const st = App.tch.students.find((s) => s.id === p.student_id) || { name: '' };
+      cards.push(await tchPostHtml(p, st.name));
+    }
+    return '<section class="stu-hd"><span class="sh-av">⏳</span>' +
+      '<div><h2>승인 대기 모아보기</h2><div class="meta">' + esc(classNameOf(clsId)) + ' · 학생이 올린 글 ' + posts.length + '건이 선생님 승인을 기다려요</div></div>' +
+      (posts.length ? '<button type="button" class="mini-btn mint" data-act="tch-approve-all" data-class="' + esc(clsId) + '">✅ 대기 ' + posts.length + '건 모두 승인</button>' : '') +
+      '</section>' +
+      (cards.length
+        ? '<div class="tl">' + cards.join('') + '</div>'
+        : '<div class="empty"><div class="empty-ico">🎉</div><b>승인 대기 글이 없어요</b><p>학생이 새 작품을 올리면 여기에 모여요.</p></div>');
+  }
+
+  function renderTeacherHtml(className, students, sel, shownStudents) {
+    const t = App.tch;
+    const classes = t.classes;
+
+    const tabs = classes.map((c) => {
+      const n = t.students.filter((s) => s.class_id === c.id).length;
+      return '<button type="button" class="ctab' + (c.id === App.tClassId ? ' on' : '') + '" data-act="tch-class" data-class="' + esc(c.id) + '">' + esc(c.name) + ' <i>' + n + '</i></button>';
+    }).join('');
+
+    const bar = '<div class="tch-bar">' +
+      '<div class="ctabs">' + (tabs || '<span class="cnt">아직 반이 없어요</span>') + '</div>' +
+      '<button type="button" class="ghost-btn" data-act="tch-open-settings" data-tab="roster">⚙️ 교사 설정</button>' +
+      '<button type="button" class="ghost-btn" data-act="tch-logout">나가기</button>' +
+      '</div>';
+
+    if (!classes.length) {
+      return '<div class="tch-wrap">' + bar +
+        '<div class="empty big-empty"><div class="empty-ico">🏫</div><b>아직 반이 없어요</b><p>교사 설정에서 반을 만들고 학생 명단을 등록해 주세요.<br>등록한 이름이 로그인 화면에 바로 나타나요.</p>' +
+        '<button type="button" class="big-btn" data-act="tch-open-settings" data-tab="roster">⚙️ 교사 설정 열기</button></div></div>';
+    }
+
+    let mainInner = '';
+    if (App.tFilterPending) {
+      mainInner = '<div id="tchPendingWrap"></div>';
+    } else if (!sel) {
+      mainInner = '<div class="empty"><div class="empty-ico">🧒</div><b>학생을 선택해 주세요</b><p>왼쪽 목록에서 학생을 누르면 알림장 타임라인이 열려요.</p></div>';
+    } else {
+      const st = studentStats(sel.id);
+      const posts = t.posts.filter((p) => p.student_id === sel.id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      const d = App.draft.tch;
+
+      const header = '<section class="stu-hd">' +
+        '<span class="sh-av">🧒</span>' +
+        '<div><h2>' + esc(sel.name) + '</h2><div class="meta">' + esc(className) + ' · 알림장 ' + st.posts + ' · 공개 ' + st.approved + ' · 승인 대기 ' + st.pending + ' · 미확인 ' + st.unseen + ' · 새 답장 ' + st.newReplies + '</div></div>' +
+        '<span class="code-pill">입장 코드 <b>' + esc(sel.code) + '</b><button type="button" class="lnk" data-act="copy-code" data-code="' + esc(sel.code) + '">복사</button></span>' +
+        '</section>';
+
+      const compose = '<section class="compose">' +
+        '<h2>✏️ ' + esc(sel.name) + '에게 알림장 쓰기</h2>' +
+        '<div class="recip-row">' +
+        '<button type="button" class="rchip' + (App.tRecip === 'one' ? ' on' : '') + '" data-act="tch-recip" data-recip="one">이 학생에게</button>' +
+        '<button type="button" class="rchip' + (App.tRecip === 'all' ? ' on' : '') + '" data-act="tch-recip" data-recip="all">반 전체 ' + students.length + '명에게</button>' +
+        (App.tRecip === 'all' ? '<span class="recip-note">' + esc(className) + ' 학생 ' + students.length + '명 모두에게 같은 알림장이 들어가요</span>' : '<span class="recip-note">선생님 알림장은 올리자마자 부모님께 공개돼요</span>') +
+        '</div>' +
+        '<textarea class="ta" id="tchText" placeholder="오늘 수업에서 아이가 무엇을 만들었는지 적어 주세요">' + esc(App.draftText.tch || '') + '</textarea>' +
+        '<div class="attach-row">' +
+        '<button type="button" class="att-btn" data-act="tch-photo-btn">📷 사진 담기 <small id="tchPhotoCnt">' + d.photos.length + '/' + MAX_PHOTOS + '</small></button>' +
+        '<button type="button" class="att-btn" data-act="tch-video-btn">🎬 영상 담기 <small id="tchVideoCnt">' + (d.video ? '1/1' : '0/1 · 15MB 이하') + '</small></button>' +
+        '</div>' +
+        '<input type="file" id="tchPhotoInput" accept="image/*" multiple hidden>' +
+        '<input type="file" id="tchVideoInput" accept="video/mp4,video/webm,video/*" hidden>' +
+        '<div id="tchPreviews">' + draftPreviewHtml('tch') + '</div>' +
+        '<div class="compose-foot"><button type="button" class="big-btn alt" data-act="tch-post-submit">알림장 보내기</button></div>' +
+        '</section>';
+
+      mainInner = header + compose +
+        '<div class="tl-hd"><h2>📒 ' + esc(sel.name) + ' 알림장</h2><span class="cnt">' + posts.length + '건</span></div>' +
+        '<div class="tl" id="tchTl"></div>';
+    }
+
+    const pendingCount = t.posts.filter((p) => p.class_id === App.tClassId && isPending(p)).length;
+    return '<div class="tch-wrap">' + bar +
+      '<div class="tch-grid">' +
+      '<aside class="tch-side">' +
+      '<div class="side-hd"><h3>👩‍🏫 학생 목록</h3><span class="cnt">' + students.length + '명</span></div>' +
+      '<input class="search" id="tchSearch" type="search" placeholder="🔍 이름 검색" value="' + esc(App.tSearch) + '" autocomplete="off" aria-label="학생 이름 검색">' +
+      '<button type="button" class="ctab pending-tab' + (App.tFilterPending ? ' on' : '') + '" data-act="tch-toggle-pending">⏳ 승인 대기 모아보기 <i>' + pendingCount + '</i></button>' +
+      '<div class="stu-list" id="stuList">' +
+      (shownStudents.length
+        ? shownStudents.map(stuBtnHtml).join('')
+        : '<p class="empty-mini">' + (App.tSearch.trim() ? '검색 결과가 없어요' : '학생이 없어요 — 교사 설정에서 추가해 주세요') + '</p>') +
+      '</div>' +
+      '</aside>' +
+      '<section class="tch-main" id="tchMain">' + mainInner + '</section>' +
+      '</div></div>';
+  }
+
+  let pendingTlCache = null;
+
+  async function renderTeacherFull() {
+    const t = App.tch;
+    if (!t) return '';
+    const classes = t.classes;
+    const cls = classes.find((c) => c.id === App.tClassId) || classes[0] || null;
+    if (cls && App.tClassId !== cls.id) App.tClassId = cls.id;
+    const students = cls ? studentsOfClass(cls.id) : [];
+    if (!students.some((s) => s.id === App.tStudentId)) App.tStudentId = students.length ? students[0].id : '';
+    const sel = students.find((s) => s.id === App.tStudentId) || null;
+    const q = App.tSearch.trim();
+    const shownStudents = q ? students.filter((s) => s.name.indexOf(q) >= 0) : students;
+    const html = renderTeacherHtml(cls ? cls.name : '', students, sel, shownStudents);
+
+    // 비동기 카드 채우기
+    const holder = document.createElement('div');
+    holder.innerHTML = html;
+    if (classes.length) {
+      if (App.tFilterPending) {
+        const wrap = holder.querySelector('#tchPendingWrap');
+        if (wrap) wrap.innerHTML = await pendingReviewHtml(App.tClassId);
+      } else if (sel) {
+        const tl = holder.querySelector('#tchTl');
+        if (tl) {
+          const posts = t.posts.filter((p) => p.student_id === sel.id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+          if (!posts.length) {
+            tl.outerHTML = '<div class="empty"><div class="empty-ico">📭</div><b>아직 알림장이 없어요</b><p>위에서 ' + esc(sel.name) + '에게 첫 알림장을 써 보세요.</p></div>';
+          } else {
+            const cards = [];
+            for (const p of posts) cards.push(await tchPostHtml(p, sel.name));
+            tl.innerHTML = cards.join('');
+          }
+        }
+      }
+    }
+    return holder.innerHTML;
+  }
+
+  /* ── 렌더 ─────────────────────────────────────────────── */
+  async function render() {
+    const app = document.getElementById('app');
+    let html = '';
+    if (App.view === 'login') html = await renderLoginHtml();
+    else if (App.view === 'family') html = await renderFamilyHtml();
+    else if (App.view === 'teacher') html = await renderTeacherFull();
+    app.innerHTML = html;
+    updateBadge();
+  }
+
+  function updateBadge() {
+    const b = document.getElementById('modeBadge');
+    if (!b) return;
+    if (App.mode === 'server') {
+      b.className = 'mode-badge server';
+      b.textContent = '🟢 서버 연결됨';
+      b.title = 'Supabase 서버에 연결되어 있어요';
+    } else {
+      b.className = 'mode-badge local';
+      b.textContent = '로컬 체험 모드 · 서버 연결 설정 필요';
+      b.title = '이 브라우저에만 저장돼요. 눌러서 서버 연결 방법을 보세요';
+    }
+  }
+
+  function refreshStudentList() {
+    const el = document.getElementById('stuList');
+    if (!el || !App.tch) return;
+    const students = studentsOfClass(App.tClassId);
+    const q = App.tSearch.trim();
+    const shown = q ? students.filter((s) => s.name.indexOf(q) >= 0) : students;
+    el.innerHTML = shown.length ? shown.map(stuBtnHtml).join('') : '<p class="empty-mini">' + (q ? '검색 결과가 없어요' : '학생이 없어요 — 교사 설정에서 추가해 주세요') + '</p>';
+  }
+
+  /* ── 로그인 동작 ──────────────────────────────────────── */
+  async function showLogin() {
+    App.view = 'login';
+    App.fam = null;
+    try { App.classes = await Backend.publicClasses(); } catch (e) { console.error(e); App.classes = []; }
+    await render();
+  }
+  function logout() {
+    App.fam = null; App.teacherPw = null; App.tch = null;
+    App.loginCode = ''; App.loginStudentId = ''; App.loginRole = 'parent';
+    App.view = 'login'; App.view = 'login';
+    App.tFilterPending = false; App.tSearch = ''; App.tClassId = ''; App.tStudentId = '';
+    clearDraft('fam'); clearDraft('tch');
+    App.draftText = { fam: '', tch: '' };
+  }
+
+  async function doFamilyLogin() {
+    const errEl = document.getElementById('lgErr');
+    const setErr = (msg, shake) => {
+      if (errEl) errEl.textContent = msg;
+      if (shake) { const row = document.getElementById('lgCodeRow'); if (row) { row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake'); } }
+    };
+    const cls = App.classes.find((c) => c.id === App.loginClassId);
+    if (!cls) { setErr('반을 먼저 선택해 주세요.'); return; }
+    if (!App.loginStudentId) { setErr('이름을 눌러 선택해 주세요.'); return; }
+    const code = ((document.getElementById('lgCode') || {}).value || App.loginCode || '').trim();
+    if (!/^\d{4,6}$/.test(code)) { setErr('개인 입장 코드 4~6자리 숫자를 입력해 주세요.', true); return; }
+    const btn = document.getElementById('lgOpenBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '여는 중…'; }
+    try {
+      const res = await Backend.login(App.loginStudentId, code, App.loginRole);
+      if (!res || !res.ok) {
+        setErr('입장 코드가 일치하지 않아요. 선생님께 받은 4자리 코드를 확인해 주세요.', true);
+        if (btn) { btn.disabled = false; btn.textContent = '알림장 열기'; }
+        return;
+      }
+      App.fam = { student: res.student, posts: res.posts || [], role: App.loginRole, code: code };
+      clearDraft('fam'); App.draftText.fam = '';
+      App.view = 'family';
+      await render();
+      window.scrollTo(0, 0);
+    } catch (e) {
+      console.error(e);
+      setErr('연결에 문제가 있어요. 잠시 뒤 다시 시도해 주세요.');
+      if (btn) { btn.disabled = false; btn.textContent = '알림장 열기'; }
+    }
+  }
+
+  async function doTeacherLogin() {
+    const errEl = document.getElementById('lgErrT');
+    const pw = ((document.getElementById('lgPw') || {}).value || '').trim();
+    if (!pw) { if (errEl) errEl.textContent = '비밀번호를 입력해 주세요.'; return; }
+    const btn = document.getElementById('lgTeacherBtn');
+    if (btn) { btn.disabled = true; btn.textContent = '확인 중…'; }
+    try {
+      const res = await Backend.teacherLogin(pw);
+      if (!res || !res.ok) {
+        if (errEl) errEl.textContent = '비밀번호가 맞지 않아요. (기본 1234 · 교사 설정에서 변경)';
+        if (btn) { btn.disabled = false; btn.textContent = '들어가기'; }
+        return;
+      }
+      App.teacherPw = pw; App.view = 'teacher';
+      App.tClassId = ''; App.tStudentId = ''; App.tSearch = ''; App.tRecip = 'one'; App.tFilterPending = false;
+      await loadTeacher();
+      await render();
+      window.scrollTo(0, 0);
+    } catch (e) {
+      console.error(e);
+      if (errEl) errEl.textContent = '연결에 문제가 있어요. 잠시 뒤 다시 시도해 주세요.';
+      if (btn) { btn.disabled = false; btn.textContent = '들어가기'; }
+    }
+  }
+
+  /* ── 가정 화면 동작 ───────────────────────────────────── */
+  async function refreshFamily() {
+    const f = App.fam;
+    if (!f) return;
+    try {
+      const res = await Backend.login(f.student.id, f.code, f.role);
+      if (res && res.ok) { f.student = res.student; f.posts = res.posts || []; }
+    } catch (e) { console.error(e); }
+    await render();
+  }
+
+  async function doMarkSeen(postId, on) {
+    const f = App.fam;
+    if (!f) return;
+    try {
+      const res = await Backend.markSeen(f.student.id, f.code, postId, on);
+      if (!res || !res.ok) { toast('확인 상태를 바꾸지 못했어요. 다시 시도해 주세요.', 'warn'); return; }
+      if (on) toast('확인했어요! 선생님께 전달됐어요 ✅', 'ok');
+      await refreshFamily();
+    } catch (e) { console.error(e); toast('연결에 문제가 있어요.', 'warn'); }
+  }
+
+  async function doFamilyReply(postId) {
+    const f = App.fam;
+    if (!f) return;
+    const input = document.getElementById('freply-' + postId);
+    const body = ((input && input.value) || '').trim();
+    if (!body) { toast('답장 내용을 적어 주세요.', 'warn'); if (input) input.focus(); return; }
+    try {
+      const res = await Backend.addReply(f.student.id, f.code, postId, body, f.role);
+      if (!res || !res.ok) { toast('답장을 남기지 못했어요. 다시 시도해 주세요.', 'warn'); return; }
+      toast('답장을 남겼어요 💬', 'ok');
+      await refreshFamily();
+    } catch (e) { console.error(e); toast('연결에 문제가 있어요.', 'warn'); }
+  }
+
+  async function doFamilySubmitPost(btn) {
+    const f = App.fam;
+    if (!f) return;
+    const body = ((document.getElementById('famText') || {}).value || App.draftText.fam || '').trim();
+    const d = App.draft.fam;
+    if (!body && !d.photos.length && !d.video) { toast('글을 쓰거나 사진·영상을 담아 주세요.', 'warn'); return; }
+    btn.disabled = true; const old = btn.textContent; btn.textContent = '올리는 중…';
+    try {
+      const media = await uploadDraft('fam');
+      const res = await Backend.studentAddPost(f.student.id, f.code, body, media);
+      if (!res || !res.ok) { toast('올리지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'warn'); btn.disabled = false; btn.textContent = old; return; }
+      clearDraft('fam'); App.draftText.fam = '';
+      toast('알림장에 올렸어요! 선생님이 확인하면 부모님께 보여요 ⏳', 'ok', 3600);
+      await refreshFamily();
+    } catch (e) {
+      console.error(e);
+      toast('첨부 파일을 올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.', 'warn', 4500);
+      btn.disabled = false; btn.textContent = old;
+    }
+  }
+
+  /* ── 선생님 화면 동작 ─────────────────────────────────── */
+  async function loadTeacher() {
+    const d = await Backend.teacherData();
+    if (!d || !d.ok) {
+      if (d && d.error === 'pw') { App.teacherPw = null; App.view = 'login'; }
+      throw new Error('teacher_data_failed');
+    }
+    App.tch = {
+      name: (d.settings && d.settings.teacher_name) || '하니쌤',
+      classes: d.classes || [], students: d.students || [],
+      posts: (d.posts || []).map((p) => Object.assign({}, p, { status: p.status || 'approved', media: p.media || [] })),
+      replies: d.replies || [],
+      usage: d.usage || { bytes: 0, images: 0, videos: 0, files: 0 }
+    };
+    if (!App.tch.classes.some((c) => c.id === App.tClassId)) App.tClassId = App.tch.classes.length ? App.tch.classes[0].id : '';
+    const cs = studentsOfClass(App.tClassId);
+    if (!cs.some((s) => s.id === App.tStudentId)) App.tStudentId = cs.length ? cs[0].id : '';
+  }
+
+  async function refreshSettingsIfOpen() {
+    if (document.getElementById('stBody')) { ensureStSelections(); renderSettingsBody(); }
+  }
+
+  async function selectTeacherStudent(sid) {
+    App.tStudentId = sid;
+    App.tFilterPending = false;
+    const stats = studentStats(sid);
+    if (stats.newReplies > 0) {
+      try { await Backend.tchMarkRead(sid); await loadTeacher(); } catch (e) { console.error(e); }
+      App.tStudentId = sid;
+    }
+    await render();
+  }
+
+  async function doTeacherReply(postId) {
+    const input = document.getElementById('treply-' + postId);
+    const body = ((input && input.value) || '').trim();
+    if (!body) { toast('답장 내용을 적어 주세요.', 'warn'); if (input) input.focus(); return; }
+    try {
+      const res = await Backend.tchAddReply(postId, body);
+      if (!res || !res.ok) { toast('답장을 남기지 못했어요. 다시 시도해 주세요.', 'warn'); return; }
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast('답장을 남겼어요 💬', 'ok');
+    } catch (e) { console.error(e); toast('연결에 문제가 있어요.', 'warn'); }
+  }
+
+  async function doTeacherDeletePost(postId, reject) {
+    const post = App.tch.posts.find((p) => p.id === postId);
+    if (!post) return;
+    const msg = reject
+      ? '이 학생 글을 승인하지 않고 삭제(반려)할까요?\n첨부된 사진·영상도 함께 지워지고 되돌릴 수 없어요.'
+      : '이 알림장과 달린 답장을 함께 지울까요?\n첨부된 사진·영상도 함께 지워지고 되돌릴 수 없어요.';
+    const ok = await uiConfirm({ title: reject ? '학생 글 삭제(반려)' : '알림장 삭제', message: msg, okText: reject ? '삭제(반려)' : '삭제', danger: true });
+    if (!ok) return;
+    try {
+      await removeMediaItems(post.media || []);
+      const res = await Backend.tchDeletePosts([postId]);
+      if (!res || !res.ok) { toast('삭제하지 못했어요.', 'warn'); return; }
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast(reject ? '승인하지 않고 삭제했어요' : '알림장을 삭제했어요', 'ok');
+    } catch (e) { console.error(e); toast('연결에 문제가 있어요.', 'warn'); }
+  }
+
+  async function doTeacherApprove(ids) {
+    if (!ids.length) return;
+    try {
+      const res = await Backend.tchSetPostStatus(ids, 'approved');
+      if (!res || !res.ok) { toast('승인하지 못했어요. 다시 시도해 주세요.', 'warn'); return; }
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast(ids.length + '건을 부모님께 공개했어요 ✅', 'ok');
+    } catch (e) { console.error(e); toast('연결에 문제가 있어요.', 'warn'); }
+  }
+
+  async function doTeacherDeleteReply(replyId) {
+    const ok = await uiConfirm({ title: '답장 삭제', message: '이 답장을 지울까요?', okText: '삭제', danger: true });
+    if (!ok) return;
+    try {
+      const res = await Backend.tchDeleteReply(replyId);
+      if (!res || !res.ok) { toast('삭제하지 못했어요.', 'warn'); return; }
+      await loadTeacher(); await render();
+      toast('답장을 삭제했어요', 'ok');
+    } catch (e) { console.error(e); toast('연결에 문제가 있어요.', 'warn'); }
+  }
+
+  async function doTeacherSubmitPost(btn) {
+    const t = App.tch;
+    if (!t) return;
+    const body = ((document.getElementById('tchText') || {}).value || App.draftText.tch || '').trim();
+    const d = App.draft.tch;
+    if (!body && !d.photos.length && !d.video) { toast('글을 쓰거나 사진·영상을 담아 주세요.', 'warn'); return; }
+    const ids = App.tRecip === 'all'
+      ? studentsOfClass(App.tClassId).map((s) => s.id)
+      : [App.tStudentId].filter(Boolean);
+    if (!ids.length) { toast('알림장을 받을 학생이 없어요.', 'warn'); return; }
+    btn.disabled = true; const old = btn.textContent; btn.textContent = '보내는 중…';
+    try {
+      const media = await uploadDraft('tch');
+      const res = await Backend.tchAddPosts(ids, body, media);
+      if (!res || !res.ok) { toast('알림장을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'warn'); btn.disabled = false; btn.textContent = old; return; }
+      clearDraft('tch'); App.draftText.tch = '';
+      await loadTeacher(); await render();
+      toast(App.tRecip === 'all' ? ids.length + '명에게 알림장을 보냈어요 ✅' : '알림장을 보냈어요 ✅', 'ok');
+    } catch (e) {
+      console.error(e);
+      toast('첨부 파일을 올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.', 'warn', 4500);
+      btn.disabled = false; btn.textContent = old;
+    }
+  }
+
+  /* ── 교사 설정 (모달) ─────────────────────────────────── */
+  function ensureStSelections() {
+    const classes = (App.tch && App.tch.classes) || [];
+    const ids = classes.map((c) => c.id);
+    if (ids.indexOf(App.st.rosterClassId) < 0) App.st.rosterClassId = (ids.indexOf(App.tClassId) >= 0 ? App.tClassId : ids[0]) || '';
+    if (ids.indexOf(App.st.codesClassId) < 0) App.st.codesClassId = App.st.rosterClassId || ids[0] || '';
+    if (App.st.bulk.classId !== 'all' && ids.indexOf(App.st.bulk.classId) < 0) App.st.bulk.classId = 'all';
+  }
+
+  function openSettings(tab) {
+    if (!App.teacherPw || !App.tch) { openSoloSql(); return; }
+    App.st.tab = tab || App.st.tab || 'roster';
+    ensureStSelections();
+    document.getElementById('modalRoot').innerHTML =
+      '<div class="modal-back" data-back="settings">' +
+      '<div class="modal" role="dialog" aria-modal="true" aria-label="교사 설정">' +
+      '<div class="modal-hd"><span class="mh-ico">⚙️</span><h2>교사 설정</h2><button type="button" class="modal-x" data-act="st-close" aria-label="닫기">✕</button></div>' +
+      '<div class="modal-bd">' +
+      '<nav class="st-nav">' +
+      [['roster', '📋', '반·학생 명단'], ['codes', '🔑', '입장 코드'], ['storage', '💾', '저장 공간'], ['sql', '🔌', '서버 연결 · SQL'], ['pw', '🔒', '비밀번호']].map(([k, ic, lb]) =>
+        '<button type="button" class="st-tab' + (App.st.tab === k ? ' on' : '') + '" data-act="st-tab" data-tab="' + k + '"><span>' + ic + '</span>' + lb + '</button>'
+      ).join('') +
+      '</nav>' +
+      '<div class="st-body" id="stBody"></div>' +
+      '</div></div></div>';
+    renderSettingsBody();
+  }
+
+  function openSoloSql() {
+    document.getElementById('modalRoot').innerHTML =
+      '<div class="modal-back" data-back="settings">' +
+      '<div class="modal" role="dialog" aria-modal="true" aria-label="서버 연결 설정">' +
+      '<div class="modal-hd"><span class="mh-ico">🔌</span><h2>서버 연결 설정</h2><button type="button" class="modal-x" data-act="st-close" aria-label="닫기">✕</button></div>' +
+      '<div class="modal-bd solo"><div class="st-body" id="stBody">' + panelSql(true) + '</div></div>' +
+      '</div></div>';
+  }
+
+  function closeSettings() { document.getElementById('modalRoot').innerHTML = ''; }
+
+  function renderSettingsBody() {
+    const body = document.getElementById('stBody');
+    if (!body) return;
+    $$('.st-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === App.st.tab));
+    if (App.st.tab === 'roster') body.innerHTML = panelRoster();
+    else if (App.st.tab === 'codes') body.innerHTML = panelCodes();
+    else if (App.st.tab === 'storage') body.innerHTML = panelStorage();
+    else if (App.st.tab === 'sql') body.innerHTML = panelSql();
+    else body.innerHTML = panelPw();
+    const ec = document.getElementById('stEditCode');
+    if (ec) { ec.focus(); ec.select(); }
+  }
+
+  const SQL_HEAD = '<div class="panel">';
+
+  function panelSql(solo) {
+    const sql = (document.getElementById('sqlText') || {}).textContent || '';
+    const isServer = App.mode === 'server';
+    return SQL_HEAD +
+      '<h3>🔌 서버 연결 (Supabase 한 번만 준비)</h3>' +
+      '<div class="sql-status ' + (isServer ? 'server' : 'local') + '">' +
+      (isServer
+        ? '🟢 서버 연결됨 — Supabase와 연결되어 있어 모든 기기(PC·휴대폰)가 같은 알림장을 함께 써요.'
+        : '🟠 지금은 <b>로컬 체험 모드</b>예요 — 이 브라우저에만 저장돼요. 아래 SQL을 Supabase에서 한 번만 실행하면 모든 기기가 같은 알림장을 함께 써요.') +
+      '</div>' +
+      '<ol class="steps">' +
+      '<li><b>setup.sql 복사</b> — 아래 <b>[📋 setup.sql 전체 복사]</b> 버튼을 누르세요.</li>' +
+      '<li>Supabase(<b>sspmekdqtlzuezebnygc.supabase.co</b>) → 왼쪽 <b>SQL Editor</b> → <b>New query</b> 를 여세요.</li>' +
+      '<li>복사한 내용을 그대로 붙여넣고 <b>Run</b> 을 한 번 누르세요. (표 5개 + 저장소 버킷 <b>diary-media</b> 가 만들어져요)</li>' +
+      '<li>이 알림장 페이지를 새로고침하면 상단 배지가 <b>🟢 서버 연결됨</b> 으로 바뀝니다.</li>' +
+      '</ol>' +
+      '<div class="sql-btns">' +
+      '<button type="button" class="big-btn" data-act="st-sql-copy">📋 setup.sql 전체 복사</button>' +
+      '<a class="ghost-btn" href="setup.sql" download="setup.sql">⬇️ setup.sql 파일 내려받기</a>' +
+      '</div>' +
+      '<p class="note">안전해요 — 기존 <b>padlet_*</b>·<b>classroom_rosters</b> 표는 건드리지 않고, 새 표 이름은 모두 <b>diary_</b>로 시작해요. 표 5개는 RLS로 직접 읽기를 막아 두고, 입장 코드를 확인하는 함수로만 내 알림장을 돌려줘요. 학생 글이 올라오면 서버에서 무조건 <b>승인 대기(pending)</b>로 저장되고, 선생님이 승인해야 부모님께 보여요. 다시 실행해도 오류 없이 안전합니다.</p>' +
+      '<details class="sql-view"><summary>setup.sql 내용 미리 보기 (' + sql.length.toLocaleString() + '자)</summary>' +
+      '<textarea readonly id="sqlPreview" rows="12">' + esc(sql) + '</textarea></details>' +
+      '</div>';
+  }
+
+  function panelRoster() {
+    const classes = (App.tch && App.tch.classes) || [];
+    const rc = classes.find((c) => c.id === App.st.rosterClassId) || classes[0] || null;
+    const students = rc ? studentsOfClass(rc.id) : [];
+
+    const classList = classes.length ? classes.map((c) => {
+      const on = rc && c.id === rc.id;
+      const n = App.tch.students.filter((s) => s.class_id === c.id).length;
+      return '<div class="cls-row' + (on ? ' on' : '') + '">' +
+        '<button type="button" class="cls-pick" data-act="st-class-pick" data-class="' + esc(c.id) + '"><b>' + esc(c.name) + '</b><i>' + n + '명</i></button>' +
+        '<button type="button" class="ic-btn" data-act="st-class-rename" data-class="' + esc(c.id) + '" title="반 이름 바꾸기" aria-label="반 이름 바꾸기">✏️</button>' +
+        '<button type="button" class="ic-btn danger" data-act="st-class-del" data-class="' + esc(c.id) + '" title="반 삭제" aria-label="반 삭제">🗑</button>' +
+        '</div>';
+    }).join('') : '<p class="empty-mini">아직 반이 없어요. 아래에서 첫 반을 만들어 보세요.</p>';
+
+    const stuRows = students.length ? students.map((s, i) =>
+      '<tr><td class="num">' + (i + 1) + '</td><td class="nm">' + esc(s.name) + '</td>' +
+      '<td><span class="code-chip">' + esc(s.code) + '</span></td>' +
+      '<td class="ta-r"><button type="button" class="lnk danger" data-act="st-student-del" data-student="' + esc(s.id) + '">삭제</button></td></tr>'
+    ).join('') : '<tr><td colspan="4" class="empty-cell">아직 학생이 없어요. 아래에서 추가하거나 명단을 붙여넣어 등록해 보세요.</td></tr>';
+
+    return SQL_HEAD +
+      '<h3>📋 반 &amp; 학생 명단</h3>' +
+      '<p class="note">반을 만들고 학생 이름을 넣으면, 로그인 화면의 <b>반 → 이름</b> 목록에 바로 나타나요.</p>' +
+      '<div class="roster-grid">' +
+      '<div class="rc-col cls-col">' +
+      '<div class="sub-hd">반 목록 <span>' + classes.length + '개</span></div>' +
+      '<div class="cls-list">' + classList + '</div>' +
+      '<div class="add-row">' +
+      '<input type="text" class="inp" data-bind="newClassName" value="' + esc(App.st.newClassName || '') + '" placeholder="새 반 이름 (예: 꾸러기)" maxlength="20">' +
+      '<button type="button" class="mini-btn mint" data-act="st-class-add">＋ 반 추가</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="rc-col">' +
+      (rc
+        ? '<div class="sub-hd">' + esc(rc.name) + ' 학생 <span>' + students.length + '명</span></div>' +
+          '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>이름</th><th>입장 코드</th><th></th></tr></thead><tbody>' + stuRows + '</tbody></table></div>' +
+          '<div class="add-row">' +
+          '<input type="text" class="inp" data-bind="newStuName" value="' + esc(App.st.newStuName || '') + '" placeholder="학생 이름" maxlength="20">' +
+          '<input type="text" class="inp code" data-bind="newStuCode" value="' + esc(App.st.newStuCode || '') + '" placeholder="코드(비우면 자동)" inputmode="numeric" maxlength="6">' +
+          '<button type="button" class="mini-btn mint" data-act="st-student-add">＋ 추가</button>' +
+          '</div>' +
+          '<div class="bulk-box">' +
+          '<div class="sub-hd">📋 엑셀·줄바꿈 복붙 일괄 등록</div>' +
+          '<p class="hint">한 줄에 한 명씩 — <b>이름</b> 또는 <b>이름 + Tab + 코드</b> (코드를 비우면 4자리 숫자 코드를 자동으로 만들어요. "이름 1234" 도 됩니다)</p>' +
+          '<textarea class="ta sm" id="bulkText" data-bind="bulkText" rows="5" placeholder="김하늘&#9;1234&#10;박민수&#9;5678&#10;이도윤">' + esc(App.st.bulkText || '') + '</textarea>' +
+          '<div class="row-end"><button type="button" class="mini-btn" data-act="st-bulk-add">일괄 등록</button></div>' +
+          '</div>'
+        : '<p class="empty-mini">왼쪽에서 반을 먼저 만들어 주세요.</p>') +
+      '</div></div></div>';
+  }
+
+  function panelCodes() {
+    const classes = (App.tch && App.tch.classes) || [];
+    const cc = classes.find((c) => c.id === App.st.codesClassId) || classes[0] || null;
+    const students = cc ? studentsOfClass(cc.id) : [];
+    const rows = students.length ? students.map((s, i) => {
+      const editing = App.st.editCodeSid === s.id;
+      return '<tr><td class="num">' + (i + 1) + '</td><td class="nm">' + esc(s.name) + '</td><td>' +
+        (editing
+          ? '<span class="code-edit"><input type="text" id="stEditCode" class="inp code sm" inputmode="numeric" maxlength="6" value="' + esc(App.st.editCodeVal != null ? App.st.editCodeVal : s.code) + '"><button type="button" class="mini-btn mint sm" data-act="st-code-save" data-student="' + esc(s.id) + '">저장</button><button type="button" class="mini-btn sm" data-act="st-code-cancel">취소</button></span>'
+          : '<span class="code-chip big">' + esc(s.code) + '</span>') +
+        '</td><td class="ta-r nowrap">' + (editing ? '' :
+          '<button type="button" class="lnk" data-act="st-code-edit" data-student="' + esc(s.id) + '">수정</button> · ' +
+          '<button type="button" class="lnk" data-act="st-code-regen" data-student="' + esc(s.id) + '">재발급</button>') +
+        '</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="empty-cell">이 반에는 아직 학생이 없어요.</td></tr>';
+
+    return SQL_HEAD +
+      '<h3>🔑 입장 코드 관리</h3>' +
+      '<p class="note">학생마다 개인 코드예요. 이 표를 인쇄하거나 CSV로 받아 문자·안내장으로 나눠 주세요.</p>' +
+      '<div class="codes-bar">' +
+      '<label class="lbl" for="codesClass">반</label>' +
+      '<select class="sel sm" id="codesClass" data-change="codes-class">' +
+      classes.map((c) => '<option value="' + esc(c.id) + '"' + (cc && c.id === cc.id ? ' selected' : '') + '>' + esc(c.name) + ' (' + App.tch.students.filter((s) => s.class_id === c.id).length + '명)</option>').join('') +
+      '</select>' +
+      '<div class="spacer"></div>' +
+      '<button type="button" class="mini-btn" data-act="st-codes-print">🖨 표 인쇄</button>' +
+      '<button type="button" class="mini-btn" data-act="st-codes-csv">⬇️ CSV 내려받기</button>' +
+      '</div>' +
+      (cc
+        ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>이름</th><th>입장 코드</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+        : '<p class="empty-mini">반이 아직 없어요. 반·학생 명단에서 먼저 만들어 주세요.</p>') +
+      '<p class="hint">※ 코드를 [재발급]하면 예전 코드는 바로 쓸 수 없게 돼요.</p>' +
+      '</div>';
+  }
+
+  function bulkTargets() {
+    const b = App.st.bulk;
+    const days = Number(b.days) || 0;
+    const cutoff = days > 0 ? Date.now() - days * 86400 * 1000 : Infinity;
+    const posts = App.tch.posts.filter((p) => {
+      if (b.classId !== 'all') {
+        const s = App.tch.students.find((x) => x.id === p.student_id);
+        if (!s || s.class_id !== b.classId) return false;
+      }
+      return new Date(p.created_at).getTime() < cutoff;
+    });
+    if (b.mode === 'video') {
+      const vids = [];
+      const affected = [];
+      posts.forEach((p) => (p.media || []).forEach((m) => {
+        if (m.kind === 'video') {
+          vids.push({ post: p, m: m });
+          if (affected.indexOf(p) < 0) affected.push(p);
+        }
+      }));
+      return { posts: affected, videos: vids, media: vids.map((x) => x.m), bytes: vids.reduce((a, x) => a + (Number(x.m.size) || 0), 0) };
+    }
+    const allMedia = [];
+    posts.forEach((p) => (p.media || []).forEach((m) => allMedia.push(m)));
+    return { posts: posts, videos: [], media: allMedia, bytes: allMedia.reduce((a, m) => a + (Number(m.size) || 0), 0) };
+  }
+
+  function panelStorage() {
+    if (!App.tch) return '';
+    const u = App.tch.usage || { bytes: 0, images: 0, videos: 0, files: 0 };
+    const pct = Math.max(0, Math.min(100, (u.bytes / STORAGE_LIMIT) * 100));
+    const b = App.st.bulk;
+    const classes = App.tch.classes || [];
+    const tg = bulkTargets();
+    return SQL_HEAD +
+      '<h3>💾 저장 공간 관리</h3>' +
+      '<p class="note">Supabase 무료 플랜은 저장소 <b>1GB</b>예요. 사진은 최대 1280px로 자동 압축되고 영상은 1개 15MB까지만 올라가요.</p>' +
+      '<div class="usage-card">' +
+      '<div class="usage-top"><b>총 첨부 용량</b><span>' + fmtSize(u.bytes) + ' <i>/ 1 GB · ' + pct.toFixed(1) + '%</i></span></div>' +
+      '<div class="usage-bar"><i style="width:' + pct.toFixed(2) + '%"></i></div>' +
+      '<div class="usage-stats"><span>🖼 사진 ' + u.images + '장</span><span>🎬 영상 ' + u.videos + '개</span><span>📎 전체 ' + u.files + '개</span></div>' +
+      '</div>' +
+      '<div class="danger-zone">' +
+      '<div class="sub-hd">🧹 오래된 영상·게시물 정리 <span>2번 확인 후 삭제</span></div>' +
+      '<div class="form-row">' +
+      '<label class="fld"><span>기간</span><select class="sel sm" data-change="bulk" data-key="days">' +
+      [['30', '30일 이상 지난 것'], ['60', '60일 이상 지난 것'], ['90', '90일 이상 지난 것'], ['180', '180일 이상 지난 것'], ['0', '전체 기간']].map(([v, l]) =>
+        '<option value="' + v + '"' + (b.days === v ? ' selected' : '') + '>' + l + '</option>').join('') +
+      '</select></label>' +
+      '<label class="fld"><span>반</span><select class="sel sm" data-change="bulk" data-key="classId">' +
+      '<option value="all"' + (b.classId === 'all' ? ' selected' : '') + '>모든 반</option>' +
+      classes.map((c) => '<option value="' + esc(c.id) + '"' + (b.classId === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') +
+      '</select></label>' +
+      '<label class="fld"><span>대상</span><select class="sel sm" data-change="bulk" data-key="mode">' +
+      '<option value="posts"' + (b.mode === 'posts' ? ' selected' : '') + '>게시물 전체 삭제</option>' +
+      '<option value="video"' + (b.mode === 'video' ? ' selected' : '') + '>영상 첨부만 삭제 (글은 유지)</option>' +
+      '</select></label>' +
+      '</div>' +
+      '<div class="bulk-preview" id="bulkPreview">조건에 맞는 항목: <b>' + tg.posts.length + '건</b>' + (b.mode === 'video' ? ' · 영상 <b>' + tg.videos.length + '개</b>' : '') + ' · 약 <b>' + fmtSize(tg.bytes) + '</b></div>' +
+      '<div class="row-end"><button type="button" class="mini-btn danger" data-act="st-bulk-run">🧹 오래된 항목 정리하기</button></div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function panelPw() {
+    return SQL_HEAD +
+      '<h3>🔒 선생님 비밀번호 바꾸기</h3>' +
+      '<p class="note">기본 비밀번호는 <b>1234</b>예요. 선생님만 쓰는 비밀번호로 바꿔 두세요. (4~20자)</p>' +
+      '<div class="pw-form">' +
+      '<input type="password" class="inp" id="pwOld" placeholder="지금 비밀번호" autocomplete="off">' +
+      '<input type="password" class="inp" id="pwNew" placeholder="새 비밀번호 (4~20자)" autocomplete="off">' +
+      '<input type="password" class="inp" id="pwNew2" placeholder="새 비밀번호 한 번 더" autocomplete="off">' +
+      '<button type="button" class="big-btn" data-act="st-pw-save">비밀번호 바꾸기</button>' +
+      '</div></div>';
+  }
+
+  /* ── 교사 설정 동작 ───────────────────────────────────── */
+  function genCode(used) {
+    for (let i = 0; i < 500; i++) {
+      const c = String(1000 + Math.floor(Math.random() * 9000));
+      if (!used || !used.has(c)) return c;
+    }
+    return String(1000 + Math.floor(Math.random() * 9000));
+  }
+
+  function parseBulk(text) {
+    const rows = [];
+    String(text || '').split(/\r?\n/).forEach((raw) => {
+      let line = raw.replace(/\u00a0/g, ' ').trim();
+      if (!line) return;
+      let name = line, code = '';
+      if (line.indexOf('\t') >= 0) {
+        const parts = line.split('\t').map((s) => s.trim()).filter((s) => s.length);
+        name = parts[0] || '';
+        code = parts[1] || '';
+      } else {
+        const m = line.match(/^(.+?)[\s,]+(\d{4,6})$/);
+        if (m) { name = m[1].trim(); code = m[2]; }
+      }
+      name = name.replace(/^\d+[.)]\s*/, '').trim();
+      if (!name) return;
+      if (code && !/^\d{4,6}$/.test(code)) code = '';
+      rows.push({ name: name, code: code });
+    });
+    return rows;
+  }
+
+  async function doClassAdd() {
+    const inp = document.querySelector('[data-bind="newClassName"]');
+    const name = ((inp && inp.value) || App.st.newClassName || '').trim();
+    if (!name) { toast('새 반 이름을 적어 주세요.', 'warn'); return; }
+    if (App.tch.classes.some((c) => c.name === name)) { toast('같은 이름의 반이 이미 있어요.', 'warn'); return; }
+    const sort = App.tch.classes.reduce((a, c) => Math.max(a, Number(c.sort) || 0), -1) + 1;
+    const item = { id: uid('c'), name: name, sort: sort };
+    try {
+      await Backend.tchUpsertClasses([item]);
+      App.st.newClassName = '';
+      App.st.rosterClassId = item.id; App.st.codesClassId = item.id;
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast("'" + name + "' 반을 만들었어요 🏫", 'ok');
+    } catch (e) { console.error(e); toast('반을 만들지 못했어요.', 'warn'); }
+  }
+
+  async function doClassRename(classId) {
+    const c = App.tch.classes.find((x) => x.id === classId);
+    if (!c) return;
+    const name = await uiPrompt({ title: '반 이름 바꾸기', value: c.name, placeholder: '반 이름', okText: '저장' });
+    if (name == null) return;
+    if (!name) { toast('반 이름을 적어 주세요.', 'warn'); return; }
+    if (App.tch.classes.some((x) => x.id !== classId && x.name === name)) { toast('같은 이름의 반이 이미 있어요.', 'warn'); return; }
+    try {
+      await Backend.tchUpsertClasses([{ id: c.id, name: name, sort: c.sort || 0 }]);
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast('반 이름을 바꿨어요', 'ok');
+    } catch (e) { console.error(e); toast('이름을 바꾸지 못했어요.', 'warn'); }
+  }
+
+  async function doClassDelete(classId) {
+    const c = App.tch.classes.find((x) => x.id === classId);
+    if (!c) return;
+    const sids = App.tch.students.filter((s) => s.class_id === classId).map((s) => s.id);
+    const posts = App.tch.posts.filter((p) => p.class_id === classId || sids.indexOf(p.student_id) >= 0);
+    const ok = await uiConfirm({
+      title: '반 삭제',
+      message: "'" + c.name + "' 반과 학생 " + sids.length + "명 · 알림장 " + posts.length + "건을 모두 지울까요?\n사진·영상도 함께 지워지고 되돌릴 수 없어요.",
+      okText: '반 삭제', danger: true
+    });
+    if (!ok) return;
+    try {
+      const media = [];
+      posts.forEach((p) => (p.media || []).forEach((m) => media.push(m)));
+      await removeMediaItems(media);
+      await Backend.tchDeleteClass(classId);
+      await loadTeacher(); ensureStSelections(); await refreshSettingsIfOpen(); await render();
+      toast("'" + c.name + "' 반을 삭제했어요", 'ok');
+    } catch (e) { console.error(e); toast('반을 삭제하지 못했어요.', 'warn'); }
+  }
+
+  async function doStudentAdd() {
+    const rc = App.tch.classes.find((c) => c.id === App.st.rosterClassId);
+    if (!rc) { toast('반을 먼저 만들어 주세요.', 'warn'); return; }
+    const nameInp = document.querySelector('[data-bind="newStuName"]');
+    const codeInp = document.querySelector('[data-bind="newStuCode"]');
+    const name = ((nameInp && nameInp.value) || App.st.newStuName || '').trim();
+    let code = ((codeInp && codeInp.value) || App.st.newStuCode || '').trim();
+    if (!name) { toast('학생 이름을 적어 주세요.', 'warn'); return; }
+    const students = studentsOfClass(rc.id);
+    if (students.some((s) => s.name === name)) { toast('이 반에 같은 이름의 학생이 이미 있어요.', 'warn'); return; }
+    const used = new Set(students.map((s) => s.code));
+    if (code) {
+      if (!/^\d{4,6}$/.test(code)) { toast('입장 코드는 4~6자리 숫자로 적어 주세요.', 'warn'); return; }
+      if (used.has(code)) { toast('이 반에서 이미 쓰고 있는 코드예요. 다른 숫자로 바꿔 주세요.', 'warn'); return; }
+    } else {
+      code = genCode(used);
+    }
+    try {
+      await Backend.tchUpsertStudents([{ id: uid('s'), class_id: rc.id, name: name, code: code }]);
+      App.st.newStuName = ''; App.st.newStuCode = '';
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast(name + ' 학생을 추가했어요 (코드 ' + code + ')', 'ok');
+    } catch (e) { console.error(e); toast('학생을 추가하지 못했어요.', 'warn'); }
+  }
+
+  async function doStudentDelete(sid) {
+    const s = App.tch.students.find((x) => x.id === sid);
+    if (!s) return;
+    const posts = App.tch.posts.filter((p) => p.student_id === sid);
+    const ok = await uiConfirm({
+      title: '학생 삭제',
+      message: "'" + s.name + "' 학생과 알림장 " + posts.length + "건을 모두 지울까요?\n사진·영상도 함께 지워지고 되돌릴 수 없어요.",
+      okText: '학생 삭제', danger: true
+    });
+    if (!ok) return;
+    try {
+      const media = [];
+      posts.forEach((p) => (p.media || []).forEach((m) => media.push(m)));
+      await removeMediaItems(media);
+      await Backend.tchDeleteStudent(sid);
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast("'" + s.name + "' 학생을 삭제했어요", 'ok');
+    } catch (e) { console.error(e); toast('학생을 삭제하지 못했어요.', 'warn'); }
+  }
+
+  async function doBulkAdd() {
+    const rc = App.tch.classes.find((c) => c.id === App.st.rosterClassId);
+    if (!rc) { toast('반을 먼저 만들어 주세요.', 'warn'); return; }
+    const ta = document.getElementById('bulkText');
+    const text = (ta && ta.value) || App.st.bulkText || '';
+    const rows = parseBulk(text);
+    if (!rows.length) { toast('등록할 이름을 한 줄에 한 명씩 붙여넣어 주세요.', 'warn'); return; }
+    const students = studentsOfClass(rc.id);
+    const names = new Set(students.map((s) => s.name));
+    const used = new Set(students.map((s) => s.code));
+    const items = [];
+    let skipped = 0;
+    rows.forEach((r) => {
+      if (names.has(r.name)) { skipped++; return; }
+      let code = r.code;
+      if (code && used.has(code)) code = '';
+      if (!code) code = genCode(used);
+      used.add(code); names.add(r.name);
+      items.push({ id: uid('s'), class_id: rc.id, name: r.name, code: code });
+    });
+    if (!items.length) { toast('이미 등록된 이름뿐이에요. 새 이름을 넣어 주세요.', 'warn'); return; }
+    try {
+      await Backend.tchUpsertStudents(items);
+      App.st.bulkText = '';
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast(items.length + '명을 등록했어요 ✓' + (skipped ? ' (' + skipped + '명은 이미 있어 건너뜀)' : ''), 'ok', 3600);
+    } catch (e) { console.error(e); toast('일괄 등록하지 못했어요.', 'warn'); }
+  }
+
+  async function doCodeSave(sid) {
+    const s = App.tch.students.find((x) => x.id === sid);
+    if (!s) return;
+    const inp = document.getElementById('stEditCode');
+    const code = ((inp && inp.value) || App.st.editCodeVal || '').trim();
+    if (!/^\d{4,6}$/.test(code)) { toast('입장 코드는 4~6자리 숫자로 적어 주세요.', 'warn'); return; }
+    const used = new Set(studentsOfClass(s.class_id).filter((x) => x.id !== sid).map((x) => x.code));
+    if (used.has(code)) { toast('이 반에서 이미 쓰고 있는 코드예요.', 'warn'); return; }
+    try {
+      await Backend.tchUpsertStudents([{ id: s.id, class_id: s.class_id, name: s.name, code: code }]);
+      App.st.editCodeSid = ''; App.st.editCodeVal = '';
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast(s.name + ' 코드를 ' + code + ' 로 바꿨어요', 'ok');
+    } catch (e) { console.error(e); toast('코드를 바꾸지 못했어요.', 'warn'); }
+  }
+
+  async function doCodeRegen(sid) {
+    const s = App.tch.students.find((x) => x.id === sid);
+    if (!s) return;
+    const used = new Set(studentsOfClass(s.class_id).map((x) => x.code));
+    const code = genCode(used);
+    try {
+      await Backend.tchUpsertStudents([{ id: s.id, class_id: s.class_id, name: s.name, code: code }]);
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast(s.name + ' 새 입장 코드: ' + code, 'ok', 3600);
+    } catch (e) { console.error(e); toast('코드를 재발급하지 못했어요.', 'warn'); }
+  }
+
+  function downloadCsv(filename, rows) {
+    const csv = '\uFEFF' + rows.map((r) => r.map((c) => '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  function doCsvCodes() {
+    const cc = App.tch.classes.find((c) => c.id === App.st.codesClassId) || App.tch.classes[0];
+    if (!cc) { toast('반이 아직 없어요.', 'warn'); return; }
+    const students = studentsOfClass(cc.id);
+    if (!students.length) { toast('이 반에는 학생이 없어요.', 'warn'); return; }
+    const rows = [['번호', '이름', '입장 코드']];
+    students.forEach((s, i) => rows.push([i + 1, s.name, s.code]));
+    downloadCsv('입장코드_' + cc.name + '.csv', rows);
+    toast(cc.name + ' 입장 코드 CSV를 내려받았어요', 'ok');
+  }
+
+  function doPrintCodes() {
+    const cc = App.tch.classes.find((c) => c.id === App.st.codesClassId) || App.tch.classes[0];
+    if (!cc) { toast('반이 아직 없어요.', 'warn'); return; }
+    const students = studentsOfClass(cc.id);
+    if (!students.length) { toast('이 반에는 학생이 없어요.', 'warn'); return; }
+    const now = new Date();
+    const ds = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일';
+    const url = location.href.split('#')[0];
+    const html = '<h1 style="font-size:22px;margin:0">📒 ' + esc(cc.name) + ' · 입장 코드 안내</h1>' +
+      '<p style="margin:6px 0 0;font-size:13px">' + ds + ' · 하니쌤 컴퓨터 교실 알림장</p>' +
+      '<p style="margin:6px 0 0;font-size:13px;line-height:1.6">아래 주소에서 <b>반을 고르고 내 이름을 누른 뒤</b>, 내 입장 코드를 입력해 주세요.<br><b>' + esc(url) + '</b></p>' +
+      '<table class="print-tbl"><thead><tr><th>번호</th><th>이름</th><th>입장 코드</th></tr></thead><tbody>' +
+      students.map((s, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(s.name) + '</td><td style="font-weight:800;letter-spacing:2px">' + esc(s.code) + '</td></tr>').join('') +
+      '</tbody></table>' +
+      '<p style="margin-top:12px;font-size:12px;color:#555">※ 입장 코드는 내 알림장을 여는 개인 비밀번호예요. 다른 사람에게 알려 주지 마세요.</p>';
+    document.getElementById('printArea').innerHTML = html;
+    try { window.print(); } catch (e) { console.error(e); }
+    toast('입장 코드 표를 인쇄 창으로 띄웠어요 🖨', 'ok');
+  }
+
+  async function runBulkDelete() {
+    const b = App.st.bulk;
+    const tg = bulkTargets();
+    if (!tg.posts.length) { toast('조건에 맞는 항목이 없어요.', 'warn'); return; }
+    const clsLabel = b.classId === 'all' ? '모든 반' : classNameOf(b.classId);
+    const label = (b.days === '0' ? '전체 기간' : b.days + '일 이상 지난 것') + ' · ' + clsLabel + ' · ' + (b.mode === 'video' ? '영상 첨부만 삭제' : '게시물 전체 삭제');
+    const ok1 = await uiConfirm({
+      title: '오래된 항목 정리 (1/2)',
+      message: label + '\n대상: ' + tg.posts.length + '건' + (b.mode === 'video' ? ' · 영상 ' + tg.videos.length + '개' : '') + ' · 약 ' + fmtSize(tg.bytes) + '\n정리하시겠어요?',
+      okText: '다음', danger: true
+    });
+    if (!ok1) return;
+    const ok2 = await uiConfirm({
+      title: '마지막 확인 (2/2)',
+      message: '정말 지울까요? 되돌릴 수 없어요.\n• ' + label + '\n• ' + tg.posts.length + '건 · 약 ' + fmtSize(tg.bytes),
+      okText: '정말 정리하기', danger: true
+    });
+    if (!ok2) return;
+    try {
+      if (b.mode === 'video') {
+        await removeMediaItems(tg.media);
+        for (const p of tg.posts) {
+          const keep = (p.media || []).filter((m) => m.kind !== 'video');
+          const res = await Backend.tchSetPostMedia(p.id, keep);
+          if (!res || !res.ok) throw new Error('set_media_failed');
+        }
+        await loadTeacher(); await refreshSettingsIfOpen(); await render();
+        toast('영상 ' + tg.videos.length + '개를 정리했어요 🧹', 'ok', 3600);
+      } else {
+        await removeMediaItems(tg.media);
+        const res = await Backend.tchDeletePosts(tg.posts.map((p) => p.id));
+        if (!res || !res.ok) throw new Error('delete_failed');
+        await loadTeacher(); await refreshSettingsIfOpen(); await render();
+        toast('게시물 ' + tg.posts.length + '건을 정리했어요 🧹', 'ok', 3600);
+      }
+    } catch (e) { console.error(e); toast('정리하지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'warn'); }
+  }
+
+  async function copySql() {
+    const sql = (document.getElementById('sqlText') || {}).textContent || '';
+    const ok = await copyText(sql);
+    toast(ok ? 'setup.sql 전체를 복사했어요! Supabase → SQL Editor에 붙여넣고 Run 해 주세요 📋' : '복사하지 못했어요. [⬇️ setup.sql 파일 내려받기]를 이용해 주세요', ok ? 'ok' : 'warn', 3600);
+  }
+
+  async function doPwSave() {
+    const oldPw = ((document.getElementById('pwOld') || {}).value || '').trim();
+    const n1 = ((document.getElementById('pwNew') || {}).value || '').trim();
+    const n2 = ((document.getElementById('pwNew2') || {}).value || '').trim();
+    if (!oldPw) { toast('지금 비밀번호를 적어 주세요.', 'warn'); return; }
+    if (n1.length < 4 || n1.length > 20) { toast('새 비밀번호는 4~20자로 정해 주세요.', 'warn'); return; }
+    if (n1 !== n2) { toast('새 비밀번호가 서로 달라요. 한 번 더 확인해 주세요.', 'warn'); return; }
+    try {
+      const chk = await Backend.teacherLogin(oldPw);
+      if (!chk || !chk.ok) { toast('지금 비밀번호가 맞지 않아요.', 'warn'); return; }
+      const res = await Backend.tchSetPassword(n1);
+      if (!res || !res.ok) {
+        toast(res && res.error === 'length' ? '새 비밀번호는 4~20자로 정해 주세요.' : '비밀번호를 바꾸지 못했어요.', 'warn');
+        return;
+      }
+      App.teacherPw = n1;
+      document.getElementById('pwOld').value = '';
+      document.getElementById('pwNew').value = '';
+      document.getElementById('pwNew2').value = '';
+      toast('선생님 비밀번호를 바꿨어요 🔒', 'ok');
+    } catch (e) { console.error(e); toast('비밀번호를 바꾸지 못했어요.', 'warn'); }
+  }
+
+  /* ── 이벤트: 클릭 ─────────────────────────────────────── */
+  async function handleAct(act, el) {
+    switch (act) {
+      case 'open-sql':
+        if (App.mode === 'server') toast('🟢 서버에 연결되어 있어요', 'ok');
+        else openSoloSql();
+        break;
+      case 'st-close': closeSettings(); break;
+
+      /* 로그인 */
+      case 'lg-tab': App.loginTab = el.dataset.tab === 'teacher' ? 'teacher' : 'family'; await render(); break;
+      case 'lg-role': App.loginRole = el.dataset.role === 'student' ? 'student' : 'parent'; await render(); break;
+      case 'lg-name': App.loginStudentId = el.dataset.student || ''; await render(); break;
+      case 'lg-open': await doFamilyLogin(); break;
+      case 'lg-teacher-open': await doTeacherLogin(); break;
+
+      /* 가정 */
+      case 'fam-logout': logout(); await showLogin(); break;
+      case 'fam-seen': await doMarkSeen(el.dataset.post, el.dataset.on === '1'); break;
+      case 'fam-reply-send': await doFamilyReply(el.dataset.post); break;
+      case 'fam-photo-btn': { const i = document.getElementById('famPhotoInput'); if (i) i.click(); break; }
+      case 'fam-video-btn': { const i = document.getElementById('famVideoInput'); if (i) i.click(); break; }
+      case 'fam-pv-del': removeDraftItem('fam', el.dataset.kind, Number(el.dataset.i)); break;
+      case 'fam-post-submit': await doFamilySubmitPost(el); break;
+
+      /* 선생님 */
+      case 'tch-logout': logout(); await showLogin(); break;
+      case 'tch-class': App.tClassId = el.dataset.class || ''; App.tStudentId = ''; App.tFilterPending = false; await loadTeacher(); await render(); break;
+      case 'tch-student': await selectTeacherStudent(el.dataset.student); break;
+      case 'tch-toggle-pending': App.tFilterPending = !App.tFilterPending; await render(); break;
+      case 'tch-recip': App.tRecip = el.dataset.recip === 'all' ? 'all' : 'one'; await render(); break;
+      case 'tch-photo-btn': { const i = document.getElementById('tchPhotoInput'); if (i) i.click(); break; }
+      case 'tch-video-btn': { const i = document.getElementById('tchVideoInput'); if (i) i.click(); break; }
+      case 'tch-pv-del': removeDraftItem('tch', el.dataset.kind, Number(el.dataset.i)); break;
+      case 'tch-post-submit': await doTeacherSubmitPost(el); break;
+      case 'tch-reply-send': await doTeacherReply(el.dataset.post); break;
+      case 'tch-approve': await doTeacherApprove([el.dataset.post]); break;
+      case 'tch-approve-all': {
+        const cid = el.dataset.class || App.tClassId;
+        const ids = App.tch.posts.filter((p) => p.class_id === cid && isPending(p)).map((p) => p.id);
+        if (ids.length) await doTeacherApprove(ids);
+        break;
+      }
+      case 'tch-del-post': await doTeacherDeletePost(el.dataset.post, !!el.closest('.pending-bar')); break;
+      case 'tch-del-reply': await doTeacherDeleteReply(el.dataset.reply); break;
+      case 'copy-code': {
+        const ok = await copyText(el.dataset.code || '');
+        toast(ok ? '입장 코드를 복사했어요' : '복사하지 못했어요', ok ? 'ok' : 'warn');
+        break;
+      }
+      case 'tch-open-settings': openSettings(el.dataset.tab || 'roster'); break;
+
+      /* 교사 설정 */
+      case 'st-tab': App.st.tab = el.dataset.tab || 'roster'; App.st.editCodeSid = ''; renderSettingsBody(); break;
+      case 'st-class-pick': App.st.rosterClassId = el.dataset.class || ''; App.st.editCodeSid = ''; renderSettingsBody(); break;
+      case 'st-class-add': await doClassAdd(); break;
+      case 'st-class-rename': await doClassRename(el.dataset.class); break;
+      case 'st-class-del': await doClassDelete(el.dataset.class); break;
+      case 'st-student-add': await doStudentAdd(); break;
+      case 'st-student-del': await doStudentDelete(el.dataset.student); break;
+      case 'st-bulk-add': await doBulkAdd(); break;
+      case 'st-code-edit': App.st.editCodeSid = el.dataset.student || ''; App.st.editCodeVal = ''; renderSettingsBody(); break;
+      case 'st-code-cancel': App.st.editCodeSid = ''; App.st.editCodeVal = ''; renderSettingsBody(); break;
+      case 'st-code-save': await doCodeSave(el.dataset.student); break;
+      case 'st-code-regen': await doCodeRegen(el.dataset.student); break;
+      case 'st-codes-print': doPrintCodes(); break;
+      case 'st-codes-csv': doCsvCodes(); break;
+      case 'st-bulk-run': await runBulkDelete(); break;
+      case 'st-sql-copy': await copySql(); break;
+      case 'st-pw-save': await doPwSave(); break;
+
+      /* 사진 크게 보기 */
+      case 'lightbox': openLightbox(el.dataset.src || ''); break;
+      default: break;
+    }
+  }
+
+  document.addEventListener('click', async (e) => {
+    if (e.target && e.target.classList && e.target.classList.contains('modal-back') && e.target.dataset.back === 'settings') {
+      closeSettings();
+      return;
+    }
+    const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el) return;
+    try { await handleAct(el.dataset.act, el); }
+    catch (err) { console.error(err); toast('처리 중 문제가 생겼어요: ' + ((err && err.message) || err), 'warn'); }
+  });
+
+  document.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.id === 'lgClass') { App.loginClassId = t.value; App.loginStudentId = ''; App.loginCode = ''; await render(); return; }
+    if (t.id === 'famPhotoInput') { await handlePhotoFiles('fam', t.files); t.value = ''; return; }
+    if (t.id === 'famVideoInput') { handleVideoFile('fam', t.files && t.files[0]); t.value = ''; return; }
+    if (t.id === 'tchPhotoInput') { await handlePhotoFiles('tch', t.files); t.value = ''; return; }
+    if (t.id === 'tchVideoInput') { handleVideoFile('tch', t.files && t.files[0]); t.value = ''; return; }
+    if (t.dataset && t.dataset.change === 'codes-class') { App.st.codesClassId = t.value; App.st.editCodeSid = ''; renderSettingsBody(); return; }
+    if (t.dataset && t.dataset.change === 'bulk') { App.st.bulk[t.dataset.key] = t.value; renderSettingsBody(); return; }
+  });
+
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.id === 'lgCode') {
+      const v = String(t.value || '').replace(/[^\d]/g, '').slice(0, 6);
+      if (t.value !== v) t.value = v;
+      App.loginCode = v;
+      const err = document.getElementById('lgErr');
+      if (err) err.textContent = '';
+      return;
+    }
+    if (t.id === 'tchSearch') { App.tSearch = t.value; refreshStudentList(); return; }
+    if (t.id === 'famText') { App.draftText.fam = t.value; return; }
+    if (t.id === 'tchText') { App.draftText.tch = t.value; return; }
+    if (t.id === 'stEditCode') { App.st.editCodeVal = t.value; return; }
+    if (t.dataset && t.dataset.bind) { App.st[t.dataset.bind] = t.value; }
+  });
+
+  document.addEventListener('keydown', async (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (e.key === 'Enter') {
+      if (t.id === 'lgCode') { e.preventDefault(); await doFamilyLogin(); return; }
+      if (t.id === 'lgPw') { e.preventDefault(); await doTeacherLogin(); return; }
+      if (t.id === 'dlgInput') return;
+      if (t.dataset && t.dataset.replyInput) {
+        e.preventDefault();
+        if (t.dataset.ctx === 'tch') await doTeacherReply(t.dataset.replyInput);
+        else await doFamilyReply(t.dataset.replyInput);
+        return;
+      }
+      if (t.id === 'stEditCode') { e.preventDefault(); const sid = App.st.editCodeSid; if (sid) await doCodeSave(sid); return; }
+      if (t.dataset && t.dataset.bind === 'newClassName') { e.preventDefault(); await doClassAdd(); return; }
+      if (t.dataset && t.dataset.bind === 'newStuName') { e.preventDefault(); await doStudentAdd(); return; }
+    } else if (e.key === 'Escape') {
+      if (!document.getElementById('lightbox').hidden) { closeLightbox(); return; }
+      if (document.getElementById('modalRoot').innerHTML) closeSettings();
+    }
+  });
+
+  const lbEl = document.getElementById('lightbox');
+  lbEl.addEventListener('click', (e) => { if (e.target && e.target.id !== 'lightboxImg') closeLightbox(); });
+  document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+
+  /* ── 서버 감지 · 부팅 ─────────────────────────────────── */
+  async function detectMode() {
+    App.mode = 'local'; App.sb = null;
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') return;
+    try {
+      const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      const res = await Promise.race([
+        sb.rpc('diary_ping'),
+        new Promise((resolve) => setTimeout(() => resolve({ error: new Error('timeout') }), 4500))
+      ]);
+      if (res && !res.error && res.data && res.data.ok) { App.sb = sb; App.mode = 'server'; }
+    } catch (e) { App.mode = 'local'; App.sb = null; }
+  }
+
+  async function boot() {
+    try {
+      await detectMode();
+      if (App.mode === 'local') await localInit();
+      updateBadge();
+      await showLogin();
+    } catch (e) {
+      console.error(e);
+      try { updateBadge(); await render(); } catch (e2) {}
+    }
+    document.body.dataset.ready = '1';
+  }
+
+  window.__diaryApp = App; // (디버그용)
+  window.boot = boot;
+})();
+</script>
+<script>boot();</script>
