@@ -2414,7 +2414,7 @@ create policy diary_media_delete on storage.objects
       '<div class="step" id="lgClassRow">' +
       '<div class="step-hd"><span class="step-n">1</span><label for="lgClass">반 선택</label></div>' +
       (classes.length
-        ? '<select class="sel" id="lgClass">' + classes.map((c) => '<option value="' + esc(c.id) + '"' + (cls && c.id === cls.id ? ' selected' : '') + '>' + esc(c.name) + ' (' + (c.studentCount != null ? c.studentCount : 0) + '명)</option>').join('') + '</select>'
+        ? '<select class="sel" id="lgClass">' + classes.map((c) => '<option value="' + esc(c.id) + '"' + (cls && c.id === cls.id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select>'
         : '<div class="empty-inline">아직 등록된 반이 없어요. 선생님께 문의해 주세요.<br><small>(선생님은 <b>선생님</b> 탭에서 들어가 첫 반을 만들 수 있어요)</small></div>') +
       '</div>' +
       '<div class="step">' +

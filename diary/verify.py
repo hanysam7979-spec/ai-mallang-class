@@ -6,7 +6,7 @@
 실행:  python3 diary/verify.py
 · 로컬 정적 서버(127.0.0.1)로 /workspace/ai-mallang-class 를 서빙
 · 로컬 체험 모드(IndexedDB) 전체 흐름 + 승인(pending→approved) 시나리오 검증
-· 로그인(학생·학부모): 반 전체 이름 칩 0개(명단 비노출) · 이름 직접 입력 · 없는 이름 안내(다른 이름 비노출) · 단독 이름 로그인 · 동명이인일 때만 학년·반 후보 2명 표시 → 선택 로그인
+· 로그인(학생·학부모): 반 선택 드롭다운은 반 이름만 표시(인원수 미노출) · 반 전체 이름 칩 0개(명단 비노출) · 이름 직접 입력 · 없는 이름 안내(다른 이름 비노출) · 단독 이름 로그인 · 동명이인일 때만 학년·반 후보 2명 표시 → 선택 로그인
 · 학년·반 이름(3-2 김하늘 / 3-2-5 박지호) 개별·일괄 등록 + 공통 입장 코드 일괄 지정 → 학부모 코드 변경 → 새 코드 로그인
 · 실서버 모드(응답 모의) — 로컬 체험 안내 숨김 · 이름 목록 비노출 · 동명이인 흐름 확인
 · 레이아웃(1920×900 · 1280×720 · 390×844) 가로 넘침 0 · 콘솔/페이지 에러 0 · 깨진 이미지 0 · 말랑컴실 링크 0
@@ -280,7 +280,9 @@ def main():
         check("배지: 로컬 체험 모드 · 서버 연결 설정 필요", pg.locator("#modeBadge").inner_text().strip() == "로컬 체험 모드 · 서버 연결 설정 필요", pg.locator("#modeBadge").inner_text())
         check("기본 탭: 학생 · 학부모", "학생 · 학부모" in pg.locator(".seg button.on").inner_text())
         check("기본 역할: 학부모", "학부모" in pg.locator(".role-btn.on").inner_text())
-        check("반 선택: 테스트반 (2명)", "테스트반 (2명)" in pg.locator("#lgClass").inner_text())
+        lg0_opts = [re.sub(r"\s+", " ", t).strip() for t in pg.locator("#lgClass option").all_text_contents()]
+        check("반 선택: 반 이름만 표시 (테스트반 · 인원수 2명 미노출)",
+              lg0_opts == ["테스트반"] and not re.search(r"\d+\s*명|[()]", " ".join(lg0_opts)), lg0_opts)
         check("로그인 화면: 반 전체 학생 이름 칩 0개 (이름 목록 완전 비노출)",
               pg.locator(".name-btn").count() == 0 and pg.locator("#lgNames").count() == 0 and pg.locator("#lgDupes").count() == 0,
               {"name_btn": pg.locator(".name-btn").count(), "lgNames": pg.locator("#lgNames").count()})
@@ -648,6 +650,9 @@ def main():
         pg.click('[data-act="st-tab"][data-tab="codes"]')
         pg.wait_for_timeout(250)
         check("입장 코드 탭: 학생별 코드 표 (10명)", "입장 코드" in pg.locator("#stBody").inner_text() and pg.locator("#stBody tbody tr").count() == 10)
+        codes_opts = [re.sub(r"\s+", " ", t).strip() for t in pg.locator("#codesClass option").all_text_contents()]
+        check("선생님 입장 코드 탭 반 선택: 인원수 표시 유지 (10명)",
+              any(re.fullmatch(r"테스트반 \(10명\)", t) for t in codes_opts), codes_opts)
         sid_lee = pg.evaluate("window.__diaryApp.tch.students.find(s => s.name === '이도윤').id")
         sid_choi = pg.evaluate("window.__diaryApp.tch.students.find(s => s.name === '최유나').id")
         pg.locator(f'[data-act="st-code-edit"][data-student="{sid_lee}"]').click()
@@ -812,7 +817,9 @@ def main():
         pg.wait_for_timeout(200)
 
         # 로그인 화면 반영 확인 (일괄 등록한 10명) — 이름 칩은 절대 표시하지 않음
-        check("로그인 화면에 등록 명단 반영: 테스트반 (10명)", "테스트반 (10명)" in pg.locator("#lgClass").inner_text(), pg.locator("#lgClass").inner_text())
+        lg10_opts = [re.sub(r"\s+", " ", t).strip() for t in pg.locator("#lgClass option").all_text_contents()]
+        check("로그인 화면에 등록 명단 반영: 반 이름만 표시 (테스트반 · 인원수 10명 미노출)",
+              lg10_opts == ["테스트반"] and not re.search(r"\d+\s*명|[()]", " ".join(lg10_opts)), lg10_opts)
         check("학생 10명 등록 후에도 로그인 화면 이름 칩 0개 (전체 명단 비노출)",
               pg.locator(".name-btn").count() == 0 and pg.locator("#lgNames").count() == 0 and pg.locator("#lgDupes").count() == 0,
               pg.locator(".name-btn").count())
@@ -1184,7 +1191,9 @@ def main():
         check("[실서버 모드] 상단 배지 '🟢 서버 연결됨'", pg6.locator("#modeBadge").inner_text().strip() == "🟢 서버 연결됨", pg6.locator("#modeBadge").inner_text())
         check("[실서버 모드] 로컬 체험 샘플 안내 박스 없음 (김하늘 1234 미표시)",
               pg6.locator(".sample-hint").count() == 0 and "김하늘 1234" not in pg6.locator("#app").inner_text() and "박민수 5678" not in pg6.locator("#app").inner_text())
-        check("[실서버 모드] 반 선택: 서버반 (3명)", "서버반 (3명)" in pg6.locator("#lgClass").inner_text(), pg6.locator("#lgClass").inner_text())
+        lg6_opts = [re.sub(r"\s+", " ", t).strip() for t in pg6.locator("#lgClass option").all_text_contents()]
+        check("[실서버 모드] 반 선택: 반 이름만 표시 (서버반 · 인원수 3명 미노출)",
+              lg6_opts == ["서버반"] and not re.search(r"\d+\s*명|[()]", " ".join(lg6_opts)), lg6_opts)
         check("[실서버 모드] 학생 이름 칩 0개 · 이름 목록 미노출",
               pg6.locator(".name-btn").count() == 0 and pg6.locator("#lgNames").count() == 0
               and "김민수" not in login_card_text(pg6) and "김하늘" not in login_card_text(pg6),
