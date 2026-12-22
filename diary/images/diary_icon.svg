@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="교실 알림장">
+  <defs>
+    <radialGradient id="bg" cx="30%" cy="22%" r="90%">
+      <stop offset="0" stop-color="#FFF4F8"/>
+      <stop offset="0.55" stop-color="#FFE1EC"/>
+      <stop offset="1" stop-color="#FFC6D8"/>
+    </radialGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF9FBA"/>
+      <stop offset="1" stop-color="#E9658A"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FFF1F5"/>
+    </linearGradient>
+    <linearGradient id="heart" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFA7BE"/>
+      <stop offset="1" stop-color="#EC7A9A"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="64" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="59" fill="none" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="3"/>
+  <!-- soft sparkle -->
+  <path d="M100 24c1.5 4 2.5 5 6.5 6.5-4 1.5-5 2.5-6.5 6.5-1.5-4-2.5-5-6.5-6.5 4-1.5 5-2.5 6.5-6.5z" fill="#FFFFFF" fill-opacity=".9"/>
+  <circle cx="24" cy="98" r="3.2" fill="#FFFFFF" fill-opacity=".8"/>
+  <!-- notebook cover -->
+  <rect x="30" y="24" width="70" height="82" rx="13" fill="#C7476D" opacity=".18"/>
+  <rect x="28" y="22" width="70" height="82" rx="13" fill="url(#cover)"/>
+  <!-- page block -->
+  <rect x="40" y="28" width="52" height="70" rx="8" fill="#F4C9D6" opacity=".55"/>
+  <rect x="40" y="26" width="52" height="70" rx="8" fill="url(#page)"/>
+  <!-- spiral rings -->
+  <g fill="#FFFFFF" stroke="#D65C82" stroke-width="2.2">
+    <rect x="26" y="36" width="16" height="6" rx="3"/>
+    <rect x="26" y="52" width="16" height="6" rx="3"/>
+    <rect x="26" y="68" width="16" height="6" rx="3"/>
+    <rect x="26" y="84" width="16" height="6" rx="3"/>
+  </g>
+  <!-- writing lines -->
+  <g stroke="#F3B7C8" stroke-width="4" stroke-linecap="round">
+    <path d="M52 42h26"/>
+    <path d="M52 52h16"/>
+    <path d="M78 76h-8"/>
+  </g>
+  <!-- heart -->
+  <path d="M66 82.5s-11.2-6.6-13.6-12.4c-1.8-4.3.8-9 5.6-9.5 2.9-.3 5.2 1.2 8 4.2 2.8-3 5.1-4.5 8-4.2 4.8.5 7.4 5.2 5.6 9.5C77.2 75.9 66 82.5 66 82.5z" fill="url(#heart)"/>
+  <path d="M58.5 65.8c1-.9 2.2-1.3 3.5-1.2" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+  <!-- bookmark ribbon -->
+  <path d="M82 22h8v22l-4-5-4 5z" fill="#FFD3A8"/>
+</svg>

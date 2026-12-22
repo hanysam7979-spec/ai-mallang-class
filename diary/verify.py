@@ -862,6 +862,9 @@ def main():
             goto(pg2, st2)
             ok, o = no_overflow(pg2)
             check(f"[{tag}] 로그인 화면 가로 넘침 0건", ok, o)
+            if (w, h) == (1920, 900):
+                sc = pg2.evaluate("({sh: document.documentElement.scrollHeight, ih: window.innerHeight})")
+                check(f"[{tag}] 로그인 화면 세로 스크롤 0", sc["sh"] <= sc["ih"], sc)
             no_mallang(f"{tag} 로그인", pg2)
 
             login_family(pg2, "김하늘", "1234", "parent")
@@ -953,6 +956,17 @@ def main():
 
     httpd.shutdown()
 
+    # ── 정적 확인: 옛 동물 이미지 참조 0 ──
+    html_src = open(os.path.join(HERE, "index.html"), encoding="utf-8").read()
+    animal_refs = [n for n in ("av_bear", "av_bunny", "av_chick", "av_cat", "av_puppy", "av_fox", "mascot_mini") if n in html_src]
+    img_files = sorted(os.listdir(os.path.join(HERE, "images")))
+    animal_files = [f for f in img_files if f.startswith("av_") or f == "mascot_mini.webp"]
+    check("동물 이미지 참조 0건 (index.html·images 폴더)", not animal_refs and not animal_files, {"refs": animal_refs, "animal_files": animal_files, "files": img_files})
+    check("새 이미지 존재: mascot_hero.webp (100KB 이하) · diary_icon.svg",
+          os.path.exists(os.path.join(HERE, "images", "mascot_hero.webp"))
+          and os.path.getsize(os.path.join(HERE, "images", "mascot_hero.webp")) <= 100 * 1024
+          and os.path.exists(os.path.join(HERE, "images", "diary_icon.svg")),
+          os.path.getsize(os.path.join(HERE, "images", "mascot_hero.webp")) if os.path.exists(os.path.join(HERE, "images", "mascot_hero.webp")) else 0)
     # ── 결과 요약 ─────────────────────────────────────────
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]
