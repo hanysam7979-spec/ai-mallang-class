@@ -6,8 +6,10 @@
 실행:  python3 diary/verify.py
 · 로컬 정적 서버(127.0.0.1)로 /workspace/ai-mallang-class 를 서빙
 · 로컬 체험 모드(IndexedDB) 전체 흐름 + 승인(pending→approved) 시나리오 검증
+· 학년·반 이름(3-2 김하늘 / 3-2-5 박지호) 개별·일괄 등록 + 공통 입장 코드 일괄 지정 → 학부모 코드 변경 → 새 코드 로그인
 · 레이아웃(1920×900 · 1280×720 · 390×844) 가로 넘침 0 · 콘솔/페이지 에러 0 · 깨진 이미지 0 · 말랑컴실 링크 0
 · 스크린샷 저장: /workspace/downloads/교실알림장_로그인.png · _선생님.png · _학부모모바일.png
+· 실제 Supabase 서버에 연결돼 있어도 diary_ping 만 404 로 가로채 항상 로컬 체험 모드로 검증합니다.
 """
 import functools
 import http.server
@@ -26,6 +28,13 @@ WORK = "/workspace/tmp/diary_verify"
 DOWNLOADS = "/workspace/downloads"
 PORT = 8841
 URL = f"http://127.0.0.1:{PORT}/diary/"
+PING_404 = '{"code":"PGRST202","message":"Could not find the function public.diary_ping","details":null,"hint":null}'
+
+
+def mock_local(ctx):
+    """실제 Supabase 서버에 이미 연결돼 있어도, 검증은 항상 '로컬 체험 모드'로 돌도록 diary_ping 만 404 로 가로챕니다."""
+    ctx.route("**/rest/v1/rpc/diary_ping",
+              lambda r: r.fulfill(status=404, content_type="application/json", body=PING_404))
 
 CHROME_CANDIDATES = [
     "/workspace/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
@@ -243,6 +252,7 @@ def main():
             ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://127.0.0.1:{PORT}")
         except Exception as e:
             print("clipboard permission:", e)
+        mock_local(ctx)
         pg, st = tracked_page(ctx)
         goto(pg, st)
 
@@ -565,10 +575,37 @@ def main():
         pg.wait_for_timeout(200)
         check("학생 개별 삭제", pg.evaluate("!window.__diaryApp.tch.students.some(s => s.name === '윤서준')"))
 
+        # ── 학년·반 이름 지원 (동명이인 구분) ──────────────
+        pg.fill('[data-bind="newStuGrade"]', "3-2")
+        pg.fill('[data-bind="newStuName"]', "이하늘")
+        pg.fill('[data-bind="newStuCode"]', "")
+        pg.click('[data-act="st-student-add"]')
+        pg.wait_for_function("window.__diaryApp.tch.students.length === 6", timeout=8000)
+        pg.wait_for_timeout(200)
+        ihl = pg.evaluate("window.__diaryApp.tch.students.find(s => s.name === '3-2 이하늘')")
+        check("개별 추가: 학년/반(3-2) + 이름 → '3-2 이하늘'로 합쳐 저장", bool(ihl) and bool(re.fullmatch(r"\d{4}", (ihl or {}).get("code", ""))), ihl)
+        check("명단 표에 '3-2 이하늘' 표시", "3-2 이하늘" in pg.locator("#stBody").inner_text())
+        pg.locator(f'[data-act="st-student-del"][data-student="{ihl["id"]}"]').click()
+        dialog_ok(pg)
+        pg.wait_for_function("window.__diaryApp.tch.students.length === 5", timeout=8000)
+        pg.wait_for_timeout(200)
+
+        pg.fill("#bulkText", "3\t2\t김서윤\n3\t2\t5\t박지호\t2469\n3-2\t이수아\t1358\n3-2 최민준 2467\n한예린")
+        pg.click('[data-act="st-bulk-add"]')
+        pg.wait_for_function("window.__diaryApp.tch.students.length === 10", timeout=8000)
+        pg.wait_for_timeout(250)
+        stu_map2 = pg.evaluate("Object.fromEntries(window.__diaryApp.tch.students.map(s => [s.name, s.code]))")
+        check("일괄 등록 ① 학년\t반\t이름 → '3-2 김서윤' (코드 자동)", "3-2 김서윤" in stu_map2 and bool(re.fullmatch(r"\d{4}", stu_map2.get("3-2 김서윤", ""))), stu_map2)
+        check("일괄 등록 ② 학년\t반\t번호\t이름\t코드 → '3-2-5 박지호' 2469", stu_map2.get("3-2-5 박지호") == "2469", stu_map2)
+        check("일괄 등록 ③ 학년-반\t이름\t코드 → '3-2 이수아' 1358", stu_map2.get("3-2 이수아") == "1358", stu_map2)
+        check("일괄 등록 ④ 한 칸 '3-2 최민준 2467' → '3-2 최민준' 2467", stu_map2.get("3-2 최민준") == "2467", stu_map2)
+        check("일괄 등록 ⑤ 기존 형식 '한예린' 그대로 유지", "한예린" in stu_map2, stu_map2)
+        check("명단 표에 10명 표시 (학년·반 이름 포함)", pg.locator("#stBody tbody tr").count() == 10 and "3-2 김서윤" in pg.locator("#stBody").inner_text(), pg.locator("#stBody tbody tr").count())
+
         # ── 교사 설정: 입장 코드 ────────────────────────────
         pg.click('[data-act="st-tab"][data-tab="codes"]')
         pg.wait_for_timeout(250)
-        check("입장 코드 탭: 학생별 코드 표 (5명)", "입장 코드" in pg.locator("#stBody").inner_text() and pg.locator("#stBody tbody tr").count() == 5)
+        check("입장 코드 탭: 학생별 코드 표 (10명)", "입장 코드" in pg.locator("#stBody").inner_text() and pg.locator("#stBody tbody tr").count() == 10)
         sid_lee = pg.evaluate("window.__diaryApp.tch.students.find(s => s.name === '이도윤').id")
         sid_choi = pg.evaluate("window.__diaryApp.tch.students.find(s => s.name === '최유나').id")
         pg.locator(f'[data-act="st-code-edit"][data-student="{sid_lee}"]').click()
@@ -592,6 +629,7 @@ def main():
         dpath = d.path()
         csv_txt = open(dpath, "r", encoding="utf-8-sig").read()
         check("입장 코드 CSV 내려받기", d.suggested_filename == "입장코드_테스트반.csv" and '"번호","이름","입장 코드"' in csv_txt and '"이도윤","1111"' in csv_txt and f'"최유나","{new_choi}"' in csv_txt, d.suggested_filename + ' · ' + csv_txt[:60].replace('\n', ' / '))
+        check("CSV에 학년·반 이름 그대로 표시 ('3-2 이수아','1358' · '3-2-5 박지호','2469')", '"3-2 이수아","1358"' in csv_txt and '"3-2-5 박지호","2469"' in csv_txt, csv_txt[:200].replace('\n', ' / '))
 
         # 표 인쇄
         pg.evaluate("window.__printed = 0; window.print = () => { window.__printed += 1; }; 0;")
@@ -599,6 +637,7 @@ def main():
         pg.wait_for_timeout(300)
         pr = pg.locator("#printArea").inner_text()
         check("입장 코드 표 인쇄 준비 + window.print 호출", "테스트반 · 입장 코드 안내" in pr and "이도윤" in pr and "1111" in pr and pg.evaluate("window.__printed") == 1, pr[:70].replace("\n", " "))
+        check("인쇄 표에 학년·반 이름 그대로 표시 ('3-2 이수아' · '3-2-5 박지호')", "3-2 이수아" in pr and "3-2-5 박지호" in pr)
 
         # ── 교사 설정: 저장 공간 ────────────────────────────
         pg.click('[data-act="st-tab"][data-tab="storage"]')
@@ -730,9 +769,84 @@ def main():
         pg.wait_for_selector("#lgClass", timeout=5000)
         pg.wait_for_timeout(200)
 
-        # 로그인 화면 반영 확인 (일괄 등록한 5명)
-        check("로그인 화면에 등록 명단 반영: 테스트반 (5명)", "테스트반 (5명)" in pg.locator("#lgClass").inner_text(), pg.locator("#lgClass").inner_text())
-        check("로그인 화면 이름 5명", pg.locator(".name-btn").count() == 5, pg.locator(".name-btn").all_inner_texts())
+        # 로그인 화면 반영 확인 (일괄 등록한 10명)
+        check("로그인 화면에 등록 명단 반영: 테스트반 (10명)", "테스트반 (10명)" in pg.locator("#lgClass").inner_text(), pg.locator("#lgClass").inner_text())
+        lg_names = pg.evaluate("Array.from(document.querySelectorAll('.name-btn')).map(b => b.textContent.replace(/\\s+/g, ' ').trim())")
+        check("로그인 화면 이름 10명 (학년·반 이름 포함)", pg.locator(".name-btn").count() == 10 and "3-2 김서윤" in lg_names and "3-2-5 박지호" in lg_names, lg_names)
+        check("로그인 이름 칩에 학년·반 배지 표시", pg.locator(".name-btn .nm-gr").count() == 4, pg.locator(".name-btn .nm-gr").count())
+
+        # ── 공통 입장 코드 일괄 지정 → 학부모 코드 변경 ──────
+        login_teacher(pg, "1234")
+        pg.wait_for_selector(".tch-grid", timeout=8000)
+        pg.wait_for_timeout(200)
+        pg.click('[data-act="tch-open-settings"]')
+        pg.wait_for_selector("#stBody", timeout=6000)
+        pg.click('[data-act="st-tab"][data-tab="codes"]')
+        pg.wait_for_timeout(250)
+        check("공통 코드 일괄 지정 UI 표시", pg.locator('[data-act="st-codes-apply-all"]').count() == 1 and "반 전체 공통 입장 코드" in pg.locator("#stBody").inner_text())
+        pg.fill('[data-bind="bulkCode"]', "7777")
+        pg.click('[data-act="st-codes-apply-all"]')
+        pg.wait_for_selector('#dialogRoot [data-dlg="1"]', timeout=5000)
+        dlg_txt = pg.locator("#dialogRoot .dlg-msg").inner_text()
+        check("공통 코드 적용 확인 대화상자 (10명 · 7777 안내)", "7777" in dlg_txt and "10명" in dlg_txt, dlg_txt[:80])
+        pg.click('#dialogRoot [data-dlg="1"]')
+        pg.wait_for_function("window.__diaryApp.tch.students.filter(s => s.class_id === 'c_test').every(s => s.code === '7777')", timeout=8000)
+        pg.wait_for_timeout(250)
+        check("반 전체 10명 코드가 공통 코드 7777로 일괄 변경", pg.evaluate("window.__diaryApp.tch.students.filter(s => s.class_id === 'c_test' && s.code === '7777').length") == 10)
+        check("입장 코드 표에 변경된 7777 반영 (10칸)", pg.locator("#stBody tbody").inner_text().count("7777") == 10, pg.locator("#stBody tbody").inner_text()[:80].replace("\n", " "))
+        pg.click('[data-act="st-close"]')
+        pg.wait_for_timeout(200)
+        logout_teacher(pg)
+
+        login_family(pg, "김하늘", "7777", "parent")
+        pg.wait_for_selector(".fam-hd", timeout=8000)
+        pg.wait_for_timeout(200)
+        check("공통 코드 7777로 학부모 로그인 성공", "김하늘의 알림장" in pg.locator(".fam-hd h1").inner_text())
+        check("학부모 화면에 '🔒 코드 변경' 버튼 표시", pg.locator('[data-act="fam-code-open"]').count() == 1 and "코드 변경" in pg.locator('[data-act="fam-code-open"]').inner_text())
+        pg.click('[data-act="fam-code-open"]')
+        pg.wait_for_selector("#ccOld", timeout=5000)
+        pg.fill("#ccOld", "7777")
+        pg.fill("#ccNew", "9090")
+        pg.fill("#ccNew2", "9091")
+        pg.click('[data-act="code-save"]')
+        pg.wait_for_timeout(200)
+        check("코드 변경: 새 코드 확인 불일치 거부", "서로 달라요" in pg.locator("#ccErr").inner_text(), pg.locator("#ccErr").inner_text())
+        pg.fill("#ccOld", "0000")
+        pg.fill("#ccNew", "9090")
+        pg.fill("#ccNew2", "9090")
+        pg.click('[data-act="code-save"]')
+        pg.wait_for_timeout(200)
+        check("코드 변경: 현재 입장 코드 불일치 거부", "현재 입장 코드가 맞지 않아요" in pg.locator("#ccErr").inner_text(), pg.locator("#ccErr").inner_text())
+        pg.fill("#ccOld", "7777")
+        pg.fill("#ccNew", "9090")
+        pg.fill("#ccNew2", "9090")
+        pg.click('[data-act="code-save"]')
+        pg.wait_for_function("window.__diaryApp.fam && window.__diaryApp.fam.code === '9090'", timeout=8000)
+        pg.wait_for_timeout(250)
+        check("코드 변경 저장 → 새 코드 9090 적용 · 모달 닫힘", pg.locator("#modalRoot").inner_text().strip() == "" and "코드를 바꿨어요" in toast_text(pg), toast_text(pg))
+        check("현재 세션 코드 즉시 갱신 (9090)", pg.evaluate("window.__diaryApp.fam.code") == "9090")
+        logout_family(pg)
+
+        login_family(pg, "김하늘", "7777", "parent")
+        pg.wait_for_function("document.querySelector('#lgErr') && document.querySelector('#lgErr').textContent.includes('일치하지 않아요')", timeout=8000)
+        check("옛 공통 코드 7777 로그인 거부", pg.locator(".fam-hd").count() == 0 and "일치하지 않아요" in pg.locator("#lgErr").inner_text())
+        pg.fill("#lgCode", "9090")
+        pg.click("#lgOpenBtn")
+        pg.wait_for_selector(".fam-hd", timeout=8000)
+        pg.wait_for_timeout(200)
+        check("새 코드 9090으로 학부모 로그인 성공", "김하늘의 알림장" in pg.locator(".fam-hd h1").inner_text())
+        logout_family(pg)
+
+        login_teacher(pg, "1234")
+        pg.wait_for_selector(".tch-grid", timeout=8000)
+        pg.wait_for_timeout(250)
+        check("선생님 화면에 새 코드 9090 반영 (김하늘)", "9090" in pg.locator(".stu-hd .code-pill").inner_text(), pg.locator(".stu-hd .code-pill").inner_text())
+        pg.fill("#tchSearch", "이수아")
+        pg.wait_for_timeout(250)
+        stu_txt = pg.evaluate("(document.querySelector('#stuList .stu') || {}).textContent || ''")
+        check("학생 검색: '이수아' 검색 시 1명 ('3-2 이수아')", pg.locator("#stuList .stu").count() == 1 and "3-2 이수아" in re.sub(r"\s+", " ", stu_txt), stu_txt.strip())
+        pg.fill("#tchSearch", "")
+        pg.wait_for_timeout(200)
 
         check_pg_errors("기능 흐름", st)
         ctx.close()
@@ -743,6 +857,7 @@ def main():
         for (w, h) in [(1920, 900), (1280, 720), (390, 844)]:
             tag = f"{w}×{h}"
             c2 = browser.new_context(viewport={"width": w, "height": h}, locale="ko-KR", timezone_id="Asia/Seoul")
+            mock_local(c2)
             pg2, st2 = tracked_page(c2)
             goto(pg2, st2)
             ok, o = no_overflow(pg2)
@@ -787,6 +902,7 @@ def main():
         os.makedirs(DOWNLOADS, exist_ok=True)
         # 1) 로그인 (1920×900)
         c3 = browser.new_context(viewport={"width": 1920, "height": 900}, locale="ko-KR", timezone_id="Asia/Seoul")
+        mock_local(c3)
         pg3 = c3.new_page()
         pg3.goto(URL, wait_until="load")
         pg3.wait_for_function("document.body.dataset.ready === '1'", timeout=20000)
@@ -799,6 +915,7 @@ def main():
 
         # 2) 선생님 (1920×900)
         c4 = browser.new_context(viewport={"width": 1920, "height": 900}, locale="ko-KR", timezone_id="Asia/Seoul")
+        mock_local(c4)
         pg4 = c4.new_page()
         pg4.goto(URL, wait_until="load")
         pg4.wait_for_function("document.body.dataset.ready === '1'", timeout=20000)
@@ -814,6 +931,7 @@ def main():
 
         # 3) 학부모 모바일 (390×844)
         c5 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", timezone_id="Asia/Seoul")
+        mock_local(c5)
         pg5 = c5.new_page()
         pg5.goto(URL, wait_until="load")
         pg5.wait_for_function("document.body.dataset.ready === '1'", timeout=20000)

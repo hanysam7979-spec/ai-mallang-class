@@ -280,6 +280,30 @@ begin
   return jsonb_build_object('ok', true, 'reply', to_jsonb(v_row));
 end $$;
 
+-- 9-5) 학생·학부모가 본인 입장 코드 바꾸기 (예전 코드가 맞을 때만 · 새 코드는 4~6자리 숫자)
+--      (이미 setup.sql 을 실행한 서버에는 patch_change_code.sql 만 한 번 더 실행하면 돼요)
+create or replace function public.diary_change_code(
+  p_student_id text, p_old_code text, p_new_code text
+) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_student public.diary_students%rowtype;
+begin
+  if coalesce(p_new_code, '') !~ '^[0-9]{4,6}$' then
+    return jsonb_build_object('ok', false, 'error', 'format');
+  end if;
+  select * into v_student from public.diary_students where id = p_student_id;
+  if not found or v_student.code <> coalesce(p_old_code, '') then
+    return jsonb_build_object('ok', false, 'error', 'code');
+  end if;
+  update public.diary_students set code = p_new_code
+   where id = p_student_id and code = coalesce(p_old_code, '');
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'code');
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
 -- ──────────────────────────────────────────────────────────────
 -- 10) 선생님 함수 — 모두 선생님 비밀번호(p_pw)가 맞을 때만 동작
 -- ──────────────────────────────────────────────────────────────
@@ -515,6 +539,7 @@ revoke all on function public.diary_login(text, text, text) from public;
 revoke all on function public.diary_student_add_post(text, text, text, jsonb) from public;
 revoke all on function public.diary_mark_seen(text, text, text, boolean) from public;
 revoke all on function public.diary_add_reply(text, text, text, text, text) from public;
+revoke all on function public.diary_change_code(text, text, text) from public;
 revoke all on function public.diary_teacher_login(text) from public;
 revoke all on function public.diary_teacher_data(text) from public;
 revoke all on function public.diary_teacher_upsert_classes(text, jsonb) from public;
@@ -537,6 +562,7 @@ grant execute on function public.diary_login(text, text, text) to anon, authenti
 grant execute on function public.diary_student_add_post(text, text, text, jsonb) to anon, authenticated;
 grant execute on function public.diary_mark_seen(text, text, text, boolean) to anon, authenticated;
 grant execute on function public.diary_add_reply(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.diary_change_code(text, text, text) to anon, authenticated;
 grant execute on function public.diary_teacher_login(text) to anon, authenticated;
 grant execute on function public.diary_teacher_data(text) to anon, authenticated;
 grant execute on function public.diary_teacher_upsert_classes(text, jsonb) to anon, authenticated;

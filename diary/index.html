@@ -3,10 +3,10 @@
 <title>📒 하니쌤 교실 알림장</title>
 <meta name="description" content="하니쌤 컴퓨터 교실의 1:1 교실 알림장 — 학생·학부모는 반과 이름, 개인 입장 코드로 들어와 선생님의 알림장을 확인하고 답장을 남겨요. 학생은 수업 작품 사진·영상을 올리고, 선생님이 승인하면 부모님께 보여요.">
 <meta name="theme-color" content="#FFFBF4">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23E4F6EF'/><text x='50' y='74' font-size='56' text-anchor='middle'>📒</text></svg>">
+<link rel="icon" type="image/webp" href="./images/mascot_mini.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
 /* ══════════════════════════════════════════════════════════════
    📒 하니쌤 교실 알림장 (/diary/) — 키즈노트 느낌 1:1 교실 알림장
@@ -388,6 +388,339 @@ img,video{max-width:100%}
   .print-tbl th{background:#f2f2f2}
 }
 
+/* ══════════════════════════════════════════════════════════════
+   🎀 파스텔 그림책 리디자인 — 공책 도트 · 마스킹 테이프 · 젤리 버튼
+   (기존 클래스·레이아웃·기능은 그대로 두고 시각 스타일만 덧입힘)
+   ══════════════════════════════════════════════════════════════ */
+:root{
+  --ink:#4A3B55; --ink2:#63536E; --muted:#9A8BA6; --soft:#C3B7CF;
+  --cream:#FFFBF1; --paper:#FFFEFB; --line:#F4E4D3;
+  --mint:#43BC9B; --mint-d:#24795F; --mint-soft:#E4F9F0; --mint-line:#B9EBD9;
+  --apricot:#FFAB73; --apricot-d:#B25F2B; --apricot-soft:#FFF1E3; --apricot-line:#FFD7B8;
+  --sky:#7EBBF2; --sky-soft:#EAF5FF;
+  --rose:#F27E99; --rose-d:#C24A66; --rose-soft:#FFEDF2;
+  --butter:#FFE08A; --butter-soft:#FFF7DA; --butter-line:#F5D97E;
+  --font-title:"Jua","Gowun Dodum","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --font-note:"Gowun Dodum","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --shadow:0 16px 36px rgba(155,112,72,.13);
+  --shadow-sm:0 5px 14px rgba(155,112,72,.10);
+  --shadow-jelly:0 4px 0 #EFE0CE, 0 8px 16px rgba(155,112,72,.10);
+  --radius:28px;
+}
+html{
+  background-color:#FFFBF1;
+  background-image:
+    radial-gradient(760px 480px at -4% -8%, rgba(198,241,224,.85) 0, rgba(198,241,224,0) 62%),
+    radial-gradient(800px 500px at 104% -4%, rgba(255,220,196,.78) 0, rgba(255,220,196,0) 62%),
+    radial-gradient(820px 560px at 50% 112%, rgba(255,243,196,.85) 0, rgba(255,243,196,0) 58%),
+    radial-gradient(rgba(196,168,146,.20) 1.25px, transparent 1.4px);
+  background-size:auto, auto, auto, 24px 24px;
+  background-attachment:fixed;
+}
+body{background:transparent}
+body::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background-repeat:no-repeat;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3l3.6 8 8.4 1-6.2 5.6 1.6 8.4L16 21.8 8.6 26l1.6-8.4L4 12l8.4-1z' fill='%23FFE08A' stroke='%23F3C55B' stroke-width='1.6' stroke-linejoin='round'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 28S5.5 21.6 3 15.8C1.4 11.9 3.9 7.4 8.6 7c2.7-.2 5 1.2 7.4 4 2.4-2.8 4.7-4.2 7.4-4 4.7.4 7.2 4.9 5.6 8.8C26.5 21.6 16 28 16 28z' fill='%23FFC7D5' stroke='%23F5A3B8' stroke-width='1.5'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 2c1.4 7 2.4 8 9.4 9.4-7 1.4-8 2.4-9.4 9.4-1.4-7-2.4-8-9.4-9.4 7-1.4 8-2.4 9.4-9.4z' fill='%23BFEBDC' stroke='%238FD8C1' stroke-width='1.2'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 3l3.6 8 8.4 1-6.2 5.6 1.6 8.4L16 21.8 8.6 26l1.6-8.4L4 12l8.4-1z' fill='%23FFD3B0' stroke='%23F8B283' stroke-width='1.6' stroke-linejoin='round'/></svg>");
+  background-position: 2.4% 22%, 97.2% 30%, 3.4% 78%, 96.6% 86%;
+  background-size: 40px 40px, 34px 34px, 46px 46px, 28px 28px;
+  opacity:.85;
+}
+@media (max-width:1200px){ body::before{display:none} }
+
+/* 제목·버튼 글꼴 (본문은 Noto Sans KR 유지) */
+.logo-txt b,.hero h1,.hero-tag,.seg button,.big-btn,.mini-btn,.ghost-btn,.seen-btn,
+.tl-hd h2,.compose h2,.stu-hd h2,.side-hd h3,.ctab,.modal-hd h2,.panel h3,
+.empty b,.replybox button,.stat b{font-family:var(--font-title);font-weight:400;letter-spacing:-.2px}
+
+/* 상단 머리글 */
+.top{background:rgba(255,252,244,.88);border-bottom:2px dashed #F5E3D0;box-shadow:0 6px 18px rgba(170,130,90,.07)}
+.top-in{min-height:68px;padding:9px 22px}
+.logo-ico{width:46px;height:46px;border-radius:50%;padding:2px;background:linear-gradient(145deg,#E7FBF2,#FFF0DC);border:2.5px solid #fff;box-shadow:0 6px 14px rgba(78,195,162,.26), 0 0 0 2px #FFEFD9;overflow:hidden;font-size:0}
+.logo-ico img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.logo-txt b{font-size:21px;color:var(--ink);line-height:1.15}
+.logo-txt i{font-family:var(--font-note);font-size:11.5px;color:var(--muted);font-weight:400}
+.mode-badge{font-family:var(--font-note);font-weight:700;border-width:2px;border-radius:999px;min-height:36px;box-shadow:0 3px 0 rgba(244,220,190,.7)}
+.mode-badge.local{background:var(--butter-soft);color:#7B5C12;border-color:var(--butter-line)}
+.mode-badge.local::before{background:#FFC94D;box-shadow:0 0 0 3px rgba(255,201,77,.28)}
+.mode-badge.server{background:var(--mint-soft);color:var(--mint-d);border-color:var(--mint-line)}
+.mode-badge.server::before{content:"";width:8px;height:8px;border-radius:50%;background:#35B894;box-shadow:0 0 0 3px rgba(53,184,148,.25);flex:0 0 auto}
+
+/* 공용 버튼 — 젤리 스티커 */
+.ghost-btn{height:42px;padding:0 16px;border-radius:16px;border:2px solid #F2E2D0;background:#FFFEFB;font-weight:400;font-size:14px;color:var(--ink2);box-shadow:var(--shadow-jelly);transition:transform .08s, box-shadow .08s, background .15s}
+.ghost-btn:hover{background:#FFF7EC}
+.ghost-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #EFE0CE, 0 2px 5px rgba(155,112,72,.08)}
+.big-btn{height:52px;padding:0 24px;border-radius:19px;font-size:17px;letter-spacing:0;background:linear-gradient(180deg,#6AD8B9 0%,#43BC9B 55%,#33AA8A 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.55), inset 0 -4px 0 rgba(21,111,87,.26), 0 8px 16px rgba(53,164,135,.26);transition:transform .08s, box-shadow .08s, filter .12s}
+.big-btn:hover{filter:brightness(1.03)}
+.big-btn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.4), inset 0 -1px 0 rgba(21,111,87,.22), 0 3px 7px rgba(53,164,135,.22)}
+.big-btn.alt{background:linear-gradient(180deg,#FFC797 0%,#FFAD76 55%,#FA9C62 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.6), inset 0 -4px 0 rgba(187,99,44,.24), 0 8px 16px rgba(255,159,110,.30)}
+.mini-btn{height:42px;padding:0 16px;border-radius:15px;border:2px solid #F2E2D0;background:#FFFEFB;font-size:14px;color:var(--ink2);box-shadow:var(--shadow-jelly);transition:transform .08s, box-shadow .08s, background .15s}
+.mini-btn:hover{background:#FFF7EC}
+.mini-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #EFE0CE}
+.mini-btn.mint{background:linear-gradient(180deg,#6AD8B9,#43BC9B 55%,#33AA8A);border-color:#2FA584;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(21,111,87,.22), 0 4px 0 #2A8E73, 0 6px 12px rgba(53,164,135,.2)}
+.mini-btn.mint:hover{filter:brightness(1.03);background:linear-gradient(180deg,#6AD8B9,#43BC9B 55%,#33AA8A)}
+.mini-btn.mint:active{transform:translateY(2px);box-shadow:inset 0 2px 0 rgba(255,255,255,.4), 0 1px 0 #2A8E73}
+.mini-btn.danger{background:#FFF8FA;border-color:#FFC7D3;color:var(--rose-d);box-shadow:0 3px 0 #FFDCE4, 0 5px 10px rgba(200,90,110,.08)}
+.mini-btn.danger:hover{background:var(--rose-soft)}
+.mini-btn.sm{height:36px;padding:0 12px;font-size:12.5px;border-radius:12px}
+.lnk{font-family:var(--font-note);font-weight:700;color:var(--muted);text-decoration-color:rgba(154,139,166,.5)}
+.inp{height:44px;border-radius:16px;border:2px solid #F4E4D3;background:#FFFCF7;font-size:13.5px;font-weight:700}
+.inp:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(67,188,155,.16)}
+.inp.sm{height:36px;border-radius:12px}
+.inp.grade{flex:0 1 150px;width:150px}
+.empty{background:#FFFEFB;border-radius:32px;border:2px dashed #F5DFCB;box-shadow:var(--shadow-sm);padding:34px 20px}
+.empty-ico{display:grid;place-items:center;width:74px;height:74px;border-radius:50%;background:linear-gradient(145deg,#EAFBF3,#FFF3E2);border:2.5px solid #fff;box-shadow:0 8px 18px rgba(155,112,72,.14);font-size:34px;margin-bottom:4px;overflow:hidden}
+.empty-mascot{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.empty b{font-size:18px}
+.empty p{font-family:var(--font-note);font-weight:400}
+.nm-gr{display:inline-block;font-family:var(--font-title);font-size:12px;line-height:1.25;padding:1px 7px 2px;border-radius:999px;background:#FFEFD9;color:#B2682F;border:1.5px solid #FFDDBE;white-space:nowrap;vertical-align:1px;letter-spacing:0}
+.name-btn.on .nm-gr{background:#fff;color:var(--mint-d);border-color:#B9EBD9}
+
+/* 로그인 — 왼쪽 소개 카드 */
+.page{padding:22px 22px 20px}
+.login-grid{gap:28px}
+.hero{
+  position:relative;border-radius:40px;padding:30px 34px 26px;
+  background:
+    radial-gradient(360px 260px at 90% 4%, rgba(255,226,190,.85), transparent 70%),
+    radial-gradient(380px 300px at 4% 98%, rgba(190,240,224,.8), transparent 72%),
+    linear-gradient(160deg,#EAFBF4 0%,#F8FCF7 44%,#FFF7EA 100%);
+  border:2.5px solid #fff;
+  box-shadow:0 18px 40px rgba(155,112,72,.14);
+  overflow:visible;display:flex;flex-direction:column;justify-content:flex-start;min-height:0;gap:0;
+}
+.hero::after{display:none}
+.hero::before{content:"";position:absolute;inset:11px;border:2px dashed rgba(255,255,255,.95);border-radius:30px;pointer-events:none}
+.tape{position:absolute;top:-11px;width:88px;height:24px;border-radius:4px;background:repeating-linear-gradient(45deg, rgba(255,201,150,.68) 0 7px, rgba(255,226,196,.68) 7px 14px);box-shadow:0 3px 6px rgba(160,110,70,.14);z-index:3;pointer-events:none}
+.tape::before,.tape::after{content:"";position:absolute;top:0;bottom:0;width:5px;background:rgba(255,255,255,.5)}
+.tape::before{left:0}.tape::after{right:0}
+.tape-l{left:30px;transform:rotate(-7deg)}
+.tape-r{right:30px;transform:rotate(6deg);background:repeating-linear-gradient(45deg, rgba(167,232,209,.72) 0 7px, rgba(208,247,233,.72) 7px 14px)}
+.hero-tag{display:inline-flex;align-self:flex-start;align-items:center;gap:5px;position:relative;z-index:2;background:#fff;border:2px solid var(--mint-line);color:var(--mint-d);font-size:13.5px;padding:6px 15px;border-radius:999px;box-shadow:0 3px 0 #D5F2E7}
+.hero h1{font-family:var(--font-title);font-weight:400;font-size:42px;line-height:1.18;letter-spacing:-1px;margin-top:12px;color:#4A3556;position:relative;z-index:2}
+.hero h1 em{font-style:normal;color:#2E9F82;text-decoration:underline wavy rgba(255,200,95,.95) 4px;text-underline-offset:7px;text-decoration-skip-ink:none}
+.hero p{font-family:var(--font-note);font-weight:400;font-size:14.5px;line-height:1.62;color:var(--ink2);margin-top:10px;max-width:430px;position:relative;z-index:2}
+.hero-mascot{position:relative;z-index:2;width:100%;max-width:352px;margin:10px auto 10px}
+.hero-mascot::before{content:"";position:absolute;top:-9px;left:50%;width:74px;height:20px;margin-left:-37px;transform:rotate(-3deg);border-radius:3px;background:repeating-linear-gradient(45deg, rgba(255,206,160,.72) 0 6px, rgba(255,232,206,.72) 6px 12px);box-shadow:0 2px 5px rgba(160,110,70,.14);z-index:3}
+.hero-mascot img{display:block;width:100%;height:auto;border-radius:24px;border:5px solid #fff;background:#FFF8EA;box-shadow:0 12px 24px rgba(155,112,72,.16);transform:rotate(-1deg)}
+.hero-points{gap:8px;margin-top:2px;max-width:100%;position:relative;z-index:2}
+.hero-point{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);border:2px solid #fff;border-radius:20px;padding:8px 14px 8px 9px;font-family:var(--font-note);font-size:13.5px;font-weight:400;color:#5B4C66;box-shadow:0 4px 0 rgba(245,230,212,.7), 0 6px 12px rgba(155,112,72,.08);line-height:1.4}
+.hero-point b{font-weight:700;color:#44344F}
+.hp-ico{display:grid;place-items:center;width:34px;height:34px;flex:0 0 auto;border-radius:50%;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.5), 0 3px 6px rgba(155,112,72,.16)}
+.hp-ico svg{width:18px;height:18px}
+.hp-ico.mint{background:linear-gradient(160deg,#7CE0C3,#3CB796)}
+.hp-ico.apricot{background:linear-gradient(160deg,#FFC99B,#FF9F62)}
+.hp-ico.pink{background:linear-gradient(160deg,#FFB8CA,#F47F9B)}
+
+/* 로그인 — 오른쪽 입력 카드 */
+.login-card{position:relative;background:#FFFEFB;border-radius:40px;border:2.5px solid #fff;box-shadow:0 18px 40px rgba(155,112,72,.14);padding:26px 28px 24px;overflow:visible;justify-content:center}
+.login-card::before{content:"";position:absolute;top:-10px;left:50%;width:96px;height:22px;margin-left:-48px;transform:rotate(-2deg);border-radius:4px;background:repeating-linear-gradient(45deg, rgba(255,214,150,.72) 0 7px, rgba(255,236,200,.72) 7px 14px);box-shadow:0 3px 6px rgba(160,110,70,.13)}
+.seg{background:#FFF1E2;border:2px solid #FFE7D2;border-radius:22px;padding:5px;gap:5px}
+.seg button{height:47px;border-radius:17px;font-family:var(--font-title);font-weight:400;font-size:15.5px;color:#A18F9F;transition:.15s}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 3px 0 #FFE3CB, 0 6px 12px rgba(180,120,80,.14)}
+.lg-body{margin-top:16px;gap:14px}
+.role-seg{gap:9px}
+.role-btn{height:46px;border-radius:17px;border:2px solid #F4E4D3;background:#FFFCF6;font-family:var(--font-note);font-weight:700;font-size:14.5px;color:#9B8BA6;box-shadow:0 2px 0 #F6E8D8;transition:.12s}
+.role-btn:hover{background:#FFF7EC}
+.role-btn.on{background:linear-gradient(180deg,#FFF4E6,#FFE5CD);border-color:#FFB47C;color:#B15D2A;box-shadow:inset 0 2px 0 rgba(255,255,255,.75), 0 3px 0 #FFD3AF}
+.step{gap:7px}
+.step-hd{gap:8px}
+.step-n{width:26px;height:26px;border-radius:50%;background:linear-gradient(180deg,#FFE9A6,#FFD672);color:#8A6210;font-family:var(--font-title);font-weight:400;font-size:13px;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7), 0 2px 0 #EFC257}
+.step-hd label{font-family:var(--font-note);font-weight:700;font-size:13.5px;color:var(--ink2)}
+.sel{height:52px;border-radius:18px;border:2px solid #F4E4D3;background:#FFFCF7;padding:0 15px;font-size:15.5px;font-weight:700}
+.sel:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(67,188,155,.16)}
+.name-grid{gap:8px}
+.name-btn{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-height:46px;height:auto;padding:7px 17px;border-radius:17px;border:2px solid #F4E4D3;background:#FFFCF6;font-family:var(--font-note);font-weight:700;font-size:15px;color:var(--ink2);line-height:1.3;white-space:normal;max-width:100%;text-align:center;box-shadow:0 3px 0 #F4E6D5;transition:.12s}
+.name-btn:hover{border-color:#B9EBD9;background:#F4FDF9;transform:translateY(-1px)}
+.name-btn.on{background:linear-gradient(180deg,#E9FBF4,#D6F5E9);border-color:var(--mint);color:var(--mint-d);box-shadow:inset 0 2px 0 rgba(255,255,255,.75), 0 3px 0 #A9E2CF}
+.code-row{gap:9px}
+.code-input{height:52px;border-radius:18px;border:2px solid #F4E4D3;background:#FFFCF7;font-size:19px;letter-spacing:5px}
+.code-input:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(67,188,155,.16)}
+.code-input.pw{font-size:16px;letter-spacing:2px}
+.lg-err{font-family:var(--font-note);font-weight:700;font-size:13px;color:var(--rose-d)}
+.sample-hint{background:var(--butter-soft);border:2px dashed var(--butter-line);border-radius:18px;padding:10px 14px;font-family:var(--font-note);font-size:12.5px;color:#7B5C12;font-weight:400;line-height:1.6}
+.sample-hint b{color:#6A4E0D;font-weight:700}
+.tch-intro{background:#FFF2F5;border:2px dashed #FFD2DD;border-radius:18px;padding:11px 14px;font-family:var(--font-note);font-size:13px;line-height:1.65;color:#7B4E5F;font-weight:400}
+.tch-intro b{color:#5F3746}
+.hint2{font-family:var(--font-note);font-weight:400}
+.hint2 b{font-weight:700;color:var(--apricot-d)}
+.note{font-family:var(--font-note);font-weight:400;font-size:12.5px;line-height:1.65;color:var(--muted)}
+.hint{font-family:var(--font-note);font-weight:400;font-size:12px;line-height:1.6;color:var(--muted)}
+.hint b{color:var(--ink2)}
+
+/* 가정(학생·학부모) 화면 */
+.fam-wrap{max-width:920px;padding:22px 18px 64px}
+.fam-hd{position:relative;background:
+   radial-gradient(rgba(255,255,255,.65) 1.5px, transparent 1.7px) 0 0/20px 20px,
+   linear-gradient(135deg,#E9FBF4 0%,#FFF9EC 52%,#FFEFF3 100%);
+  border:2.5px solid #fff;border-radius:34px;padding:18px 20px;box-shadow:0 14px 30px rgba(155,112,72,.13);gap:14px}
+.fam-av{width:62px;height:62px;border-radius:50%;background:#fff;padding:0;overflow:hidden;border:2.5px solid #fff;box-shadow:0 5px 12px rgba(155,112,72,.2), 0 0 0 2px rgba(255,255,255,.7);font-size:0}
+.fam-av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.fam-hd h1{font-family:var(--font-title);font-weight:400;font-size:24px;letter-spacing:-.3px;color:#43324F}
+.fam-hd .sub{font-family:var(--font-note);font-weight:400;font-size:12.5px;color:var(--muted)}
+.fam-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.chip{font-family:var(--font-note);font-weight:700;border-width:2px}
+.chip.mint{background:var(--mint-soft);border-color:var(--mint-line);color:var(--mint-d)}
+.chip.apricot{background:var(--apricot-soft);border-color:var(--apricot-line);color:var(--apricot-d)}
+.fam-stats{gap:10px;margin-top:14px}
+.stat{border-radius:24px;border:2px solid #fff;box-shadow:0 8px 18px rgba(155,112,72,.10);background:#FFFEFB;padding:12px 14px;gap:11px}
+.stat .ico{width:40px;height:40px;border-radius:50%;font-size:18px;box-shadow:inset 0 2px 0 rgba(255,255,255,.7), 0 3px 0 rgba(240,220,198,.8)}
+.stat .ico.mint{background:linear-gradient(160deg,#DFF8EE,#C4F0E1)}
+.stat .ico.apricot{background:linear-gradient(160deg,#FFEEDD,#FFDFC4)}
+.stat .ico.sky{background:linear-gradient(160deg,#EAF4FF,#D4E9FD)}
+.stat b{font-size:22px;color:#43324F}
+.stat .lb{font-family:var(--font-note);font-weight:400;font-size:12px;color:var(--muted)}
+.compose{position:relative;border-radius:32px;border:2.5px solid #fff;box-shadow:0 14px 30px rgba(155,112,72,.11);padding:20px 20px 18px;background:#FFFEFB}
+.compose::before{content:"";position:absolute;top:-9px;left:30px;width:70px;height:19px;border-radius:3px;background:repeating-linear-gradient(45deg, rgba(164,232,208,.72) 0 6px, rgba(212,247,235,.72) 6px 12px);transform:rotate(-3deg);box-shadow:0 2px 5px rgba(160,110,70,.12);opacity:.95}
+.compose h2{font-size:19px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#43324F}
+.compose .hint{margin-top:5px}
+.ta{border-radius:18px;border:2px solid #F4E4D3;background:#FFFCF7;padding:12px 14px;font-size:15px;font-weight:500;line-height:1.6}
+.ta:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(67,188,155,.16)}
+.att-btn{height:44px;padding:0 15px;border-radius:16px;border:2px solid #F4E4D3;background:#FFFCF7;font-family:var(--font-note);font-weight:700;font-size:13.5px;color:var(--ink2);box-shadow:0 2px 0 #F6E8D8;transition:.12s}
+.att-btn:hover{border-color:var(--mint-line);background:var(--mint-soft)}
+.tl{margin-top:16px;gap:18px}
+.tl-hd{gap:8px;margin-top:20px}
+.tl-hd h2{font-size:21px;color:#43324F}
+.tl-hd .cnt{font-family:var(--font-note);font-weight:700;font-size:12.5px;color:var(--muted);background:#FFF4E4;border-radius:999px;padding:2px 10px}
+.post{position:relative;background:#FFFEFB;border-radius:32px;border:2.5px solid #fff;box-shadow:0 14px 30px rgba(155,112,72,.11);padding:20px 20px 16px}
+.post::before{content:"";position:absolute;top:-9px;left:28px;width:66px;height:19px;border-radius:3px;background:repeating-linear-gradient(45deg, rgba(255,200,214,.65) 0 6px, rgba(255,226,233,.68) 6px 12px);transform:rotate(-3deg);box-shadow:0 2px 5px rgba(160,110,70,.12);opacity:.95}
+.post:nth-child(3n+2)::before{background:repeating-linear-gradient(45deg, rgba(255,224,150,.68) 0 6px, rgba(255,240,200,.68) 6px 12px);left:34px}
+.post:nth-child(3n)::before{background:repeating-linear-gradient(45deg, rgba(173,230,213,.68) 0 6px, rgba(214,246,236,.68) 6px 12px);left:40px}
+.post-hd{gap:11px}
+.avatar{width:46px;height:46px;border-radius:50%;padding:0;background:#fff;overflow:hidden;border:2.5px solid #fff;box-shadow:0 4px 10px rgba(155,112,72,.2);font-size:0}
+.avatar.teacher{background:#fff;box-shadow:0 4px 10px rgba(53,164,135,.25), 0 0 0 2px #C6EEDF}
+.avatar.student{background:#fff;box-shadow:0 4px 10px rgba(255,159,110,.25), 0 0 0 2px #FFE0C8}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.who b{font-family:var(--font-note);font-weight:700;font-size:14.5px;color:#43324F}
+.tag{font-family:var(--font-note);font-size:11px;color:var(--muted)}
+.post-hd time{font-family:var(--font-note);font-size:12px;color:var(--muted)}
+.post-body{margin-top:11px;font-size:15px;line-height:1.74;font-weight:500;color:var(--ink)}
+.mimg{border-radius:20px;border:2px solid #F6E8D8}
+.mvid video{border-radius:20px}
+.post-foot{border-top:2px dashed #F5E6D5;padding-top:13px;margin-top:13px;gap:10px}
+.seen-btn{height:44px;padding:0 18px;border-radius:17px;border:2px solid var(--mint);background:#fff;color:var(--mint-d);font-size:15px;box-shadow:0 3px 0 #CFEFE4;transition:.1s}
+.seen-btn:hover{background:var(--mint-soft)}
+.seen-btn.on{background:linear-gradient(180deg,#6AD8B9,#43BC9B 55%,#33AA8A);color:#fff;border-color:#2FA584;box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #2A8E73}
+.seen-at{font-family:var(--font-note);font-size:12px;color:var(--muted)}
+.seen-ok,.seen-wait{font-family:var(--font-note);font-weight:700;height:32px;padding:0 12px;border-width:1.5px}
+.seen-ok{background:var(--mint-soft);color:var(--mint-d)}
+.seen-wait{background:var(--apricot-soft);color:var(--apricot-d)}
+.replies{gap:9px;margin-top:11px}
+.reply{border-radius:20px;padding:10px 13px;gap:9px}
+.reply.parent{background:#FFF4EE}
+.reply.teacher{background:#EEF9F4}
+.rav{width:28px;height:28px;border-radius:50%;overflow:hidden;flex:0 0 auto;background:#fff;box-shadow:0 2px 6px rgba(155,112,72,.18);border:2px solid #fff;display:block}
+.rav img{width:100%;height:100%;object-fit:cover;display:block}
+.reply b{font-family:var(--font-note);font-weight:700;font-size:12.5px}
+.reply .rtag{font-family:var(--font-note);font-weight:700;font-size:10.5px;background:rgba(255,255,255,.85);color:var(--muted)}
+.reply time{font-family:var(--font-note);font-size:11px}
+.reply p{font-size:13.5px;line-height:1.58}
+.replybox{gap:8px}
+.replybox input{height:48px;border-radius:17px;border:2px solid #F4E4D3;background:#FFFCF7;padding:0 14px;font-size:14px}
+.replybox input:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(67,188,155,.16)}
+.replybox button{height:48px;padding:0 19px;border-radius:17px;background:linear-gradient(180deg,#6AD8B9,#43BC9B 55%,#33AA8A);font-size:14.5px;box-shadow:inset 0 2px 0 rgba(255,255,255,.45), inset 0 -3px 0 rgba(21,111,87,.2), 0 4px 10px rgba(53,164,135,.2)}
+.replybox button:active{transform:translateY(2px)}
+
+/* 선생님 화면 */
+.tch-wrap{padding:18px 22px 54px}
+.tch-bar{gap:10px;margin-bottom:16px}
+.ctabs{gap:9px}
+.ctab{height:46px;padding:0 18px;border-radius:19px;border:2px solid #F2E2D0;background:#FFFEFB;font-size:15px;color:var(--ink2);box-shadow:var(--shadow-jelly);transition:.1s}
+.ctab:hover{border-color:#B9EBD9;background:#F7FDFA;transform:translateY(-1px)}
+.ctab.on{background:linear-gradient(180deg,#6AD8B9,#43BC9B 55%,#33AA8A);border-color:#2FA584;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #2A8E73, 0 6px 12px rgba(53,164,135,.2)}
+.ctab i{font-family:var(--font-note);font-size:11.5px;font-weight:700;background:#FFF1E0;color:#B2682F;border-radius:999px;padding:2px 8px}
+.ctab.on i{background:rgba(255,255,255,.28);color:#fff}
+.ctab.pending-tab{height:42px;border-radius:16px;background:var(--butter-soft);border:2px dashed var(--butter-line);color:#7B5C12;box-shadow:none;font-size:13.5px}
+.ctab.pending-tab i{background:rgba(255,255,255,.7);color:#7B5C12}
+.ctab.pending-tab.on{background:linear-gradient(180deg,#FFE08A,#FFD05C);border:2px solid #EBBB3C;color:#63480B;box-shadow:0 3px 0 #D9AC36}
+.ctab.pending-tab.on i{background:rgba(255,255,255,.55);color:#63480A}
+.tch-grid{grid-template-columns:300px minmax(0,1fr);gap:18px}
+.tch-side{top:86px;border-radius:32px;border:2.5px solid #fff;background:
+   radial-gradient(rgba(255,232,206,.35) 1.5px, transparent 1.6px) 0 0/20px 20px,#FFFEFB;
+   box-shadow:0 14px 30px rgba(155,112,72,.11);padding:18px 16px 15px;gap:11px}
+.tch-side::before{content:"";position:absolute;top:-10px;left:50%;width:78px;height:20px;margin-left:-39px;transform:rotate(-2deg);border-radius:3px;background:repeating-linear-gradient(45deg, rgba(255,215,150,.7) 0 6px, rgba(255,238,206,.7) 6px 12px);box-shadow:0 2px 5px rgba(160,110,70,.13)}
+.side-hd h3{font-size:17px;color:#43324F}
+.side-hd .cnt{font-family:var(--font-note);font-weight:700;font-size:12px;color:#B2682F;background:#FFF1E0;border-radius:999px;padding:2px 9px}
+.search{height:44px;border-radius:16px;border:2px solid #F4E4D3;background:#FFFCF7;padding:0 13px;font-family:var(--font-note);font-size:13.5px}
+.search:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(67,188,155,.16)}
+.stu-list{gap:5px}
+.stu{gap:9px;padding:7px 9px;border-radius:19px;border:2px solid transparent;align-items:center}
+.stu:hover{background:#FFF7EC}
+.stu.on{background:linear-gradient(135deg,#E7FAF2,#F4FDF9);border-color:#B9EBD9;box-shadow:inset 0 0 0 1px rgba(255,255,255,.8), 0 2px 0 #CDEFE3}
+.stu-av{width:38px;height:38px;border-radius:50%;background:#fff;overflow:hidden;border:2px solid #fff;box-shadow:0 3px 8px rgba(155,112,72,.2), 0 0 0 1.5px #FFE3CC;flex:0 0 auto;font-size:0}
+.stu-av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.stu-name{font-family:var(--font-note);font-weight:700;font-size:14px;color:var(--ink);flex:0 1 auto;min-width:0;white-space:normal;line-height:1.28;overflow-wrap:anywhere;text-align:left}
+.stu .nm-gr{font-size:11px;padding:1px 6px 2px}
+.badges{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
+.b{font-family:var(--font-note);font-weight:700;font-size:10.5px;padding:3px 8px}
+.b.pending{background:var(--butter-soft);color:#7B5C12;border:1.5px solid var(--butter-line)}
+.b.unseen{background:var(--apricot-soft);color:var(--apricot-d);border:1.5px solid var(--apricot-line)}
+.b.reply{background:var(--rose-soft);color:var(--rose-d);border:1.5px solid #FFD0DA}
+.tch-main{gap:16px}
+.stu-hd{border-radius:32px;border:2.5px solid #fff;background:
+   radial-gradient(rgba(255,255,255,.6) 1.5px, transparent 1.7px) 0 0/20px 20px,
+   linear-gradient(135deg,#E9FBF4 0%,#FFF9EC 52%,#FFEFF3 100%);
+   box-shadow:0 14px 30px rgba(155,112,72,.12);padding:16px 20px;gap:13px}
+.stu-hd .sh-av{width:58px;height:58px;border-radius:50%;background:#fff;overflow:hidden;border:2.5px solid #fff;box-shadow:0 5px 12px rgba(155,112,72,.2), 0 0 0 2px rgba(255,255,255,.7);padding:0;display:block;font-size:0}
+.stu-hd .sh-av img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.stu-hd h2{font-size:25px;letter-spacing:-.2px;color:#43324F}
+.stu-hd .meta{font-family:var(--font-note);font-weight:400;font-size:12.5px;color:var(--muted);margin-top:3px}
+.code-pill{margin-left:auto;min-height:40px;padding:0 13px;border-radius:16px;background:#fff;border:2px solid #F4E4D3;font-family:var(--font-note);font-weight:700;font-size:12px;color:var(--muted);box-shadow:0 2px 0 #F6E8D8}
+.code-pill b{font-family:ui-monospace,"D2Coding",monospace;font-size:15px;color:var(--ink);letter-spacing:2px}
+.recip-row{gap:8px;margin-top:11px}
+.rchip{height:38px;padding:0 14px;border-radius:14px;border:2px solid #F4E4D3;background:#FFFCF7;font-family:var(--font-note);font-weight:700;font-size:12.5px;color:var(--ink2)}
+.rchip.on{background:linear-gradient(180deg,#FFF4E6,#FFE5CD);border-color:#FFB47C;color:#B15D2A;box-shadow:inset 0 2px 0 rgba(255,255,255,.7), 0 2px 0 #FFD3AF}
+.recip-note{font-family:var(--font-note);font-weight:700;font-size:12px;color:var(--apricot-d)}
+.usage-card,.danger-zone{border-radius:22px;border:2px solid var(--line)}
+.bulk-box{border:2px dashed #F2D9BF;border-radius:20px;padding:13px;background:#FFFDF8}
+.bulk-preview{border-radius:15px;border:2px solid var(--line);font-family:var(--font-note);font-weight:400}
+.common-code-box{border:2px dashed #BFEBDD;border-radius:20px;padding:13px 14px;background:linear-gradient(135deg,#F0FCF7,#FFFDF6);display:grid;gap:7px;margin-bottom:4px}
+
+/* 설정 모달 · 대화상자 */
+.modal{border-radius:34px;border:2.5px solid #fff;background:#FFFEFB;box-shadow:0 30px 70px rgba(70,45,30,.28)}
+.modal-hd{background:#FFFEFB;border-bottom:2px dashed #F5E6D5;padding:15px 20px;gap:10px}
+.modal-hd h2{font-size:19px;color:#43324F}
+.mh-ico{width:38px;height:38px;border-radius:50%;background:linear-gradient(160deg,#DFF8EE,#C4F0E1);box-shadow:inset 0 2px 0 rgba(255,255,255,.7)}
+.modal-x{width:38px;height:38px;border-radius:50%;background:#FFF1E2;border:2px solid #FFE3CC;font-size:14px;font-weight:900;color:#B2682F}
+.modal-bd{grid-template-columns:204px minmax(0,1fr)}
+.st-nav{background:#FFF5E8;border-right:2px dashed #F5E2CC;padding:14px 10px}
+.st-tab{height:44px;border-radius:14px;font-family:var(--font-note);font-weight:700;font-size:13.5px;color:var(--ink2)}
+.st-tab:hover{background:#FFEBD7}
+.st-tab.on{background:#fff;color:var(--mint-d);box-shadow:0 3px 0 #FFE3CB, 0 5px 10px rgba(155,112,72,.1)}
+.panel h3{font-size:20px;color:#43324F}
+.tbl-wrap{border-radius:18px;border:2px solid var(--line);background:#fff}
+.tbl th{background:#FFF5E8;font-family:var(--font-note);font-weight:700;font-size:11.5px;color:var(--muted);border-bottom:2px solid var(--line)}
+.tbl td{border-bottom:1px solid #FAF0E4}
+.code-chip{background:#FFF5E8;border:1.5px solid #F5E2CC;border-radius:11px}
+.code-chip.big{background:var(--mint-soft);border-color:var(--mint-line);color:var(--mint-d);border-radius:12px}
+.row-end{gap:8px}
+.pw-form .inp{height:46px;font-size:14px}
+.sql-status{border-radius:18px;font-family:var(--font-note);font-weight:700}
+.steps li{border-radius:16px;border:2px solid var(--line)}
+.steps li::before{background:linear-gradient(180deg,#6AD8B9,#43BC9B);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5)}
+#sqlPreview{border-radius:16px;border:2px solid var(--line)}
+.dlg{border-radius:26px;border:2.5px solid #fff;background:#FFFEFB}
+.dlg h3{font-family:var(--font-title);font-weight:400;font-size:18px}
+.dlg-msg{font-family:var(--font-note);font-weight:400}
+.toast{border-radius:18px;font-family:var(--font-note);font-weight:700;box-shadow:0 14px 30px rgba(70,45,30,.22)}
+.foot{font-family:var(--font-note);font-weight:400}
+.pending-bar,.pending-note{font-family:var(--font-note);font-weight:700;border-radius:18px;border:2px dashed var(--butter-line);background:var(--butter-soft);color:#7B5C12}
+.post.pending{border-color:#F5DFA4;box-shadow:0 14px 30px rgba(170,130,20,.14)}
+.post.pending::before{background:repeating-linear-gradient(45deg, rgba(255,224,150,.75) 0 6px, rgba(255,240,200,.75) 6px 12px)}
+.pub-chip{font-family:var(--font-note);font-weight:700;border-width:1.5px}
+
+/* 내 입장 코드 변경 모달 */
+.code-modal{width:min(460px,100%);height:auto;max-height:94vh}
+.code-modal-bd{padding:18px 22px 20px;display:grid;gap:12px;overflow:auto}
+.code-modal-bd .fld span{font-family:var(--font-note);font-weight:700;font-size:12px;color:var(--muted)}
+.code-modal-bd .code-input{width:100%;height:50px}
+.code-modal-bd .dlg-btns{margin-top:2px}
+.code-modal-bd .big-btn{height:46px;padding:0 22px;font-size:16px}
+
 /* ── 반응형 ─────────────────────────────────────────── */
 @media (max-width:1120px){
   .login-grid{grid-template-columns:1fr}
@@ -447,12 +780,60 @@ img,video{max-width:100%}
   .add-row .inp.code{flex:1 1 120px}
   .foot{padding:8px 14px 22px;font-size:11px}
 }
+/* ── 🎀 리디자인 추가 반응형 (새 요소) ───────────────── */
+@media (max-width:1120px){
+  .hero-mascot{max-width:320px}
+}
+@media (max-width:640px){
+  .top-in{min-height:58px;padding:8px 12px}
+  .logo-ico{width:36px;height:36px}
+  .logo-txt b{font-size:16px}
+  .page{padding:14px 12px 40px}
+  .hero{padding:22px 18px 20px;border-radius:30px}
+  .hero::before{inset:8px;border-radius:22px}
+  .hero h1{font-size:29px;letter-spacing:-.6px}
+  .hero p{font-size:13.5px}
+  .hero-mascot{max-width:260px;margin:8px auto}
+  .hero-point{font-size:12.5px;padding:7px 11px 7px 8px;border-radius:17px;gap:8px}
+  .hp-ico{width:30px;height:30px}.hp-ico svg{width:16px;height:16px}
+  .tape{width:64px;height:18px;top:-8px}.tape-l{left:20px}.tape-r{right:20px}
+  .login-card{padding:20px 15px 17px;border-radius:30px}
+  .login-card::before{width:78px;height:18px;margin-left:-39px;top:-8px}
+  .seg button{font-size:13.5px;height:43px}
+  .name-btn{font-size:14px;padding:6px 14px;min-height:42px}
+  .fam-wrap{padding:14px 12px 54px}
+  .fam-hd{padding:14px 13px;border-radius:26px;gap:10px}
+  .fam-av{width:50px;height:50px}
+  .fam-hd h1{font-size:20px}
+  .fam-actions{gap:6px}
+  .fam-hd .ghost-btn{height:38px;padding:0 12px;font-size:13px;border-radius:14px}
+  .stat{border-radius:20px}
+  .compose{border-radius:26px;padding:16px 14px 14px}
+  .post{border-radius:26px;padding:16px 14px 13px}
+  .post::before{width:52px;height:15px;top:-7px;left:20px}
+  .post:nth-child(3n)::before{left:26px}
+  .post-hd{gap:9px}
+  .avatar{width:42px;height:42px}
+  .stu-hd{padding:14px;border-radius:26px}
+  .stu-hd h2{font-size:21px}
+  .stu-hd .sh-av{width:50px;height:50px}
+  .tch-side{border-radius:26px;padding:16px 13px 13px}
+  .stu{width:auto;flex:0 0 auto;background:#FFFEFB;border-color:#F4E4D3}
+  .stu-name{white-space:nowrap}
+  .modal{border-radius:26px}
+  .modal-bd{grid-template-columns:1fr}
+  .code-modal{width:100%;height:auto;max-height:92vh}
+  .code-modal-bd{padding:15px 15px 17px}
+  .inp.grade{flex:1 1 110px;width:auto}
+  .foot{padding:8px 14px 20px}
+}
+
 </style>
 </head>
 <header class="top">
   <div class="top-in">
     <a class="logo" href="./" aria-label="교실 알림장 처음으로">
-      <span class="logo-ico">📒</span>
+      <span class="logo-ico"><img src="./images/mascot_mini.webp" width="128" height="128" alt=""></span>
       <span class="logo-txt"><b>하니쌤 교실 알림장</b><i>컴퓨터 교실 · 1:1 소통 노트</i></span>
     </a>
     <div class="top-r">
@@ -474,7 +855,8 @@ img,video{max-width:100%}
 <div id="printArea"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script type="text/plain" id="sqlText">-- ══════════════════════════════════════════════════════════════
+<script type="text/plain" id="sqlText">
+-- ══════════════════════════════════════════════════════════════
 --  📒 하니쌤 교실 알림장 (/diary/) · Supabase 준비 SQL
 --
 --  사용법: Supabase → SQL Editor → New query 에 이 파일 전체를
@@ -756,6 +1138,30 @@ begin
   return jsonb_build_object('ok', true, 'reply', to_jsonb(v_row));
 end $$;
 
+-- 9-5) 학생·학부모가 본인 입장 코드 바꾸기 (예전 코드가 맞을 때만 · 새 코드는 4~6자리 숫자)
+--      (이미 setup.sql 을 실행한 서버에는 patch_change_code.sql 만 한 번 더 실행하면 돼요)
+create or replace function public.diary_change_code(
+  p_student_id text, p_old_code text, p_new_code text
+) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_student public.diary_students%rowtype;
+begin
+  if coalesce(p_new_code, '') !~ '^[0-9]{4,6}$' then
+    return jsonb_build_object('ok', false, 'error', 'format');
+  end if;
+  select * into v_student from public.diary_students where id = p_student_id;
+  if not found or v_student.code <> coalesce(p_old_code, '') then
+    return jsonb_build_object('ok', false, 'error', 'code');
+  end if;
+  update public.diary_students set code = p_new_code
+   where id = p_student_id and code = coalesce(p_old_code, '');
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'code');
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
 -- ──────────────────────────────────────────────────────────────
 -- 10) 선생님 함수 — 모두 선생님 비밀번호(p_pw)가 맞을 때만 동작
 -- ──────────────────────────────────────────────────────────────
@@ -991,6 +1397,7 @@ revoke all on function public.diary_login(text, text, text) from public;
 revoke all on function public.diary_student_add_post(text, text, text, jsonb) from public;
 revoke all on function public.diary_mark_seen(text, text, text, boolean) from public;
 revoke all on function public.diary_add_reply(text, text, text, text, text) from public;
+revoke all on function public.diary_change_code(text, text, text) from public;
 revoke all on function public.diary_teacher_login(text) from public;
 revoke all on function public.diary_teacher_data(text) from public;
 revoke all on function public.diary_teacher_upsert_classes(text, jsonb) from public;
@@ -1013,6 +1420,7 @@ grant execute on function public.diary_login(text, text, text) to anon, authenti
 grant execute on function public.diary_student_add_post(text, text, text, jsonb) to anon, authenticated;
 grant execute on function public.diary_mark_seen(text, text, text, boolean) to anon, authenticated;
 grant execute on function public.diary_add_reply(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.diary_change_code(text, text, text) to anon, authenticated;
 grant execute on function public.diary_teacher_login(text) to anon, authenticated;
 grant execute on function public.diary_teacher_data(text) to anon, authenticated;
 grant execute on function public.diary_teacher_upsert_classes(text, jsonb) to anon, authenticated;
@@ -1050,7 +1458,8 @@ create policy diary_media_update on storage.objects
 create policy diary_media_delete on storage.objects
   for delete to anon, authenticated using (bucket_id = 'diary-media');
 
--- 끝! 이제 /diary/ 페이지를 새로고침하면 상단 배지가 🟢 서버 연결됨 으로 바뀝니다.</script>
+-- 끝! 이제 /diary/ 페이지를 새로고침하면 상단 배지가 🟢 서버 연결됨 으로 바뀝니다.
+</script>
 <script>
 /* ══════════════════════════════════════════════════════════════
    📒 하니쌤 교실 알림장 (/diary/) — 앱 스크립트
@@ -1103,6 +1512,49 @@ create policy diary_media_delete on storage.objects
   function isPending(p) { return (p && p.status) === 'pending'; }
   function isApproved(p) { return (p && p.status) !== 'pending'; } // status 없던 옛 글은 공개로 간주
 
+  /* ── 귀여운 아바타 · 학년/반 이름 도우미 ────────────── */
+  const AVATAR_FILES = ['./images/av_bunny.webp', './images/av_chick.webp', './images/av_cat.webp', './images/av_puppy.webp', './images/av_fox.webp', './images/av_bear.webp'];
+  const TEACHER_AVATAR = './images/av_bear.webp';
+  function avatarSrc(name) {
+    const s = String(name || '');
+    let h = 7;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return AVATAR_FILES[h % AVATAR_FILES.length];
+  }
+  function avatarImg(name) { return '<img src="' + avatarSrc(name) + '" alt="" loading="lazy">'; }
+  function teacherAvatarImg() { return '<img src="' + TEACHER_AVATAR + '" alt="">'; }
+  const MASCOT_MINI_IMG = '<img class="empty-mascot" src="./images/mascot_mini.webp" alt="" loading="lazy">';
+
+  const GRADE_PREFIX_RE = /^(\d{1,2}\s*[-–－]\s*\d{1,2}(?:\s*[-–－]\s*\d{1,4})?)\s+(.+)$/;
+  function splitGradeName(name) {
+    const s = String(name == null ? '' : name).trim();
+    const m = s.match(GRADE_PREFIX_RE);
+    if (m) return { grade: m[1].replace(/\s*[-–－]\s*/g, '-'), name: m[2].trim() };
+    return { grade: '', name: s };
+  }
+  function normalizeGrade(v) {
+    let s = String(v == null ? '' : v).replace(/\u00a0/g, ' ').trim();
+    if (!s) return '';
+    s = s.replace(/[–—－~]/g, '-').replace(/\s*-\s*/g, '-').replace(/\s+/g, ' ');
+    if (/학년|반|번/.test(s)) {
+      const nums = s.match(/\d+/g) || [];
+      return nums.slice(0, 3).join('-');
+    }
+    const m = s.match(/^(\d{1,2}) (\d{1,2})(?: (\d{1,3}))?$/);
+    if (m) return [m[1], m[2], m[3]].filter(Boolean).join('-');
+    return s.replace(/\s+/g, '');
+  }
+  // "3-2 김하늘" → <span class="nm-gr">3-2</span> 김하늘  (글자는 그대로 유지)
+  function gradeNameHtml(name) {
+    const p = splitGradeName(name);
+    if (!p.grade) return esc(p.name);
+    return '<span class="nm-gr">' + esc(p.grade) + '</span> ' + esc(p.name);
+  }
+
+  const HERO_ICO_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"/></svg>';
+  const HERO_ICO_CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1-1.6h5.8l1 1.6h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.2"/></svg>';
+  const HERO_ICO_HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.2-4.4-9-8.3C1.4 8.4 3.3 5.2 6.6 5c1.9-.1 3.6 1 5.4 3 1.8-2 3.5-3.1 5.4-3 3.3.2 5.2 3.4 3.6 6.7C19.2 15.6 12 20 12 20z"/><path d="M8.6 10.4c.4-.8 1-1.3 1.8-1.4" stroke-width="1.5"/></svg>';
+
   /* ── 앱 상태 ──────────────────────────────────────────── */
   const App = {
     mode: 'local',       // 'local' | 'server'
@@ -1128,7 +1580,7 @@ create policy diary_media_delete on storage.objects
       tab: 'roster',
       rosterClassId: '', codesClassId: '',
       editCodeSid: '', editCodeVal: '',
-      newClassName: '', newStuName: '', newStuCode: '', bulkText: '',
+      newClassName: '', newStuGrade: '', newStuName: '', newStuCode: '', bulkText: '', bulkCode: '',
       bulk: { days: '30', classId: 'all', mode: 'posts' }
     }
   };
@@ -1458,6 +1910,29 @@ create policy diary_media_delete on storage.objects
       L.replies.push(reply);
       await localSave();
       return { ok: true, reply: reply };
+    },
+
+    // 학생·학부모가 본인 입장 코드 변경 (옛 코드가 맞을 때만 · 새 코드는 4~6자리 숫자)
+    async changeCode(studentId, oldCode, newCode) {
+      const nc = String(newCode == null ? '' : newCode).trim();
+      const oc = String(oldCode == null ? '' : oldCode).trim();
+      if (!/^\d{4,6}$/.test(nc)) return { ok: false, error: 'format' };
+      if (App.mode === 'server') {
+        const r = await App.sb.rpc('diary_change_code', { p_student_id: studentId, p_old_code: oc, p_new_code: nc });
+        if (r.error) {
+          const code = String(r.error.code || '');
+          const msg = String(r.error.message || '');
+          const status = Number(r.error.status || 0);
+          if (code === 'PGRST202' || status === 404 || /diary_change_code/i.test(msg)) return { ok: false, error: 'not_ready' };
+          throw r.error;
+        }
+        return r.data || { ok: false, error: 'unknown' };
+      }
+      const st = L.students.find((s) => s.id === studentId);
+      if (!st || st.code !== oc) return { ok: false, error: 'code' };
+      st.code = nc;
+      await localSave();
+      return { ok: true };
     },
 
     /* ─ 선생님 ─ */
@@ -1843,15 +2318,16 @@ create policy diary_media_delete on storage.objects
     if (!students.some((s) => s.id === App.loginStudentId)) App.loginStudentId = '';
 
     const hero = '<section class="hero">' +
+      '<span class="tape tape-l" aria-hidden="true"></span><span class="tape tape-r" aria-hidden="true"></span>' +
       '<span class="hero-tag">🍀 하니쌤의 컴퓨터 교실</span>' +
       '<h1>우리 아이의<br><em>교실 이야기</em>를<br>만나 보세요</h1>' +
       '<p>수업에서 만든 작품과 선생님의 알림장을<br>우리 아이만의 1:1 알림장으로 주고받아요.</p>' +
+      '<div class="hero-mascot"><img src="./images/mascot_hero.webp" width="900" height="569" alt="노트와 크레파스, 별을 든 곰·병아리·토끼 친구들" fetchpriority="high"></div>' +
       '<div class="hero-points">' +
-      '<div class="hero-point"><b>🔒</b><span>아이마다 다른 개인 입장 코드 — 내 알림장만 보여요</span></div>' +
-      '<div class="hero-point"><b>📷</b><span>수업 작품 사진·영상을 바로 올려요</span></div>' +
-      '<div class="hero-point"><b>✅</b><span><b>확인했어요</b> 버튼과 답장으로 마음을 전해요</span></div>' +
+      '<div class="hero-point"><span class="hp-ico mint">' + HERO_ICO_LOCK + '</span><span>아이마다 다른 <b>개인 입장 코드</b> — 내 알림장만 보여요</span></div>' +
+      '<div class="hero-point"><span class="hp-ico apricot">' + HERO_ICO_CAM + '</span><span>수업 작품 <b>사진·영상</b>을 바로 올려요</span></div>' +
+      '<div class="hero-point"><span class="hp-ico pink">' + HERO_ICO_HEART + '</span><span><b>확인했어요</b> 버튼과 답장으로 마음을 전해요</span></div>' +
       '</div>' +
-      '<div class="hero-art" aria-hidden="true"><span class="st s1">🎄</span><span class="st s2">🎨</span><span class="st s3">📷</span></div>' +
       '</section>';
 
     const famPanel = '<div class="lg-body">' +
@@ -1868,7 +2344,7 @@ create policy diary_media_delete on storage.objects
       '<div class="step">' +
       '<div class="step-hd"><span class="step-n">2</span><label>이름 선택</label></div>' +
       (students.length
-        ? '<div class="name-grid" id="lgNames">' + students.map((s) => '<button type="button" class="name-btn' + (s.id === App.loginStudentId ? ' on' : '') + '" data-act="lg-name" data-student="' + esc(s.id) + '">' + esc(s.name) + '</button>').join('') + '</div>'
+        ? '<div class="name-grid" id="lgNames">' + students.map((s) => '<button type="button" class="name-btn' + (s.id === App.loginStudentId ? ' on' : '') + '" data-act="lg-name" data-student="' + esc(s.id) + '">' + gradeNameHtml(s.name) + '</button>').join('') + '</div>'
         : '<div class="empty-inline">' + (cls ? '이 반에 등록된 학생이 없어요.' : '반을 먼저 선택해 주세요.') + '</div>') +
       '</div>' +
       '<div class="step">' +
@@ -1913,11 +2389,11 @@ create policy diary_media_delete on storage.objects
     if (!rs.length) return '';
     return rs.map((r) => {
       const role = r.author_role === 'teacher' ? 'teacher' : (r.author_role === 'student' ? 'student' : 'parent');
-      const icon = role === 'teacher' ? '👩‍🏫' : (role === 'student' ? '🧒' : '👨‍👩‍👧');
+      const av = role === 'teacher' ? TEACHER_AVATAR : (role === 'student' ? './images/av_chick.webp' : './images/av_bunny.webp');
       const tag = role === 'teacher' ? '선생님' : (role === 'student' ? '학생' : '학부모');
       const name = r.author_name || tag;
       return '<div class="reply ' + role + '" data-reply="' + esc(r.id) + '">' +
-        '<span class="rav">' + icon + '</span>' +
+        '<span class="rav"><img src="' + av + '" alt=""></span>' +
         '<div class="rbody"><div class="rmeta"><b>' + esc(name) + '</b><span class="rtag">' + tag + '</span><time>' + fmtShort(r.created_at) + '</time></div>' +
         '<p>' + esc(r.body) + '</p></div>' +
         (ctx === 'tch' ? '<button type="button" class="lnk danger rdel" data-act="tch-del-reply" data-reply="' + esc(r.id) + '" aria-label="답장 삭제">✕</button>' : '') +
@@ -1957,8 +2433,8 @@ create policy diary_media_delete on storage.objects
 
     return '<article class="post' + (pending ? ' pending' : '') + '" data-post="' + esc(p.id) + '" data-status="' + esc(p.status || 'approved') + '">' +
       '<header class="post-hd">' +
-      '<span class="avatar ' + ar + '">' + (ar === 'teacher' ? '👩‍🏫' : '🧒') + '</span>' +
-      '<div class="who"><b>' + esc(who) + '</b><span class="tag">' + (ar === 'teacher' ? '선생님 알림장' : '학생 작품') + '</span></div>' +
+      '<span class="avatar ' + ar + '">' + (ar === 'teacher' ? teacherAvatarImg() : avatarImg(who)) + '</span>' +
+      '<div class="who"><b>' + (ar === 'teacher' ? esc(who) : gradeNameHtml(who)) + '</b><span class="tag">' + (ar === 'teacher' ? '선생님 알림장' : '학생 작품') + '</span></div>' +
       badge +
       '<time>' + fmtWhen(p.created_at) + '</time>' +
       '</header>' +
@@ -1983,11 +2459,14 @@ create policy diary_media_delete on storage.objects
     const d = App.draft.fam;
 
     const header = '<section class="fam-hd">' +
-      '<span class="fam-av">' + (isParent ? '👨‍👩‍👧' : '🧒') + '</span>' +
-      '<div class="fam-ttl"><h1>' + esc(f.student.name) + '의 알림장</h1>' +
+      '<span class="fam-av">' + avatarImg(f.student.name) + '</span>' +
+      '<div class="fam-ttl"><h1>' + gradeNameHtml(f.student.name) + '의 알림장</h1>' +
       '<div class="sub"><span>' + esc(f.student.class_name || '') + '</span>' +
       '<span class="chip ' + (isParent ? 'apricot' : 'mint') + '">' + (isParent ? '👨‍👩‍👧 학부모로 보고 있어요' : '🧒 학생으로 보고 있어요') + '</span></div></div>' +
+      '<div class="fam-actions">' +
+      '<button type="button" class="ghost-btn code-btn" data-act="fam-code-open">🔒 코드 변경</button>' +
       '<button type="button" class="ghost-btn" data-act="fam-logout">나가기</button>' +
+      '</div>' +
       '</section>';
 
     const stats = '<section class="fam-stats">' +
@@ -2023,7 +2502,7 @@ create policy diary_media_delete on storage.objects
     const timeline = '<div class="tl-hd"><h2>📒 알림장</h2><span class="cnt">' + shown.length + '건</span></div>' +
       (postHtml.length
         ? '<div class="tl">' + postHtml.join('') + '</div>'
-        : '<div class="empty" style="margin-top:12px"><div class="empty-ico">📭</div><b>아직 알림장이 없어요</b><p>' + (isParent ? '선생님이 알림장을 남기면 여기에 보여요.' : '위에서 오늘의 작품을 올려 보세요!') + '</p></div>');
+        : '<div class="empty" style="margin-top:12px"><div class="empty-ico">' + MASCOT_MINI_IMG + '</div><b>아직 알림장이 없어요</b><p>' + (isParent ? '선생님이 알림장을 남기면 여기에 보여요.' : '위에서 오늘의 작품을 올려 보세요!') + '</p></div>');
 
     return '<div class="fam-wrap">' + header + stats + compose + pendingHint + timeline + '</div>';
   }
@@ -2056,7 +2535,7 @@ create policy diary_media_delete on storage.objects
   function stuBtnHtml(s) {
     const st = studentStats(s.id);
     return '<button type="button" class="stu' + (s.id === App.tStudentId && !App.tFilterPending ? ' on' : '') + '" data-act="tch-student" data-student="' + esc(s.id) + '">' +
-      '<span class="stu-av">🧒</span><span class="stu-name">' + esc(s.name) + '</span>' +
+      '<span class="stu-av">' + avatarImg(s.name) + '</span><span class="stu-name">' + gradeNameHtml(s.name) + '</span>' +
       '<span class="badges">' +
       (st.pending ? '<em class="b pending">⏳ 대기 ' + st.pending + '</em>' : '') +
       (st.unseen ? '<em class="b unseen">미확인 ' + st.unseen + '</em>' : '') +
@@ -2097,8 +2576,8 @@ create policy diary_media_delete on storage.objects
 
     return '<article class="post' + (pending ? ' pending' : '') + '" data-post="' + esc(p.id) + '" data-status="' + esc(p.status || 'approved') + '">' +
       '<header class="post-hd">' +
-      '<span class="avatar ' + ar + '">' + (ar === 'teacher' ? '👩‍🏫' : '🧒') + '</span>' +
-      '<div class="who"><b>' + esc(who) + '</b><span class="tag">' + (ar === 'teacher' ? '선생님 알림장' : '학생 작품 (승인 필요)') + '</span></div>' +
+      '<span class="avatar ' + ar + '">' + (ar === 'teacher' ? teacherAvatarImg() : avatarImg(who)) + '</span>' +
+      '<div class="who"><b>' + (ar === 'teacher' ? esc(who) : gradeNameHtml(who)) + '</b><span class="tag">' + (ar === 'teacher' ? '선생님 알림장' : '학생 작품 (승인 필요)') + '</span></div>' +
       (pending ? '<span class="pub-chip wait">⏳ 승인 대기</span>' : '') +
       '<time>' + fmtWhen(p.created_at) + '</time>' +
       '</header>' +
@@ -2117,13 +2596,13 @@ create policy diary_media_delete on storage.objects
       const st = App.tch.students.find((s) => s.id === p.student_id) || { name: '' };
       cards.push(await tchPostHtml(p, st.name));
     }
-    return '<section class="stu-hd"><span class="sh-av">⏳</span>' +
+    return '<section class="stu-hd"><span class="sh-av">' + MASCOT_MINI_IMG + '</span>' +
       '<div><h2>승인 대기 모아보기</h2><div class="meta">' + esc(classNameOf(clsId)) + ' · 학생이 올린 글 ' + posts.length + '건이 선생님 승인을 기다려요</div></div>' +
       (posts.length ? '<button type="button" class="mini-btn mint" data-act="tch-approve-all" data-class="' + esc(clsId) + '">✅ 대기 ' + posts.length + '건 모두 승인</button>' : '') +
       '</section>' +
       (cards.length
         ? '<div class="tl">' + cards.join('') + '</div>'
-        : '<div class="empty"><div class="empty-ico">🎉</div><b>승인 대기 글이 없어요</b><p>학생이 새 작품을 올리면 여기에 모여요.</p></div>');
+        : '<div class="empty"><div class="empty-ico">' + MASCOT_MINI_IMG + '</div><b>승인 대기 글이 없어요</b><p>학생이 새 작품을 올리면 여기에 모여요.</p></div>');
   }
 
   function renderTeacherHtml(className, students, sel, shownStudents) {
@@ -2143,7 +2622,7 @@ create policy diary_media_delete on storage.objects
 
     if (!classes.length) {
       return '<div class="tch-wrap">' + bar +
-        '<div class="empty big-empty"><div class="empty-ico">🏫</div><b>아직 반이 없어요</b><p>교사 설정에서 반을 만들고 학생 명단을 등록해 주세요.<br>등록한 이름이 로그인 화면에 바로 나타나요.</p>' +
+        '<div class="empty big-empty"><div class="empty-ico">' + MASCOT_MINI_IMG + '</div><b>아직 반이 없어요</b><p>교사 설정에서 반을 만들고 학생 명단을 등록해 주세요.<br>등록한 이름이 로그인 화면에 바로 나타나요.</p>' +
         '<button type="button" class="big-btn" data-act="tch-open-settings" data-tab="roster">⚙️ 교사 설정 열기</button></div></div>';
     }
 
@@ -2151,15 +2630,15 @@ create policy diary_media_delete on storage.objects
     if (App.tFilterPending) {
       mainInner = '<div id="tchPendingWrap"></div>';
     } else if (!sel) {
-      mainInner = '<div class="empty"><div class="empty-ico">🧒</div><b>학생을 선택해 주세요</b><p>왼쪽 목록에서 학생을 누르면 알림장 타임라인이 열려요.</p></div>';
+      mainInner = '<div class="empty"><div class="empty-ico">' + MASCOT_MINI_IMG + '</div><b>학생을 선택해 주세요</b><p>왼쪽 목록에서 학생을 누르면 알림장 타임라인이 열려요.</p></div>';
     } else {
       const st = studentStats(sel.id);
       const posts = t.posts.filter((p) => p.student_id === sel.id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       const d = App.draft.tch;
 
       const header = '<section class="stu-hd">' +
-        '<span class="sh-av">🧒</span>' +
-        '<div><h2>' + esc(sel.name) + '</h2><div class="meta">' + esc(className) + ' · 알림장 ' + st.posts + ' · 공개 ' + st.approved + ' · 승인 대기 ' + st.pending + ' · 미확인 ' + st.unseen + ' · 새 답장 ' + st.newReplies + '</div></div>' +
+        '<span class="sh-av">' + avatarImg(sel.name) + '</span>' +
+        '<div><h2>' + gradeNameHtml(sel.name) + '</h2><div class="meta">' + esc(className) + ' · 알림장 ' + st.posts + ' · 공개 ' + st.approved + ' · 승인 대기 ' + st.pending + ' · 미확인 ' + st.unseen + ' · 새 답장 ' + st.newReplies + '</div></div>' +
         '<span class="code-pill">입장 코드 <b>' + esc(sel.code) + '</b><button type="button" class="lnk" data-act="copy-code" data-code="' + esc(sel.code) + '">복사</button></span>' +
         '</section>';
 
@@ -2230,7 +2709,7 @@ create policy diary_media_delete on storage.objects
         if (tl) {
           const posts = t.posts.filter((p) => p.student_id === sel.id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
           if (!posts.length) {
-            tl.outerHTML = '<div class="empty"><div class="empty-ico">📭</div><b>아직 알림장이 없어요</b><p>위에서 ' + esc(sel.name) + '에게 첫 알림장을 써 보세요.</p></div>';
+            tl.outerHTML = '<div class="empty"><div class="empty-ico">' + MASCOT_MINI_IMG + '</div><b>아직 알림장이 없어요</b><p>위에서 ' + esc(sel.name) + '에게 첫 알림장을 써 보세요.</p></div>';
           } else {
             const cards = [];
             for (const p of posts) cards.push(await tchPostHtml(p, sel.name));
@@ -2588,7 +3067,9 @@ create policy diary_media_delete on storage.objects
       '<div class="sql-btns">' +
       '<button type="button" class="big-btn" data-act="st-sql-copy">📋 setup.sql 전체 복사</button>' +
       '<a class="ghost-btn" href="setup.sql" download="setup.sql">⬇️ setup.sql 파일 내려받기</a>' +
+      '<a class="ghost-btn" href="patch_change_code.sql" download="patch_change_code.sql">🔒 코드 변경 패치 SQL 내려받기</a>' +
       '</div>' +
+      '<p class="note">이미 전에 setup.sql을 실행해 서버를 쓰고 있다면 위의 <b>🔒 코드 변경 패치 SQL</b>만 한 번 더 Run 하면 학생·학부모가 직접 입장 코드를 바꿀 수 있어요. (패치 전에는 코드 변경 창에 안내가 뜨고 다른 기능은 그대로 동작해요)</p>' +
       '<p class="note">안전해요 — 기존 <b>padlet_*</b>·<b>classroom_rosters</b> 표는 건드리지 않고, 새 표 이름은 모두 <b>diary_</b>로 시작해요. 표 5개는 RLS로 직접 읽기를 막아 두고, 입장 코드를 확인하는 함수로만 내 알림장을 돌려줘요. 학생 글이 올라오면 서버에서 무조건 <b>승인 대기(pending)</b>로 저장되고, 선생님이 승인해야 부모님께 보여요. 다시 실행해도 오류 없이 안전합니다.</p>' +
       '<details class="sql-view"><summary>setup.sql 내용 미리 보기 (' + sql.length.toLocaleString() + '자)</summary>' +
       '<textarea readonly id="sqlPreview" rows="12">' + esc(sql) + '</textarea></details>' +
@@ -2618,7 +3099,7 @@ create policy diary_media_delete on storage.objects
 
     return SQL_HEAD +
       '<h3>📋 반 &amp; 학생 명단</h3>' +
-      '<p class="note">반을 만들고 학생 이름을 넣으면, 로그인 화면의 <b>반 → 이름</b> 목록에 바로 나타나요.</p>' +
+      '<p class="note">반을 만들고 학생 이름을 넣으면, 로그인 화면의 <b>반 → 이름</b> 목록에 바로 나타나요. 이름 앞에 <b>학년/반</b>(예: 3-2)을 넣으면 <b>"3-2 김하늘"</b>처럼 저장돼 동명이인도 구분할 수 있어요.</p>' +
       '<div class="roster-grid">' +
       '<div class="rc-col cls-col">' +
       '<div class="sub-hd">반 목록 <span>' + classes.length + '개</span></div>' +
@@ -2631,16 +3112,20 @@ create policy diary_media_delete on storage.objects
       '<div class="rc-col">' +
       (rc
         ? '<div class="sub-hd">' + esc(rc.name) + ' 학생 <span>' + students.length + '명</span></div>' +
-          '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>이름</th><th>입장 코드</th><th></th></tr></thead><tbody>' + stuRows + '</tbody></table></div>' +
+          '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>이름 · 학년/반</th><th>입장 코드</th><th></th></tr></thead><tbody>' + stuRows + '</tbody></table></div>' +
           '<div class="add-row">' +
-          '<input type="text" class="inp" data-bind="newStuName" value="' + esc(App.st.newStuName || '') + '" placeholder="학생 이름" maxlength="20">' +
-          '<input type="text" class="inp code" data-bind="newStuCode" value="' + esc(App.st.newStuCode || '') + '" placeholder="코드(비우면 자동)" inputmode="numeric" maxlength="6">' +
+          '<input type="text" class="inp grade" data-bind="newStuGrade" value="' + esc(App.st.newStuGrade || '') + '" placeholder="학년/반 (예: 3-2)" maxlength="12" aria-label="학년/반">' +
+          '<input type="text" class="inp" data-bind="newStuName" value="' + esc(App.st.newStuName || '') + '" placeholder="학생 이름" maxlength="20" aria-label="학생 이름">' +
+          '<input type="text" class="inp code" data-bind="newStuCode" value="' + esc(App.st.newStuCode || '') + '" placeholder="코드(비우면 자동)" inputmode="numeric" maxlength="6" aria-label="입장 코드">' +
           '<button type="button" class="mini-btn mint" data-act="st-student-add">＋ 추가</button>' +
           '</div>' +
           '<div class="bulk-box">' +
           '<div class="sub-hd">📋 엑셀·줄바꿈 복붙 일괄 등록</div>' +
-          '<p class="hint">한 줄에 한 명씩 — <b>이름</b> 또는 <b>이름 + Tab + 코드</b> (코드를 비우면 4자리 숫자 코드를 자동으로 만들어요. "이름 1234" 도 됩니다)</p>' +
-          '<textarea class="ta sm" id="bulkText" data-bind="bulkText" rows="5" placeholder="김하늘&#9;1234&#10;박민수&#9;5678&#10;이도윤">' + esc(App.st.bulkText || '') + '</textarea>' +
+          '<p class="hint">한 줄에 한 명씩 — 아래 형식을 모두 알아서 읽어요.<br>' +
+          '· <b>3</b> [Tab] <b>2</b> [Tab] <b>김하늘</b> → <b>3-2 김하늘</b> &nbsp;·&nbsp; <b>3</b> [Tab] <b>2</b> [Tab] <b>5</b> [Tab] <b>김하늘</b> → <b>3-2-5 김하늘</b> (번호 포함)<br>' +
+          '· <b>3-2</b> [Tab] <b>김하늘</b> &nbsp;·&nbsp; <b>3-2 김하늘</b> &nbsp;·&nbsp; <b>김하늘</b> → 그대로 저장<br>' +
+          '· 맨 뒤 칸이 <b>4~6자리 숫자</b>면 입장 코드로 읽어요 (예: 3-2 김하늘 [Tab] 2468 / 3-2 김하늘 2468). 코드를 비우면 4자리 숫자를 자동으로 만들어요.</p>' +
+          '<textarea class="ta sm" id="bulkText" data-bind="bulkText" rows="5" placeholder="3&#9;2&#9;김하늘&#9;1234&#10;3&#9;2&#9;5&#9;박민수&#10;3-2&#9;이도윤&#9;5678&#10;한예린">' + esc(App.st.bulkText || '') + '</textarea>' +
           '<div class="row-end"><button type="button" class="mini-btn" data-act="st-bulk-add">일괄 등록</button></div>' +
           '</div>'
         : '<p class="empty-mini">왼쪽에서 반을 먼저 만들어 주세요.</p>') +
@@ -2666,6 +3151,15 @@ create policy diary_media_delete on storage.objects
     return SQL_HEAD +
       '<h3>🔑 입장 코드 관리</h3>' +
       '<p class="note">학생마다 개인 코드예요. 이 표를 인쇄하거나 CSV로 받아 문자·안내장으로 나눠 주세요.</p>' +
+      '<div class="common-code-box">' +
+      '<div class="sub-hd">🎁 반 전체 공통 입장 코드 한 번에 지정</div>' +
+      '<p class="hint">처음에 선생님이 같은 코드 하나를 반 전체에 나눠 주고, 학생·학부모가 로그인한 뒤 <b>🔒 코드 변경</b>으로 자기만의 코드로 바꿔 쓸 수 있어요.</p>' +
+      '<div class="add-row">' +
+      '<input type="text" class="inp code" id="bulkCodeInput" data-bind="bulkCode" value="' + esc(App.st.bulkCode || '') + '" placeholder="공통 코드 4~6자리" inputmode="numeric" maxlength="6" aria-label="공통 입장 코드">' +
+      '<button type="button" class="mini-btn mint" data-act="st-codes-apply-all">이 반 전체 적용</button>' +
+      (cc ? '<span class="hint"><b>' + esc(cc.name) + '</b> · ' + students.length + '명</span>' : '') +
+      '</div>' +
+      '</div>' +
       '<div class="codes-bar">' +
       '<label class="lbl" for="codesClass">반</label>' +
       '<select class="sel sm" id="codesClass" data-change="codes-class">' +
@@ -2769,19 +3263,50 @@ create policy diary_media_delete on storage.objects
 
   function parseBulk(text) {
     const rows = [];
+    const isCode = (s) => /^\d{4,6}$/.test(String(s == null ? '' : s).trim());
+    const isNum = (s) => /^\d{1,4}$/.test(String(s == null ? '' : s).trim());
+    const cleanName = (s) => String(s || '').replace(/^\d{1,2}[.)]\s*/, '').trim();
+    const GRADE_ONLY = /^\d{1,2}-\d{1,2}(?:-\d{1,3})?$/;
     String(text || '').split(/\r?\n/).forEach((raw) => {
       let line = raw.replace(/\u00a0/g, ' ').trim();
       if (!line) return;
-      let name = line, code = '';
-      if (line.indexOf('\t') >= 0) {
-        const parts = line.split('\t').map((s) => s.trim()).filter((s) => s.length);
-        name = parts[0] || '';
-        code = parts[1] || '';
+      // 탭(엑셀 복사)이 있으면 칸별로, 없으면 한 줄을 한 칸으로 봅니다.
+      let cells = line.indexOf('\t') >= 0
+        ? line.split('\t').map((s) => s.trim()).filter((s) => s.length)
+        : [line];
+      if (!cells.length) return;
+
+      // 1) 맨 뒤 칸이 4~6자리 숫자 → 입장 코드
+      let code = '';
+      if (cells.length >= 2 && isCode(cells[cells.length - 1])) code = cells.pop();
+      if (cells.length === 1 && isCode(cells[0])) return; // 숫자만 있는 줄은 이름이 아님
+
+      let name = '';
+      if (cells.length === 1) {
+        // 한 칸: "3-2 김하늘 2468" / "김하늘 1234" / "3-2 김하늘" / "김하늘" / "3학년 2반 김하늘"
+        let cell = cells[0];
+        const m = cell.match(/^(.+?)[\s,]+(\d{4,6})$/);
+        if (m) { cell = m[1].trim(); code = m[2]; }
+        const g = cell.match(/^(\d{1,2}\s*학년\s*\d{1,2}\s*반(?:\s*\d{1,3}\s*번)?)\s+(.+)$/);
+        if (g) name = normalizeGrade(g[1]) + ' ' + cleanName(g[2]);
+        else name = cleanName(cell);
+      } else if (cells.length === 2) {
+        // "3-2[TAB]김하늘"  |  "3학년 2반[TAB]김하늘"
+        const g = normalizeGrade(cells[0]);
+        if (GRADE_ONLY.test(g)) name = g + ' ' + cleanName(cells[1]);
+        else name = cleanName(cells.join(' '));
+      } else if (cells.length === 3) {
+        // "3[TAB]2[TAB]김하늘"  →  "3-2 김하늘"
+        if (isNum(cells[0]) && isNum(cells[1])) name = cells[0] + '-' + cells[1] + ' ' + cleanName(cells[2]);
+        else if (GRADE_ONLY.test(normalizeGrade(cells[0]))) name = normalizeGrade(cells[0]) + ' ' + cleanName(cells.slice(1).join(' '));
+        else name = cleanName(cells.join(' '));
       } else {
-        const m = line.match(/^(.+?)[\s,]+(\d{4,6})$/);
-        if (m) { name = m[1].trim(); code = m[2]; }
+        // "3[TAB]2[TAB]5[TAB]김하늘"  →  "3-2-5 김하늘" (번호 포함)
+        if (isNum(cells[0]) && isNum(cells[1]) && isNum(cells[2])) name = cells[0] + '-' + cells[1] + '-' + cells[2] + ' ' + cleanName(cells.slice(3).join(' '));
+        else if (GRADE_ONLY.test(normalizeGrade(cells[0]))) name = normalizeGrade(cells[0]) + ' ' + cleanName(cells.slice(1).join(' '));
+        else name = cleanName(cells.join(' '));
       }
-      name = name.replace(/^\d+[.)]\s*/, '').trim();
+      name = name.replace(/\s+/g, ' ').trim();
       if (!name) return;
       if (code && !/^\d{4,6}$/.test(code)) code = '';
       rows.push({ name: name, code: code });
@@ -2843,11 +3368,22 @@ create policy diary_media_delete on storage.objects
   async function doStudentAdd() {
     const rc = App.tch.classes.find((c) => c.id === App.st.rosterClassId);
     if (!rc) { toast('반을 먼저 만들어 주세요.', 'warn'); return; }
+    const gradeInp = document.querySelector('[data-bind="newStuGrade"]');
     const nameInp = document.querySelector('[data-bind="newStuName"]');
     const codeInp = document.querySelector('[data-bind="newStuCode"]');
-    const name = ((nameInp && nameInp.value) || App.st.newStuName || '').trim();
+    const gradeRaw = ((gradeInp && gradeInp.value) || App.st.newStuGrade || '').trim();
+    let grade = normalizeGrade(gradeRaw);
+    let rawName = ((nameInp && nameInp.value) || App.st.newStuName || '').trim();
     let code = ((codeInp && codeInp.value) || App.st.newStuCode || '').trim();
-    if (!name) { toast('학생 이름을 적어 주세요.', 'warn'); return; }
+    if (grade && !/^\d{1,2}(?:-\d{1,3}){1,2}$/.test(grade)) { toast('학년/반은 3-2 또는 3-2-5 처럼 적어 주세요.', 'warn'); return; }
+    // 이름 칸에 "3-2 김하늘"처럼 학년·반까지 적었는데 학년/반 칸도 채웠다면 겹치지 않게 정리
+    const sp = splitGradeName(rawName);
+    if (grade && sp.grade) rawName = sp.name;
+    // 이름 칸만에 "3학년 2반 김하늘" 이라고 적은 경우도 정리
+    const gm = rawName.match(/^(\d{1,2}\s*학년\s*\d{1,2}\s*반(?:\s*\d{1,3}\s*번)?)\s+(.+)$/);
+    if (gm) { if (!grade) grade = normalizeGrade(gm[1]); rawName = gm[2].trim(); }
+    if (!rawName) { toast('학생 이름을 적어 주세요.', 'warn'); return; }
+    const name = (grade ? (grade + ' ' + rawName) : rawName).replace(/\s+/g, ' ').trim();
     const students = studentsOfClass(rc.id);
     if (students.some((s) => s.name === name)) { toast('이 반에 같은 이름의 학생이 이미 있어요.', 'warn'); return; }
     const used = new Set(students.map((s) => s.code));
@@ -2859,7 +3395,7 @@ create policy diary_media_delete on storage.objects
     }
     try {
       await Backend.tchUpsertStudents([{ id: uid('s'), class_id: rc.id, name: name, code: code }]);
-      App.st.newStuName = ''; App.st.newStuCode = '';
+      App.st.newStuGrade = ''; App.st.newStuName = ''; App.st.newStuCode = '';
       await loadTeacher(); await refreshSettingsIfOpen(); await render();
       toast(name + ' 학생을 추가했어요 (코드 ' + code + ')', 'ok');
     } catch (e) { console.error(e); toast('학생을 추가하지 못했어요.', 'warn'); }
@@ -2940,6 +3476,28 @@ create policy diary_media_delete on storage.objects
       await loadTeacher(); await refreshSettingsIfOpen(); await render();
       toast(s.name + ' 새 입장 코드: ' + code, 'ok', 3600);
     } catch (e) { console.error(e); toast('코드를 재발급하지 못했어요.', 'warn'); }
+  }
+
+  async function doCommonCodeApply() {
+    const cc = App.tch.classes.find((c) => c.id === App.st.codesClassId) || App.tch.classes[0];
+    if (!cc) { toast('반이 아직 없어요.', 'warn'); return; }
+    const students = studentsOfClass(cc.id);
+    if (!students.length) { toast('이 반에는 학생이 없어요.', 'warn'); return; }
+    const inp = document.querySelector('#bulkCodeInput');
+    const code = String(((inp && inp.value) || App.st.bulkCode || '')).replace(/[^\d]/g, '').trim();
+    if (!/^\d{4,6}$/.test(code)) { toast('공통 입장 코드는 4~6자리 숫자로 적어 주세요.', 'warn'); return; }
+    const ok = await uiConfirm({
+      title: '반 전체 공통 코드 지정',
+      message: "'" + cc.name + "' 학생 " + students.length + "명의 입장 코드를 모두 '" + code + "'(으)로 바꿀까요?\n지금 쓰던 개별 코드는 사용할 수 없게 되고, 학생·학부모가 로그인한 뒤 [🔒 코드 변경]으로 직접 새 코드로 바꿀 수 있어요.",
+      okText: '전체 적용'
+    });
+    if (!ok) return;
+    try {
+      await Backend.tchUpsertStudents(students.map((s) => ({ id: s.id, class_id: s.class_id, name: s.name, code: code })));
+      App.st.bulkCode = '';
+      await loadTeacher(); await refreshSettingsIfOpen(); await render();
+      toast(cc.name + ' 학생 ' + students.length + '명의 코드를 ' + code + '(으)로 바꿨어요 🔑', 'ok', 3600);
+    } catch (e) { console.error(e); toast('공통 코드를 적용하지 못했어요.', 'warn'); }
   }
 
   function downloadCsv(filename, rows) {
@@ -3052,6 +3610,59 @@ create policy diary_media_delete on storage.objects
     } catch (e) { console.error(e); toast('비밀번호를 바꾸지 못했어요.', 'warn'); }
   }
 
+  /* ── 내 입장 코드 변경 (학생·학부모) ─────────────────── */
+  function openCodeChange() {
+    if (!App.fam) return;
+    document.getElementById('modalRoot').innerHTML =
+      '<div class="modal-back" data-back="codechange">' +
+      '<div class="modal code-modal" role="dialog" aria-modal="true" aria-label="입장 코드 변경">' +
+      '<div class="modal-hd"><span class="mh-ico">🔒</span><h2>내 입장 코드 바꾸기</h2><button type="button" class="modal-x" data-act="code-close" aria-label="닫기">✕</button></div>' +
+      '<div class="code-modal-bd">' +
+      '<div class="tch-intro">지금 쓰는 입장 코드를 넣고 <b>새 입장 코드</b>(4~6자리 숫자)를 정하면 나만의 코드로 바꿀 수 있어요. 바꾸면 예전 코드로는 들어올 수 없어요.</div>' +
+      '<div class="fld"><span>현재 입장 코드</span><input type="text" class="code-input pw" id="ccOld" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="지금 쓰는 코드" aria-label="현재 입장 코드"></div>' +
+      '<div class="fld"><span>새 입장 코드 (4~6자리 숫자)</span><input type="text" class="code-input pw" id="ccNew" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="새 코드" aria-label="새 입장 코드"></div>' +
+      '<div class="fld"><span>새 코드 확인</span><input type="text" class="code-input pw" id="ccNew2" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="새 코드 한 번 더" aria-label="새 코드 확인"></div>' +
+      '<div class="lg-err" id="ccErr" role="alert"></div>' +
+      '<div class="dlg-btns"><button type="button" class="ghost-btn" data-act="code-close">취소</button><button type="button" class="big-btn" id="ccSaveBtn" data-act="code-save">저장</button></div>' +
+      '</div></div></div>';
+    const el = document.getElementById('ccOld');
+    if (el) el.focus();
+  }
+
+  async function doCodeChangeSave(btn) {
+    const f = App.fam;
+    if (!f) return;
+    const errEl = document.getElementById('ccErr');
+    const setErr = (msg) => { if (errEl) errEl.textContent = msg; };
+    const oldCode = String((document.getElementById('ccOld') || {}).value || '').replace(/[^\d]/g, '').trim();
+    const n1 = String((document.getElementById('ccNew') || {}).value || '').replace(/[^\d]/g, '').trim();
+    const n2 = String((document.getElementById('ccNew2') || {}).value || '').replace(/[^\d]/g, '').trim();
+    if (!/^\d{4,6}$/.test(oldCode)) { setErr('현재 입장 코드를 4~6자리 숫자로 적어 주세요.'); return; }
+    if (String(oldCode) !== String(f.code)) { setErr('현재 입장 코드가 맞지 않아요.'); return; }
+    if (!/^\d{4,6}$/.test(n1)) { setErr('새 입장 코드는 4~6자리 숫자로 정해 주세요.'); return; }
+    if (n1 !== n2) { setErr('새 입장 코드가 서로 달라요. 한 번 더 확인해 주세요.'); return; }
+    if (n1 === oldCode) { setErr('지금 쓰는 코드와 다른 새 코드를 정해 주세요.'); return; }
+    if (btn) btn.disabled = true;
+    try {
+      const res = await Backend.changeCode(f.student.id, oldCode, n1);
+      if (res && res.ok) {
+        f.code = n1;
+        App.loginCode = n1;
+        closeSettings();
+        toast('입장 코드를 바꿨어요 🔒 새 코드(' + n1 + ')로 로그인해 주세요', 'ok', 3600);
+        return;
+      }
+      const e = res && res.error;
+      if (e === 'not_ready') setErr('선생님께서 코드 변경 기능을 켜시면 사용하실 수 있어요.');
+      else if (e === 'code') setErr('현재 입장 코드가 맞지 않아요.');
+      else if (e === 'format') setErr('새 입장 코드는 4~6자리 숫자로 정해 주세요.');
+      else setErr('코드를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+    } catch (err) {
+      console.error(err);
+      setErr('연결에 문제가 있어요. 잠시 뒤 다시 시도해 주세요.');
+    } finally { if (btn) btn.disabled = false; }
+  }
+
   /* ── 이벤트: 클릭 ─────────────────────────────────────── */
   async function handleAct(act, el) {
     switch (act) {
@@ -3069,6 +3680,9 @@ create policy diary_media_delete on storage.objects
       case 'lg-teacher-open': await doTeacherLogin(); break;
 
       /* 가정 */
+      case 'fam-code-open': openCodeChange(); break;
+      case 'code-close': closeSettings(); break;
+      case 'code-save': await doCodeChangeSave(el); break;
       case 'fam-logout': logout(); await showLogin(); break;
       case 'fam-seen': await doMarkSeen(el.dataset.post, el.dataset.on === '1'); break;
       case 'fam-reply-send': await doFamilyReply(el.dataset.post); break;
@@ -3117,6 +3731,7 @@ create policy diary_media_delete on storage.objects
       case 'st-code-cancel': App.st.editCodeSid = ''; App.st.editCodeVal = ''; renderSettingsBody(); break;
       case 'st-code-save': await doCodeSave(el.dataset.student); break;
       case 'st-code-regen': await doCodeRegen(el.dataset.student); break;
+      case 'st-codes-apply-all': await doCommonCodeApply(); break;
       case 'st-codes-print': doPrintCodes(); break;
       case 'st-codes-csv': doCsvCodes(); break;
       case 'st-bulk-run': await runBulkDelete(); break;
@@ -3130,7 +3745,7 @@ create policy diary_media_delete on storage.objects
   }
 
   document.addEventListener('click', async (e) => {
-    if (e.target && e.target.classList && e.target.classList.contains('modal-back') && e.target.dataset.back === 'settings') {
+    if (e.target && e.target.classList && e.target.classList.contains('modal-back') && (e.target.dataset.back === 'settings' || e.target.dataset.back === 'codechange')) {
       closeSettings();
       return;
     }
@@ -3167,6 +3782,13 @@ create policy diary_media_delete on storage.objects
     if (t.id === 'famText') { App.draftText.fam = t.value; return; }
     if (t.id === 'tchText') { App.draftText.tch = t.value; return; }
     if (t.id === 'stEditCode') { App.st.editCodeVal = t.value; return; }
+    if (t.id === 'ccOld' || t.id === 'ccNew' || t.id === 'ccNew2') {
+      const v = String(t.value || '').replace(/[^\d]/g, '').slice(0, 6);
+      if (t.value !== v) t.value = v;
+      const err = document.getElementById('ccErr');
+      if (err) err.textContent = '';
+      return;
+    }
     if (t.dataset && t.dataset.bind) { App.st[t.dataset.bind] = t.value; }
   });
 
@@ -3183,6 +3805,7 @@ create policy diary_media_delete on storage.objects
         else await doFamilyReply(t.dataset.replyInput);
         return;
       }
+      if (t.id === 'ccNew2') { e.preventDefault(); await doCodeChangeSave(document.getElementById('ccSaveBtn')); return; }
       if (t.id === 'stEditCode') { e.preventDefault(); const sid = App.st.editCodeSid; if (sid) await doCodeSave(sid); return; }
       if (t.dataset && t.dataset.bind === 'newClassName') { e.preventDefault(); await doClassAdd(); return; }
       if (t.dataset && t.dataset.bind === 'newStuName') { e.preventDefault(); await doStudentAdd(); return; }
