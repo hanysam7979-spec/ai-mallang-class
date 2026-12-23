@@ -1099,7 +1099,10 @@ def phase_live(browser):
     pg.wait_for_timeout(1100)
     check("라이브: 로컬 모드에서 자동 저장(배지 저장됨) 동작",
           pg.inner_text("#saveBadge").strip().startswith("☁️ 저장됨"), pg.inner_text("#saveBadge"))
-    goto(pg, st)
+    # 라이브 페이지 새로고침 (같은 탭 · sessionStorage 세션 유지)
+    st["loads"] += 1
+    pg.goto(LIVE_URL, wait_until="load", timeout=45000)
+    pg.wait_for_function("document.body.dataset.ready === '1'", timeout=25000)
     ok, _ = wait_until(pg, lambda: not pg.evaluate("window.__notepad.isLocked()"), 3000)
     check("라이브: 새로고침 후에도 로컬 저장 유지 (이 탭 세션으로 자동 열림 · 입력한 메모 그대로)",
           ok and pg.evaluate("window.__notepad.getLines('2027-01-05')") == ["라이브 확인용 메모"],
