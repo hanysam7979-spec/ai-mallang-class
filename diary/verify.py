@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-📒 하니쌤 교실 알림장 (/diary/) — 로컬 Playwright 검증
+📒 하니쌤 교실 알림장 (/diary/) — v2 로컬 Playwright 검증
 
-실행:  python3 diary/verify.py
+실행:  LD_LIBRARY_PATH=/workspace/tools/syslibs/usr/lib/x86_64-linux-gnu:/workspace/.libs:/workspace/browsertmp/root/usr/lib/x86_64-linux-gnu python3 diary/verify.py
 · 로컬 정적 서버(127.0.0.1)로 /workspace/ai-mallang-class 를 서빙
-· 로컬 체험 모드(IndexedDB) 전체 흐름 + 승인(pending→approved) 시나리오 검증
-· 로그인(학생·학부모): 반 선택 드롭다운은 반 이름만 표시(인원수 미노출) · 반 전체 이름 칩 0개(명단 비노출) · 이름 직접 입력 · 없는 이름 안내(다른 이름 비노출) · 단독 이름 로그인 · 동명이인일 때만 학년·반 후보 2명 표시 → 선택 로그인
-· 학년·반 이름(3-2 김하늘 / 3-2-5 박지호) 개별·일괄 등록 + 공통 입장 코드 일괄 지정 → 학부모 코드 변경 → 새 코드 로그인
-· 실서버 모드(응답 모의) — 로컬 체험 안내 숨김 · 이름 목록 비노출 · 동명이인 흐름 확인
-· 레이아웃(1920×900 · 1280×720 · 390×844) 가로 넘침 0 · 콘솔/페이지 에러 0 · 깨진 이미지 0 · 말랑컴실 링크 0
-· 스크린샷 저장: /workspace/downloads/교실알림장_로그인.png · _선생님.png · _학부모모바일.png
+· v2 검증: ① 학생 글 즉시 공개(승인 UI 0건) ② 일반 파일 업로드·다운로드(허용 확장자·15MB 제한)
+  ③ 부모님 답장 선생님 하트 토글(🤍↔❤️) + 학부모·학생 화면 '선생님 ❤️' 배지 ④ 로컬 체험 모드 동일 동작
+· 기존 검증 유지: 로그인(이름 직접 입력·동명이인·명단 비노출), 학년·반 이름, 공통 코드·코드 변경,
+  선생님 알림장·반 전체·답장·삭제, 저장 공간 일괄 정리, SQL 복사, 비밀번호 변경, 레이아웃(1920×900·1280×720·390×844)
+· SQL 정적 검증: pglast 구문 · `<>`/`!=` 미포함 · pending 공개 처리 · teacher_heart · diary_toggle_reply_heart · 버킷 15MB
+· 실서버 모드(응답 모의): 하트 RPC(p_pin) · 일반 파일 업로드 경로 · 즉시 공개 응답
+· 스크린샷 저장: /workspace/downloads/교실알림장_v2_선생님.png · _학부모모바일.png · _학생글쓰기.png
 · 실제 Supabase 서버에 연결돼 있어도 diary_ping 만 404 로 가로채 항상 로컬 체험 모드로 검증합니다.
 """
 import functools
@@ -24,6 +25,7 @@ import subprocess
 import sys
 import threading
 import urllib.request
+from urllib.parse import unquote
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)                    # /workspace/ai-mallang-class
@@ -56,12 +58,19 @@ def check(name, ok, detail=""):
     return ok
 
 
-# ── 테스트용 첨부 만들기 (1600×900 PNG · 2초 WebM · 16MB 더미) ──
+# ── 테스트용 첨부 만들기 ────────────────────────────────────
 def make_fixtures():
     os.makedirs(WORK, exist_ok=True)
     png = os.path.join(WORK, "artwork.png")
     webm = os.path.join(WORK, "clip.webm")
     big = os.path.join(WORK, "big.webm")
+    pdf = os.path.join(WORK, "겨울방학_과제.pdf")
+    hwp = os.path.join(WORK, "3-2_김하늘_한글보고서.hwp")
+    pptx = os.path.join(WORK, "겨울방학_특강_안내.pptx")
+    ent = os.path.join(WORK, "산타게임.ent")
+    bad_exe = os.path.join(WORK, "숙제.exe")
+    bad_js = os.path.join(WORK, "장난.js")
+    bigfile = os.path.join(WORK, "큰파일.pdf")
     if not os.path.exists(png):
         from PIL import Image, ImageDraw
         img = Image.new("RGB", (1600, 900), (232, 247, 255))
@@ -80,7 +89,30 @@ def make_fixtures():
     if not os.path.exists(big):
         with open(big, "wb") as f:
             f.write(b"\x00" * (16 * 1024 * 1024))
-    return png, webm, big
+    # 일반 파일 픽스처 (내용은 테스트용 더미)
+    if not os.path.exists(pdf):
+        with open(pdf, "wb") as f:
+            f.write(b"%PDF-1.4\n% diary verify fixture\n" + b"0" * (12 * 1024) + b"\n%%EOF\n")
+    if not os.path.exists(hwp):
+        with open(hwp, "wb") as f:
+            f.write(b"HWP Document File v5.0\x00" + b"\x11" * (28 * 1024))
+    if not os.path.exists(pptx):
+        with open(pptx, "wb") as f:
+            f.write(b"PK\x03\x04" + b"\x22" * (36 * 1024))
+    if not os.path.exists(ent):
+        with open(ent, "w", encoding="utf-8") as f:
+            f.write('{"name":"산타게임","objects":[]}')
+    if not os.path.exists(bad_exe):
+        with open(bad_exe, "wb") as f:
+            f.write(b"MZ\x90\x00" + b"\x00" * 2048)
+    if not os.path.exists(bad_js):
+        with open(bad_js, "w", encoding="utf-8") as f:
+            f.write("alert('no');\n")
+    if not os.path.exists(bigfile):
+        with open(bigfile, "wb") as f:
+            f.write(b"%PDF-1.4\n" + b"\x00" * (16 * 1024 * 1024))
+    return {"png": png, "webm": webm, "big": big, "pdf": pdf, "hwp": hwp,
+            "pptx": pptx, "ent": ent, "bad_exe": bad_exe, "bad_js": bad_js, "bigfile": bigfile}
 
 
 # ── 로컬 정적 서버 ──────────────────────────────────────────
@@ -255,9 +287,36 @@ def dialog_cancel(pg):
     pg.wait_for_timeout(150)
 
 
+def no_approval_ui(pg, tag):
+    r = pg.evaluate("""({
+        approveBtns: document.querySelectorAll('[data-act="tch-approve"], [data-act="tch-approve-all"]').length,
+        pendingTab: document.querySelectorAll('.pending-tab, [data-act="tch-toggle-pending"]').length,
+        pendingPost: document.querySelectorAll('.post.pending').length,
+        pendingBar: document.querySelectorAll('.pending-bar, .pending-note').length,
+        txt: (document.querySelector('#app') || {}).innerText || ''
+    })""")
+    bad_words = [w for w in ["승인 대기", "승인 필요", "선생님 확인 대기", "대기 모아보기", "선생님 확인 후"] if w in r["txt"]]
+    check(f"[{tag}] 승인 관련 UI 완전 제거 (승인 버튼·대기 탭·대기 카드 0 · 안내 문구 0)",
+          r["approveBtns"] == 0 and r["pendingTab"] == 0 and r["pendingPost"] == 0 and r["pendingBar"] == 0 and not bad_words,
+          {"approve": r["approveBtns"], "tab": r["pendingTab"], "post": r["pendingPost"], "bar": r["pendingBar"], "words": bad_words})
+
+
+def scroll_to_post(pg, selector, offset=84, text=None):
+    pg.evaluate("""(arg) => {
+        let el = null;
+        if (arg.text) el = Array.from(document.querySelectorAll(arg.sel)).find(e => (e.textContent || '').includes(arg.text)) || null;
+        else el = document.querySelector(arg.sel);
+        if (!el) return;
+        const y = el.getBoundingClientRect().top + window.scrollY - arg.off;
+        window.scrollTo(0, Math.max(0, y));
+    }""", {"sel": selector, "off": offset, "text": text})
+    pg.wait_for_timeout(350)
+
+
 def main():
     httpd = start_server()
-    png, webm, big = make_fixtures()
+    fx = make_fixtures()
+    png, webm, big = fx["png"], fx["webm"], fx["big"]
     from playwright.sync_api import sync_playwright
 
     chrome = next((c for c in CHROME_CANDIDATES if c and os.path.exists(c)), None)
@@ -267,7 +326,7 @@ def main():
         # ══════════════════════════════════════════════════════
         #  PHASE 1 — 기능 전체 흐름 (1920×900 · 로컬 체험 모드)
         # ══════════════════════════════════════════════════════
-        ctx = browser.new_context(viewport={"width": 1920, "height": 900}, locale="ko-KR", timezone_id="Asia/Seoul")
+        ctx = browser.new_context(viewport={"width": 1920, "height": 900}, locale="ko-KR", timezone_id="Asia/Seoul", accept_downloads=True)
         try:
             ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=f"http://127.0.0.1:{PORT}")
         except Exception as e:
@@ -289,17 +348,20 @@ def main():
         ct0 = login_card_text(pg)
         check("로그인 카드에 학생 이름(김하늘·박민수) 미노출 (샘플 안내 박스 제외)",
               "김하늘" not in ct0 and "박민수" not in ct0, ct0[:120].replace("\n", " "))
-        check("② 학생 이름 간: 직접 입력 텍스트 박스 input#lgName (placeholder '예: 김하늘')",
+        check("② 학생 이름 칸: 직접 입력 텍스트 박스 input#lgName (placeholder '예: 김하늘')",
               pg.locator("input#lgName").count() == 1 and pg.locator("#lgName").get_attribute("placeholder") == "예: 김하늘"
               and pg.locator("#lgName").get_attribute("type") == "text" and pg.locator("textarea#lgName").count() == 0,
               pg.locator("#lgName").get_attribute("placeholder"))
         check("로컬 체험 샘플 안내 표시 (로컬 체험 모드일 때만)", "김하늘 1234" in pg.locator(".sample-hint").inner_text() and "박민수 5678" in pg.locator(".sample-hint").inner_text())
+        check("히어로 안내: '사진·영상·파일을 바로 올려요'", "사진·영상·파일" in pg.locator(".hero").inner_text())
         no_mallang("로그인", pg)
 
         # 탭 전환
         pg.click('[data-act="lg-tab"][data-tab="teacher"]')
         pg.wait_for_selector("#lgPw")
         check("선생님 탭 전환 → 비밀번호 입력", pg.locator("#lgPw").count() == 1 and pg.locator("#lgClass").count() == 0)
+        t_intro = pg.locator(".tch-intro").inner_text()
+        check("선생님 탭 안내에 '학생 글 승인' 문구 없음", "승인" not in t_intro, t_intro[:80])
         pg.click('[data-act="lg-tab"][data-tab="family"]')
         pg.wait_for_selector("#lgCode")
         check("학생·학부모 탭으로 되돌아오기", pg.locator("#lgCode").count() == 1)
@@ -366,8 +428,8 @@ def main():
         check("학부모: 김하늘의 알림장 열림", "김하늘의 알림장" in pg.locator(".fam-hd h1").inner_text())
         check("학부모: 샘플 알림장 보임", "하늘이야" in pg.locator(".post-body").first.inner_text())
         check("학부모: 샘플 이미지 정상 로드 (깨진 이미지 0)", pg.locator(".post img").count() >= 1 and loaded_imgs(pg) >= 1 and len(broken_imgs(pg)) == 0, broken_imgs(pg))
-        r = pg.evaluate("({files: document.querySelectorAll('input[type=file]').length, photoBtn: document.querySelectorAll('[data-act=fam-photo-btn]').length, videoBtn: document.querySelectorAll('[data-act=fam-video-btn]').length, compose: document.querySelectorAll('.compose').length})")
-        check("학부모 화면: 사진/영상 첨부 UI 없음 (글만)", r["files"] == 0 and r["photoBtn"] == 0 and r["videoBtn"] == 0 and r["compose"] == 0, r)
+        r = pg.evaluate("({files: document.querySelectorAll('input[type=file]').length, photoBtn: document.querySelectorAll('[data-act=fam-photo-btn]').length, videoBtn: document.querySelectorAll('[data-act=fam-video-btn]').length, fileBtn: document.querySelectorAll('[data-act=fam-file-btn]').length, compose: document.querySelectorAll('.compose').length})")
+        check("학부모 화면: 사진/영상/파일 첨부 UI 없음 (글만)", r["files"] == 0 and r["photoBtn"] == 0 and r["videoBtn"] == 0 and r["fileBtn"] == 0 and r["compose"] == 0, r)
 
         pg.locator(".seen-btn").first.click()
         pg.wait_for_selector(".seen-btn.on", timeout=6000)
@@ -390,16 +452,39 @@ def main():
         pg.wait_for_timeout(200)
         rep = pg.locator(".reply.parent").first.inner_text()
         check("학부모 글 답장 등록", "네, 집에서 잘 봤어요!" in rep and "김하늘 학부모" in rep, rep[:80])
-        r = pg.evaluate("({files: document.querySelectorAll('input[type=file]').length, photoBtn: document.querySelectorAll('[data-act=fam-photo-btn]').length})")
-        check("답장 후에도 학부모 화면에 첨부 UI 없음", r["files"] == 0 and r["photoBtn"] == 0, r)
+        r = pg.evaluate("({files: document.querySelectorAll('input[type=file]').length, photoBtn: document.querySelectorAll('[data-act=fam-photo-btn]').length, fileBtn: document.querySelectorAll('[data-act=fam-file-btn]').length})")
+        check("답장 후에도 학부모 화면에 첨부 UI 없음", r["files"] == 0 and r["photoBtn"] == 0 and r["fileBtn"] == 0, r)
         no_mallang("학부모 화면", pg)
         logout_family(pg)
 
-        # ── D. 학생 (김하늘 1234) — 작품 사진·영상 업로드 ────
+        # ── D. 학생 (김하늘 1234) — 사진·영상·일반 파일 업로드 → 즉시 공개 ──
         login_family(pg, "김하늘", "1234", "student")
         pg.wait_for_selector(".fam-hd", timeout=8000)
         check("학생: 학생 모드로 입장", "학생으로 보고 있어요" in pg.locator(".fam-hd .sub").inner_text())
-        check("학생: 작품 올리기 작성 칸 있음", pg.locator(".compose").count() == 1 and pg.locator("#famPhotoInput").count() == 1 and pg.locator("#famVideoInput").count() == 1)
+        check("학생: 작품 올리기 작성 칸 + 사진/영상/파일 입력 3종",
+              pg.locator(".compose").count() == 1 and pg.locator("#famPhotoInput").count() == 1
+              and pg.locator("#famVideoInput").count() == 1 and pg.locator("#famFileInput").count() == 1
+              and pg.locator('[data-act="fam-file-btn"]').count() == 1)
+        compose_txt = pg.locator(".compose").inner_text()
+        check("학생 안내 문구: '올리면 바로 부모님 알림장에서도 볼 수 있어요!'",
+              "올리면 바로 부모님 알림장에서도 볼 수 있어요!" in compose_txt and "선생님이 확인하면" not in compose_txt, compose_txt[:100].replace("\n", " "))
+        acc = pg.locator("#famFileInput").get_attribute("accept") or ""
+        acc_exts = [x.strip().lstrip(".") for x in acc.split(",") if x.strip()]
+        check("파일 input accept 에 한글·PDF·PPT·엔트리·스크래치·압축 포함 · 실행 파일 제외",
+              all(e in acc_exts for e in ["pdf", "hwp", "hwpx", "ppt", "pptx", "ent", "sjr", "sb2", "sb3", "zip"])
+              and all(e not in acc_exts for e in ["exe", "js", "bat", "sh", "cmd"]), acc_exts)
+
+        # 허용되지 않는 파일(.exe, .js) 거부
+        pg.set_input_files("#famFileInput", [fx["bad_exe"], fx["bad_js"]])
+        pg.wait_for_timeout(450)
+        t_bad = toast_text(pg)
+        check("실행 파일(.exe·.js) 담기 거부 + 안내 토스트", "허용되지 않는 파일" in t_bad and pg.evaluate("window.__diaryApp.draft.fam.files.length") == 0, t_bad)
+
+        # 15MB 초과 일반 파일 거부
+        pg.set_input_files("#famFileInput", fx["bigfile"])
+        pg.wait_for_timeout(450)
+        t_bigf = toast_text(pg)
+        check("15MB 초과 일반 파일 거부 + 안내 토스트", "15MB" in t_bigf and pg.evaluate("window.__diaryApp.draft.fam.files.length") == 0, t_bigf)
 
         # 15MB 초과 영상 → 친절한 안내 후 거부
         pg.set_input_files("#famVideoInput", big)
@@ -428,101 +513,196 @@ def main():
         check("영상 미리보기 · playsinline controls", vattrs["controls"] and vattrs["inline"] and vattrs["src"] == "blob:", vattrs)
         check("영상 첨부 카운터 1/1", pg.locator("#famVideoCnt").inner_text() == "1/1")
 
-        pg.fill("#famText", "오늘 컴퓨터 교실에서 겨울 눈사람 그림을 완성했어요!")
+        # 일반 파일 2개 첨부 (PDF · HWP) · 카운터·미리보기
+        pg.set_input_files("#famFileInput", [fx["pdf"], fx["hwp"]])
+        pg.wait_for_function("window.__diaryApp.draft.fam.files.length === 2", timeout=6000)
+        pg.wait_for_timeout(200)
+        check("일반 파일 2개 첨부: PDF·HWP 미리보기 + 카운터 2/4",
+              pg.locator("#famPreviews .pv-file").count() == 2 and "2/4" in pg.locator("#famFileCnt").inner_text()
+              and "겨울방학_과제.pdf" in pg.locator("#famPreviews").inner_text()
+              and "3-2_김하늘_한글보고서.hwp" in pg.locator("#famPreviews").inner_text(),
+              pg.locator("#famFileCnt").inner_text())
+
+        # 첨부 빼기(✕) 후 다시 담기 동작
+        pg.locator('#famPreviews .pv-file [data-act="fam-pv-del"]').last.click()
+        pg.wait_for_timeout(200)
+        check("일반 파일 미리보기 ✕ 빼기 동작 (1개 남음)", pg.evaluate("window.__diaryApp.draft.fam.files.length") == 1 and pg.locator("#famPreviews .pv-file").count() == 1)
+        pg.set_input_files("#famFileInput", fx["hwp"])
+        pg.wait_for_function("window.__diaryApp.draft.fam.files.length === 2", timeout=6000)
+        pg.wait_for_timeout(150)
+
+        pg.fill("#famText", "오늘 컴퓨터 교실에서 겨울 눈사람 그림을 완성하고 과제 파일도 올렸어요!")
         pg.click('[data-act="fam-post-submit"]')
-        pg.wait_for_selector(".post.pending", timeout=10000)
+        pg.wait_for_selector('.post:has-text("겨울 눈사람 그림을 완성하고")', timeout=12000)
         wait_imgs(pg)
-        pg.wait_for_timeout(300)
-        check("학생 업로드 후 '⏳ 선생님 확인 대기' 배지 표시", pg.locator(".post.pending .pub-chip.wait").first.inner_text().strip() == "⏳ 선생님 확인 대기", pg.locator(".post.pending .pub-chip.wait").first.inner_text())
-        check("학생 화면 안내: '선생님 확인 후 부모님께 보여요'", "선생님 확인 후 부모님께 보여요" in pg.locator(".post.pending .pending-note").first.inner_text())
-        check("학생 글 status=pending 저장 (로컬 DB)", pg.evaluate("window.__diaryApp.fam.posts.find(p => p.author_role === 'student').status") == "pending")
-        st_post = pg.evaluate("(() => { const p = window.__diaryApp.fam.posts.find(p => p.author_role === 'student'); return {media: p.media.length, kinds: p.media.map(m => m.kind)}; })()")
-        check("학생 글에 사진 1 + 영상 1 첨부 저장", st_post["media"] == 2 and st_post["kinds"] == ["image", "video"], st_post)
-        check("학생 글 미디어 정상 로드 (깨진 이미지 0)", pg.locator(".post.pending .mimg img").count() == 1 and pg.locator(".post.pending video").count() == 1 and len(broken_imgs(pg)) == 0, broken_imgs(pg))
-        check("업로드 완료 안내 토스트", "선생님이 확인하면 부모님께 보여요" in toast_text(pg), toast_text(pg))
+        pg.wait_for_timeout(400)
+        spost = pg.locator('.post:has-text("겨울 눈사람 그림을 완성하고")').first
+        check("학생 업로드 직후 바로 타임라인에 공개 (대기 배지·승인 안내 없음)",
+              spost.count() == 1 and pg.locator(".post.pending").count() == 0 and "선생님 확인" not in spost.inner_text() and "승인" not in spost.inner_text(),
+              spost.inner_text()[:90].replace("\n", " "))
+        check("학생 글 status=approved 즉시 저장 (로컬 DB)", pg.evaluate("window.__diaryApp.fam.posts.find(p => p.body.includes('겨울 눈사람 그림을 완성하고')).status") == "approved")
+        st_post = pg.evaluate("(() => { const p = window.__diaryApp.fam.posts.find(p => p.body.includes('겨울 눈사람 그림을 완성하고')); return {media: p.media.length, kinds: p.media.map(m => m.kind), files: p.media.filter(m => m.kind === 'file').map(m => m.name)}; })()")
+        check("학생 글에 사진 1 + 영상 1 + 일반 파일 2 저장", st_post["media"] == 4 and st_post["kinds"] == ["image", "video", "file", "file"] and st_post["files"] == ["겨울방학_과제.pdf", "3-2_김하늘_한글보고서.hwp"], st_post)
+        check("카드에 일반 파일 카드 2개 (아이콘·파일명·용량·다운로드 버튼)",
+              spost.locator(".mfile").count() == 2
+              and "겨울방학_과제.pdf" in spost.locator(".mfile").first.inner_text()
+              and "PDF" in spost.locator(".mfile").first.inner_text()
+              and "KB" in spost.locator(".mfile").first.inner_text()
+              and spost.locator(".mfile .mf-dl").count() == 2
+              and "다운로드" in spost.locator(".mfile .mf-dl").first.inner_text(),
+              spost.locator(".mfile").first.inner_text().replace("\n", " | "))
+        check("학생 글 미디어 정상 로드 (사진 1·영상 1·깨진 이미지 0)",
+              spost.locator(".mimg img").count() == 1 and spost.locator("video").count() == 1 and len(broken_imgs(pg)) == 0, broken_imgs(pg))
+        check("업로드 완료 안내 토스트: '바로 부모님 알림장에서도 볼 수 있어요'", "바로 부모님 알림장에서도 볼 수 있어요" in toast_text(pg), toast_text(pg))
+
+        # 파일 다운로드 (로컬 blob)
+        with pg.expect_download(timeout=6000) as dl0:
+            spost.locator(".mfile .mf-dl").first.click()
+        check("일반 파일 다운로드 버튼 → 원본 파일명으로 내려받기", dl0.value.suggested_filename == "겨울방학_과제.pdf", dl0.value.suggested_filename)
         no_mallang("학생 화면", pg)
         logout_family(pg)
 
-        # ── E. 승인 전 — 학부모 화면에서 pending 비노출 ─────
+        # ── E. 학부모 — 학생 글이 승인 없이 바로 보임 + 파일 다운로드 + 답장 ──
         login_family(pg, "김하늘", "1234", "parent")
         pg.wait_for_selector(".fam-hd", timeout=8000)
-        pg.wait_for_timeout(250)
+        wait_imgs(pg)
+        pg.wait_for_timeout(300)
         fam_txt = pg.locator("#app").inner_text()
-        check("승인 전 학부모 화면: 학생 글 비노출 (샘플 1건만)", pg.locator(".post").count() == 1 and "겨울 눈사람 그림을" not in fam_txt, pg.locator(".post").count())
-        check("승인 전 학부모 응답에는 pending 글 자체가 없음", pg.evaluate("window.__diaryApp.fam.posts.every(p => p.status === 'approved')"))
+        check("학생 업로드 직후 학부모 화면에 바로 노출 (총 2건: 샘플 + 학생 글)",
+              pg.locator(".post").count() == 2 and "겨울 눈사람 그림을 완성하고" in fam_txt, pg.locator(".post").count())
+        ppost = pg.locator('.post:has-text("겨울 눈사람 그림을 완성하고")').first
+        check("학부모 화면 학생 글에 일반 파일 카드 2개 + 다운로드 버튼", ppost.locator(".mfile").count() == 2 and ppost.locator(".mfile .mf-dl").count() == 2)
+        with pg.expect_download(timeout=6000) as dl1:
+            ppost.locator(".mfile .mf-dl").nth(1).click()
+        check("학부모도 HWP 파일 다운로드 가능", dl1.value.suggested_filename == "3-2_김하늘_한글보고서.hwp", dl1.value.suggested_filename)
+        check("하트 배지: 아직 선생님이 누르지 않아 0개", pg.locator(".heart-badge").count() == 0)
+
+        ppost.locator(".replybox input").fill("와, 파일까지 올렸구나! 집에서 열어 볼게 💗")
+        ppost.locator(".replybox button").click()
+        pg.wait_for_selector('.post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent', timeout=6000)
+        pg.wait_for_timeout(250)
+        prep = pg.locator('.post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent').first
+        check("학부모: 학생 글에 답장 등록 (승인 없이 바로 가능)", "파일까지 올렸구나" in prep.inner_text() and "김하늘 학부모" in prep.inner_text(), prep.inner_text()[:80])
         logout_family(pg)
 
-        # ── F1. 선생님 — pending 확인 + 승인 ────────────────
+        # ── F1. 선생님 — 승인 UI 없음 · 학생 글·파일 카드 · 부모님 답장 하트 토글 ──
         login_teacher(pg, "1234")
         pg.wait_for_selector(".tch-grid", timeout=8000)
         pg.wait_for_timeout(400)
         wait_imgs(pg)
         check("선생님 로그인 (기본 1234) → 교사 화면", pg.locator(".tch-grid").count() == 1)
         check("반 탭: 테스트반 2명", "테스트반" in pg.locator(".ctab.on").inner_text() and "2" in pg.locator(".ctab.on").inner_text(), pg.locator(".ctab.on").inner_text())
+        no_approval_ui(pg, "선생님(김하늘)")
         han_badges = pg.locator('.stu:has-text("김하늘") .badges').inner_text()
-        check("왼쪽 학생 목록: 승인 대기 뱃지 '⏳ 대기 1'", "⏳ 대기 1" in han_badges, han_badges)
-        check("왼쪽 학생 목록: 새 학부모 답장 뱃지 '새 답장 1'", "새 답장 1" in han_badges, han_badges)
+        check("왼쪽 학생 목록: '⏳ 대기' 배지 없음 (미확인·새 답장만)", "⏳ 대기" not in han_badges and "새 답장" in han_badges, han_badges.replace("\n", " "))
         check("왼쪽 학생 목록: 박민수 뱃지 없음", pg.locator('.stu:has-text("박민수") .badges').inner_text().strip() == "")
-        check("'승인 대기 모아보기' 필터 버튼 + 대기 수", "승인 대기 모아보기" in pg.locator('[data-act="tch-toggle-pending"]').inner_text() and "1" in pg.locator('[data-act="tch-toggle-pending"]').inner_text())
-
         pg.wait_for_selector("#tchTl .post", timeout=8000)
-        pg.wait_for_timeout(200)
-        check("타임라인: pending 카드 위에 승인/반려 버튼", pg.locator(".post.pending .pending-bar").count() == 1
-              and "부모님께 공개(승인)" in pg.locator(".post.pending .pending-bar").inner_text()
-              and "삭제(반려)" in pg.locator(".post.pending .pending-bar").inner_text(),
-              pg.locator(".post.pending .pending-bar").inner_text()[:80])
-        check("승인 전에는 pending 카드에 답장 입력 없음", pg.locator(".post.pending .replybox").count() == 0)
-        check("선생님 화면: 승인된 샘플 글 '✅ 확인함' 표시", "확인함" in pg.locator(".post:not(.pending) .seen-ok").first.inner_text(), pg.locator(".post:not(.pending) .seen-ok").first.inner_text())
-        check("선생님 화면: 학부모 답장 보임", "네, 집에서 잘 봤어요" in pg.locator(".reply.parent").first.inner_text())
-
-        pg.click('[data-act="tch-toggle-pending"]')
-        pg.wait_for_selector("#tchPendingWrap .post.pending", timeout=8000)
-        pg.wait_for_timeout(200)
-        check("전체 승인 대기 모아보기 필터 동작", "승인 대기 모아보기" in pg.locator("#tchMain").inner_text() and "모두 승인" in pg.locator("#tchMain").inner_text())
-        pg.locator('[data-act="tch-approve"]').first.click()
-        pg.wait_for_function("!document.querySelector('#tchPendingWrap .post.pending')", timeout=8000)
-        pg.wait_for_timeout(250)
-        check("승인 클릭 → 대기 목록 비움", "승인 대기 글이 없어요" in pg.locator("#tchMain").inner_text())
-        pg.click('[data-act="tch-toggle-pending"]')
-        pg.wait_for_selector("#tchTl .post", timeout=8000)
-        pg.wait_for_timeout(250)
-        check("승인 후 타임라인: pending 0건 · approved 2건", pg.locator(".post.pending").count() == 0 and pg.locator('.post[data-status="approved"]').count() == 2)
-        check("승인 후 학생 목록 '⏳ 대기' 뱃지 사라짐", "⏳ 대기" not in pg.locator('.stu:has-text("김하늘") .badges').inner_text())
-        check("승인된 학생 글에 '부모님께 공개됨' · '확인 전' 표시", "부모님께 공개됨" in pg.locator(".post").first.inner_text() or pg.locator(".pub-chip").count() >= 2, pg.locator(".post").first.inner_text()[:60])
-        check("승인 후 학생 글 status=approved", pg.evaluate("window.__diaryApp.tch.posts.find(p => p.author_role === 'student').status") == "approved")
+        pg.wait_for_timeout(300)
+        tpost = pg.locator('#tchTl .post:has-text("겨울 눈사람 그림을 완성하고")').first
+        check("선생님 타임라인: 학생 글 카드에 일반 파일 카드 2개 + ⬇️ 다운로드", tpost.locator(".mfile").count() == 2 and tpost.locator(".mfile .mf-dl").count() == 2)
+        check("선생님 학생 글 카드: 공개됨 표시 · 삭제 버튼 유지",
+              "부모님께 공개됨" in tpost.inner_text() and tpost.locator('[data-act="tch-del-post"]').count() == 1 and "학생 작품" in tpost.inner_text())
+        check("선생님 화면: 학부모 답장 보임 (학생 글 아래)", "파일까지 올렸구나" in tpost.locator(".reply.parent").first.inner_text())
+        hb = tpost.locator(".reply.parent .heart-btn").first
+        check("부모님 답장 옆 선생님 하트 버튼 (미선택 🤍 · aria-pressed=false)",
+              tpost.locator(".reply.parent .heart-btn").count() == 1 and hb.inner_text().strip() == "🤍" and hb.get_attribute("aria-pressed") == "false",
+              (hb.inner_text().strip(), hb.get_attribute("aria-pressed")))
+        hb.click()
+        pg.wait_for_selector('#tchTl .post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent .heart-btn.on', timeout=6000)
+        pg.wait_for_timeout(350)
+        hb2 = pg.locator('#tchTl .post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent .heart-btn').first
+        check("하트 클릭 → 선명한 ❤️ (aria-pressed=true · data-heart=1)",
+              hb2.inner_text().strip() == "❤️" and hb2.get_attribute("aria-pressed") == "true"
+              and pg.locator('#tchTl .post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent').first.get_attribute("data-heart") == "1",
+              (hb2.inner_text().strip(), hb2.get_attribute("aria-pressed")))
+        check("하트 상태 로컬 DB에 저장 (teacher_heart=true)",
+              pg.evaluate("window.__diaryApp.tch.replies.find(r => r.body.includes('파일까지 올렸구나')).teacher_heart") is True)
+        hb2.click()
+        pg.wait_for_selector('#tchTl .post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent .heart-btn:not(.on)', timeout=6000)
+        pg.wait_for_timeout(300)
+        hb3 = pg.locator('#tchTl .post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent .heart-btn').first
+        check("하트 다시 클릭 → 🤍 꺼짐 (teacher_heart=false)", hb3.inner_text().strip() == "🤍" and hb3.get_attribute("aria-pressed") == "false")
+        hb3.click()
+        pg.wait_for_selector('#tchTl .post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent .heart-btn.on', timeout=6000)
+        pg.wait_for_timeout(300)
+        check("하트 다시 켜기 → ❤️ (켜진 상태 유지)", pg.locator('#tchTl .post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent .heart-btn.on').count() == 1)
+        check("선생님 답장 줄에는 하트 버튼 없음 (부모님 답장 전용)", pg.locator(".reply.teacher .heart-btn").count() == 0)
         logout_teacher(pg)
 
-        # ── F2. 승인 후 — 학부모 화면에서 학생 글 노출 확인 ──
+        # ── F2. 학부모 화면 — 선생님 ❤️ 배지 ──
         login_family(pg, "김하늘", "1234", "parent")
         pg.wait_for_selector(".fam-hd", timeout=8000)
-        wait_imgs(pg)
-        pg.wait_for_timeout(250)
-        fam_txt = pg.locator("#app").inner_text()
-        check("승인 후 학부모 화면: 학생 글 노출 (총 2건)", pg.locator(".post").count() == 2 and "겨울 눈사람 그림을" in fam_txt, pg.locator(".post").count())
-        check("학부모 화면에 노출된 학생 글 미디어 정상 (사진 1·영상 1)", pg.locator('.post:has-text("겨울 눈사람 그림을") .mimg img').count() == 1 and pg.locator('.post:has-text("겨울 눈사람 그림을") video').count() == 1 and len(broken_imgs(pg)) == 0)
+        pg.wait_for_timeout(350)
+        badge = pg.locator('.post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent .heart-badge')
+        check("학부모 화면: 선생님이 누른 하트가 '선생님 ❤️' 배지로 보임",
+              badge.count() == 1 and "선생님 ❤️" in badge.first.inner_text(), badge.first.inner_text() if badge.count() else "")
+        check("학부모 화면: 하트 토글 버튼은 없음 (보기만)", pg.locator(".heart-btn").count() == 0)
         logout_family(pg)
 
-        # ── F3. 선생님 — 알림장 작성(글+사진+영상) · 반 전체 · 답장 · 삭제 ──
+        # ── F2-1. 학생 화면 — 선생님 ❤️ 배지 + 다시 로그인해도 유지 ──
+        login_family(pg, "김하늘", "1234", "student")
+        pg.wait_for_selector(".fam-hd", timeout=8000)
+        pg.wait_for_timeout(350)
+        check("학생 화면에도 선생님 ❤️ 배지 표시", pg.locator('.post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent .heart-badge').count() == 1)
+        logout_family(pg)
+
+        # ── F2-2. 로컬 옛 pending 데이터 자동 공개 (마이그레이션) ──
+        pg.evaluate("""() => new Promise((res, rej) => {
+            const r = indexedDB.open('diary_local_v1', 1);
+            r.onsuccess = () => {
+                const db = r.result;
+                const tx = db.transaction('kv', 'readwrite');
+                const q = tx.objectStore('kv').get('state');
+                q.onsuccess = () => {
+                    const s = q.result;
+                    if (s && s.posts && s.posts.length) s.posts[0].status = 'pending';
+                    tx.objectStore('kv').put(s, 'state');
+                };
+                tx.oncomplete = () => res(true);
+                tx.onerror = () => rej(tx.error);
+            };
+            r.onerror = () => rej(r.error);
+        })""")
+        goto(pg, st)
+        login_family(pg, "김하늘", "1234", "parent")
+        pg.wait_for_selector(".fam-hd", timeout=8000)
+        pg.wait_for_timeout(300)
+        check("로컬 체험 모드: 옛 pending 글도 자동으로 approved 공개 처리되어 학부모에게 보임",
+              pg.locator(".post").count() >= 2 and pg.evaluate("window.__diaryApp.fam.posts.every(p => p.status === 'approved')"),
+              pg.locator(".post").count())
+        logout_family(pg)
+        pg.click('[data-act="lg-tab"][data-tab="family"]')
+        pg.wait_for_selector("#lgName", timeout=5000)
+
+        # ── F3. 선생님 — 알림장 작성(글+사진+영상+일반 파일) · 반 전체 · 답장 · 삭제 ──
         login_teacher(pg, "1234")
         pg.wait_for_selector(".tch-grid", timeout=8000)
         pg.wait_for_selector("#tchTl .post", timeout=8000)
         pg.wait_for_timeout(300)
+        check("다시 로그인한 선생님 화면에도 하트 ❤️ 유지 (DB 저장 확인)",
+              pg.locator('#tchTl .post:has-text("겨울 눈사람 그림을 완성하고") .reply.parent .heart-btn.on').count() == 1)
 
-        pg.fill("#tchText", "이번 주에는 겨울방학 특강 안내가 있어요. 아래 영상을 확인해 주세요.")
+        pg.fill("#tchText", "이번 주에는 겨울방학 특강 안내가 있어요. 아래 파일과 영상을 확인해 주세요.")
         pg.set_input_files("#tchPhotoInput", png)
         pg.wait_for_function("window.__diaryApp.draft.tch.photos.length === 1", timeout=10000)
         pg.set_input_files("#tchVideoInput", webm)
         pg.wait_for_selector("#tchPreviews .pv-vid video", timeout=6000)
+        pg.set_input_files("#tchFileInput", fx["pptx"])
+        pg.wait_for_function("window.__diaryApp.draft.tch.files.length === 1", timeout=6000)
         pg.wait_for_timeout(200)
-        check("선생님: 사진 1 + 영상 1 미리보기 준비", pg.locator("#tchPreviews .pv img").count() == 1 and pg.locator("#tchPreviews .pv-vid video").count() == 1)
+        check("선생님: 사진 1 + 영상 1 + 일반 파일(PPTX) 1 미리보기 준비",
+              pg.locator("#tchPreviews .pv img").count() == 1 and pg.locator("#tchPreviews .pv-vid video").count() == 1
+              and pg.locator("#tchPreviews .pv-file").count() == 1 and "겨울방학_특강_안내.pptx" in pg.locator("#tchPreviews").inner_text())
         pg.click('[data-act="tch-post-submit"]')
         pg.wait_for_selector('.post:has-text("겨울방학 특강 안내가 있어요")', timeout=12000)
         wait_imgs(pg)
         pg.wait_for_timeout(300)
-        tpost = pg.locator('.post:has-text("겨울방학 특강 안내가 있어요")').first
-        check("선생님 새 알림장(글+사진+영상) 작성", "겨울방학 특강 안내가 있어요" in tpost.inner_text() and tpost.locator(".mimg img").count() == 1 and tpost.locator("video").count() == 1 and len(broken_imgs(pg)) == 0)
-        tp = pg.evaluate("(() => { const p = window.__diaryApp.tch.posts.find(p => p.body.includes('겨울방학 특강 안내가 있어요')); return {role: p.author_role, status: p.status, media: p.media.length}; })()")
-        check("선생님 글은 기본값 approved(즉시 공개)", tp["role"] == "teacher" and tp["status"] == "approved" and tp["media"] == 2, tp)
+        tp1 = pg.locator('#tchTl .post:has-text("겨울방학 특강 안내가 있어요")').first
+        check("선생님 새 알림장(글+사진+영상+일반 파일) 작성",
+              "겨울방학 특강 안내가 있어요" in tp1.inner_text() and tp1.locator(".mimg img").count() == 1
+              and tp1.locator("video").count() == 1 and tp1.locator(".mfile").count() == 1 and len(broken_imgs(pg)) == 0)
+        tp = pg.evaluate("(() => { const p = window.__diaryApp.tch.posts.find(p => p.body.includes('겨울방학 특강 안내가 있어요')); return {role: p.author_role, status: p.status, media: p.media.length, kinds: p.media.map(m => m.kind)}; })()")
+        check("선생님 글은 approved(즉시 공개) · 첨부 3종(image·video·file)", tp["role"] == "teacher" and tp["status"] == "approved" and tp["media"] == 3 and tp["kinds"] == ["image", "video", "file"], tp)
 
         # 반 전체에게
         pg.click('[data-act="tch-recip"][data-recip="all"]')
@@ -639,9 +819,9 @@ def main():
         pg.wait_for_function("window.__diaryApp.tch.students.length === 10", timeout=8000)
         pg.wait_for_timeout(250)
         stu_map2 = pg.evaluate("Object.fromEntries(window.__diaryApp.tch.students.map(s => [s.name, s.code]))")
-        check("일괄 등록 ① 학년\t반\t이름 → '3-2 김서윤' (코드 자동)", "3-2 김서윤" in stu_map2 and bool(re.fullmatch(r"\d{4}", stu_map2.get("3-2 김서윤", ""))), stu_map2)
-        check("일괄 등록 ② 학년\t반\t번호\t이름\t코드 → '3-2-5 박지호' 2469", stu_map2.get("3-2-5 박지호") == "2469", stu_map2)
-        check("일괄 등록 ③ 학년-반\t이름\t코드 → '3-2 이수아' 1358", stu_map2.get("3-2 이수아") == "1358", stu_map2)
+        check("일괄 등록 ① 학년\\t반\\t이름 → '3-2 김서윤' (코드 자동)", "3-2 김서윤" in stu_map2 and bool(re.fullmatch(r"\d{4}", stu_map2.get("3-2 김서윤", ""))), stu_map2)
+        check("일괄 등록 ② 학년\\t반\\t번호\\t이름\\t코드 → '3-2-5 박지호' 2469", stu_map2.get("3-2-5 박지호") == "2469", stu_map2)
+        check("일괄 등록 ③ 학년-반\\t이름\\t코드 → '3-2 이수아' 1358", stu_map2.get("3-2 이수아") == "1358", stu_map2)
         check("일괄 등록 ④ 한 칸 '3-2 최민준 2467' → '3-2 최민준' 2467", stu_map2.get("3-2 최민준") == "2467", stu_map2)
         check("일괄 등록 ⑤ 기존 형식 '한예린' 그대로 유지", "한예린" in stu_map2, stu_map2)
         check("명단 표에 10명 표시 (학년·반 이름 포함)", pg.locator("#stBody tbody tr").count() == 10 and "3-2 김서윤" in pg.locator("#stBody").inner_text(), pg.locator("#stBody tbody tr").count())
@@ -692,7 +872,9 @@ def main():
         stxt = pg.locator("#stBody").inner_text()
         usage0 = pg.evaluate("window.__diaryApp.tch.usage")
         check("저장 공간: 총 첨부 용량 + 1GB 기준 진행 바", "총 첨부 용량" in stxt and "1 GB" in stxt and pg.locator(".usage-bar i").count() == 1, stxt[:80].replace("\n", " "))
-        check("저장 공간: 사진·영상 개수 표시", usage0["videos"] >= 1 and usage0["images"] >= 1 and f"영상 {usage0['videos']}개" in stxt, usage0)
+        check("저장 공간: 사진·영상·일반 파일 개수 표시",
+              usage0["videos"] >= 1 and usage0["images"] >= 1 and usage0.get("docs", 0) >= 1
+              and f"영상 {usage0['videos']}개" in stxt and f"파일 {usage0.get('docs', 0)}개" in stxt, usage0)
         posts_before = pg.evaluate("window.__diaryApp.tch.posts.length")
         pg.select_option('select[data-change="bulk"][data-key="days"]', "0")
         pg.wait_for_timeout(200)
@@ -710,7 +892,10 @@ def main():
         pg.click('#dialogRoot [data-dlg="1"]')
         pg.wait_for_function("window.__diaryApp.tch.usage.videos === 0", timeout=10000)
         pg.wait_for_timeout(250)
-        check("영상 첨부만 일괄 삭제 (글은 유지)", pg.evaluate("window.__diaryApp.tch.posts.length") == posts_before and pg.evaluate("window.__diaryApp.tch.posts.every(p => p.media.every(m => m.kind !== 'video'))"))
+        check("영상 첨부만 일괄 삭제 (글·사진·일반 파일은 유지)",
+              pg.evaluate("window.__diaryApp.tch.posts.length") == posts_before
+              and pg.evaluate("window.__diaryApp.tch.posts.every(p => p.media.every(m => m.kind !== 'video'))")
+              and pg.evaluate("window.__diaryApp.tch.posts.some(p => p.media.some(m => m.kind === 'file'))"))
         check("영상 삭제 후 저장 공간 집계 갱신", "영상 0개" in pg.locator("#stBody").inner_text(), pg.locator(".usage-stats").inner_text())
 
         # 게시물 전체 삭제 — 2차 확인에서 취소 → 유지
@@ -732,12 +917,14 @@ def main():
         check("오래된 게시물 일괄 삭제 → 게시물 0건", pg.evaluate("window.__diaryApp.tch.posts.length") == 0)
         check("일괄 삭제 후 저장 공간 0", pg.evaluate("window.__diaryApp.tch.usage.bytes") == 0 and "0B" in pg.locator(".usage-card").inner_text(), pg.locator(".usage-card").inner_text()[:60].replace("\n", " "))
 
-        # ── 교사 설정: Supabase SQL 복사 ────────────────────
+        # ── 교사 설정: Supabase SQL 복사 · 패치 파일 ────────
         pg.click('[data-act="st-tab"][data-tab="sql"]')
         pg.wait_for_timeout(250)
         sql_embed = pg.locator("#sqlText").evaluate("e => e.textContent")
         with urllib.request.urlopen(URL + "setup.sql", timeout=10) as resp:
             sql_file = resp.read().decode("utf-8")
+        with urllib.request.urlopen(URL + "patch_v2_no_approve_files_heart.sql", timeout=10) as resp:
+            patch_file = resp.read().decode("utf-8")
         check("setup.sql 파일 서빙 + 페이지 내장 SQL과 동일", sql_embed.strip() == sql_file.strip() and len(sql_embed) > 20000, len(sql_embed))
         need = [
             "create table if not exists public.diary_classes",
@@ -746,19 +933,28 @@ def main():
             "create table if not exists public.diary_replies",
             "create table if not exists public.diary_settings",
             "status      text not null default 'approved'",
-            "security definer",
-            "enable row level security",
-            "revoke all on public.diary_classes",
+            "teacher_heart   boolean not null default false",
+            "alter table public.diary_replies add column if not exists teacher_heart boolean not null default false",
             "values (v_id, v_student.id, v_student.class_id, 'student', v_student.name,",
-            "'pending')",
-            "and (v_show_pending or p.status = 'approved')",
-            "diary_teacher_set_post_status",
-            "values ('diary-media', 'diary-media', true)",
+            "coalesce(p_body, ''), coalesce(p_media, '[]'::jsonb), 'approved')",
+            "diary_toggle_reply_heart(p_pin text, p_reply_id text)",
+            "values ('diary-media', 'diary-media', true, 15728640, null)",
+            "allowed_mime_types = null",
+            "is distinct from",
+            "version', 2",
             "pgcrypto",
         ]
         missing = [n for n in need if n not in sql_embed]
-        check("setup.sql 핵심 요소 포함 (표5·RLS·SECURITY DEFINER·pending 강제·승인 함수·버킷)", not missing, missing)
+        check("setup.sql 핵심 요소 포함 (표5·RLS·즉시 approved·teacher_heart·하트 RPC·버킷 15MB)", not missing, missing)
+        check("setup.sql 에 승인 대기 강제·승인 함수 없음",
+              "'pending')" not in sql_embed and "diary_teacher_set_post_status" not in sql_embed and "v_show_pending" not in sql_embed)
+        check("setup.sql · 패치 SQL 에 비교 연산자 `<>` · `!=` 없음",
+              all(op not in s for op in ("<>", "!=") for s in (sql_embed, patch_file)))
         check("교사 설정 SQL 안내: 복사 버튼·단계 안내", pg.locator('[data-act="st-sql-copy"]').count() == 1 and "SQL Editor" in pg.locator("#stBody").inner_text() and "Run" in pg.locator("#stBody").inner_text())
+        check("v2 패치 SQL 내려받기 링크 + 안내 문구 표시",
+              pg.locator('a[href="patch_v2_no_approve_files_heart.sql"][download]').count() == 1
+              and "v2 패치 SQL" in pg.locator("#stBody").inner_text()
+              and "올리자마자 바로 부모님께 공개" in pg.locator("#stBody").inner_text())
         pg.click('[data-act="st-sql-copy"]')
         pg.wait_for_timeout(400)
         try:
@@ -772,6 +968,9 @@ def main():
         with pg.expect_download(timeout=8000) as dl2:
             pg.locator('a[href="setup.sql"][download]').click()
         check("setup.sql 파일 내려받기", dl2.value.suggested_filename == "setup.sql")
+        with pg.expect_download(timeout=8000) as dl2b:
+            pg.locator('a[href="patch_v2_no_approve_files_heart.sql"][download]').click()
+        check("v2 패치 SQL 파일 내려받기", dl2b.value.suggested_filename == "patch_v2_no_approve_files_heart.sql")
 
         # ── 교사 설정: 비밀번호 ─────────────────────────────
         pg.click('[data-act="st-tab"][data-tab="pw"]')
@@ -919,10 +1118,10 @@ def main():
         pg.click('[data-act="st-close"]')
         pg.wait_for_timeout(200)
         logout_teacher(pg)
-
-        # ── 로그인(이름 직접 입력) — 12명 등록 후에도 명단 비노출 ──
         pg.click('[data-act="lg-tab"][data-tab="family"]')
         pg.wait_for_selector("#lgName", timeout=5000)
+
+        # ── 로그인(이름 직접 입력) 12명 등록 후에도 명단 비노출 ──
         pg.wait_for_timeout(250)
         check("학생 12명이어도 로그인 화면에 이름 칩 0개",
               pg.locator(".name-btn").count() == 0 and pg.locator("#lgNames").count() == 0 and pg.locator("#lgDupes").count() == 0,
@@ -1074,8 +1273,9 @@ def main():
             pg2.wait_for_selector(".fam-hd", timeout=8000)
             pg2.wait_for_timeout(200)
             ok, o = no_overflow(pg2)
-            check(f"[{tag}] 학생 화면(작품 올리기 포함) 가로 넘침 0건", ok, o)
-            check(f"[{tag}] 학생 화면 작성 칸 표시", pg2.locator(".compose").count() == 1)
+            check(f"[{tag}] 학생 화면(작품 올리기·파일 버튼 포함) 가로 넘침 0건", ok, o)
+            check(f"[{tag}] 학생 화면 작성 칸 + 첨부 버튼 3종 표시",
+                  pg2.locator(".compose").count() == 1 and pg2.locator(".att-btn").count() == 3)
             logout_family(pg2)
 
             login_teacher(pg2, "1234")
@@ -1094,60 +1294,105 @@ def main():
             c2.close()
 
         # ══════════════════════════════════════════════════════
-        #  PHASE 3 — 스크린샷 저장
+        #  PHASE 3 — v2 스크린샷 저장
         # ══════════════════════════════════════════════════════
         os.makedirs(DOWNLOADS, exist_ok=True)
-        # 1) 로그인 (1920×900)
-        c3 = browser.new_context(viewport={"width": 1920, "height": 900}, locale="ko-KR", timezone_id="Asia/Seoul")
-        mock_local(c3)
-        pg3 = c3.new_page()
-        pg3.goto(URL, wait_until="load")
-        pg3.wait_for_function("document.body.dataset.ready === '1'", timeout=20000)
-        pg3.evaluate("document.fonts && document.fonts.ready")
-        pg3.wait_for_timeout(500)
-        s1 = os.path.join(DOWNLOADS, "교실알림장_로그인.png")
-        pg3.screenshot(path=s1)
-        check("스크린샷 저장: 교실알림장_로그인.png (1920×900)", os.path.exists(s1) and pg3.viewport_size == {"width": 1920, "height": 900})
-        c3.close()
 
-        # 2) 선생님 (1920×900)
+        def story_student_post(pgx, files, body, reply=None):
+            """학생(김하늘) 글 업로드 → 학부모 답장 → 선생님 하트까지 실제 화면으로 만들기."""
+            login_family(pgx, "김하늘", "1234", "student")
+            pgx.wait_for_selector(".fam-hd", timeout=8000)
+            pgx.set_input_files("#famFileInput", files)
+            pgx.wait_for_function(f"window.__diaryApp.draft.fam.files.length === {len(files)}", timeout=6000)
+            pgx.wait_for_timeout(150)
+            pgx.fill("#famText", body)
+            pgx.click('[data-act="fam-post-submit"]')
+            pgx.wait_for_selector(f'.post:has-text("{body[:12]}")', timeout=12000)
+            pgx.wait_for_timeout(2500)  # 토스트가 사라지도록
+            logout_family(pgx)
+            login_family(pgx, "김하늘", "1234", "parent")
+            pgx.wait_for_selector(".fam-hd", timeout=8000)
+            pgx.wait_for_timeout(250)
+            first = pgx.locator(f'.post:has-text("{body[:12]}")').first
+            if reply:
+                first.locator(".replybox input").fill(reply)
+                first.locator(".replybox button").click()
+                pgx.wait_for_selector(".reply.parent", timeout=6000)
+                pgx.wait_for_timeout(3200)  # 답장 토스트가 사라진 뒤 진행
+            logout_family(pgx)
+            login_teacher(pgx, "1234")
+            pgx.wait_for_selector("#tchTl .post", timeout=10000)
+            pgx.wait_for_timeout(300)
+            tp = pgx.locator(f'#tchTl .post:has-text("{body[:12]}")').first
+            tp.locator(".reply.parent .heart-btn").first.click()
+            pgx.wait_for_selector(".reply.parent .heart-btn.on", timeout=6000)
+            pgx.wait_for_timeout(250)
+            logout_teacher(pgx)
+
+        # 1) 선생님 (1920×900) — 일반 파일 카드 + 부모님 댓글 옆 ❤️ + 승인 UI 제거
         c4 = browser.new_context(viewport={"width": 1920, "height": 900}, locale="ko-KR", timezone_id="Asia/Seoul")
         mock_local(c4)
-        pg4 = c4.new_page()
-        pg4.goto(URL, wait_until="load")
-        pg4.wait_for_function("document.body.dataset.ready === '1'", timeout=20000)
+        pg4, st4 = tracked_page(c4)
+        goto(pg4, st4)
+        story_student_post(pg4, [fx["pdf"], fx["hwp"]],
+                           "겨울 눈사람 카드와 한글 보고서 파일을 완성했어요!",
+                           reply="와, 파일까지 올렸구나! 집에서 열어 볼게 💗")
         pg4.evaluate("document.fonts && document.fonts.ready")
         login_teacher(pg4, "1234")
         pg4.wait_for_selector("#tchTl .post", timeout=10000)
         wait_imgs(pg4)
         pg4.wait_for_timeout(600)
-        s2 = os.path.join(DOWNLOADS, "교실알림장_선생님.png")
+        scroll_to_post(pg4, "#tchTl .post", 92)
+        s2 = os.path.join(DOWNLOADS, "교실알림장_v2_선생님.png")
         pg4.screenshot(path=s2)
-        check("스크린샷 저장: 교실알림장_선생님.png (1920×900)", os.path.exists(s2))
+        check("스크린샷 저장: 교실알림장_v2_선생님.png (1920×900)", os.path.exists(s2) and pg4.viewport_size == {"width": 1920, "height": 900})
+        check_pg_errors("스크린샷 선생님", st4)
         c4.close()
 
-        # 3) 학부모 모바일 (390×844)
+        # 2) 학부모 모바일 (390×844) — 학생이 올린 일반 파일 즉시 보임 + 다운로드 + 선생님 ❤️ 배지
         c5 = browser.new_context(viewport={"width": 390, "height": 844}, locale="ko-KR", timezone_id="Asia/Seoul")
         mock_local(c5)
-        pg5 = c5.new_page()
-        pg5.goto(URL, wait_until="load")
-        pg5.wait_for_function("document.body.dataset.ready === '1'", timeout=20000)
+        pg5, st5 = tracked_page(c5)
+        goto(pg5, st5)
+        story_student_post(pg5, [fx["pdf"], fx["hwp"]],
+                           "수업에서 만든 겨울 카드와 과제 파일이에요!",
+                           reply="우리 하늘이 최고! 집에서 잘 볼게 💗")
         pg5.evaluate("document.fonts && document.fonts.ready")
         login_family(pg5, "김하늘", "1234", "parent")
         pg5.wait_for_selector(".fam-hd", timeout=10000)
         wait_imgs(pg5)
-        pg5.locator(".seen-btn").first.click()
-        pg5.wait_for_selector(".seen-btn.on", timeout=6000)
-        pg5.wait_for_timeout(3600)   # 토스트가 사라진 뒤 깔끔한 화면
-        pg5.evaluate("window.scrollTo(0, 0)")
-        pg5.wait_for_timeout(300)
-        s3 = os.path.join(DOWNLOADS, "교실알림장_학부모모바일.png")
+        pg5.wait_for_timeout(600)
+        scroll_to_post(pg5, ".post", 74, "수업에서 만든 겨울 카드와 과제 파일이에요!")
+        s3 = os.path.join(DOWNLOADS, "교실알림장_v2_학부모모바일.png")
         pg5.screenshot(path=s3)
-        check("스크린샷 저장: 교실알림장_학부모모바일.png (390×844)", os.path.exists(s3) and pg5.viewport_size == {"width": 390, "height": 844})
+        check("스크린샷 저장: 교실알림장_v2_학부모모바일.png (390×844)", os.path.exists(s3) and pg5.viewport_size == {"width": 390, "height": 844})
+        check_pg_errors("스크린샷 학부모모바일", st5)
         c5.close()
 
+        # 3) 학생 글쓰기 (1280×900) — 사진·영상·파일 업로드 UI + 즉시 공개 안내
+        c7 = browser.new_context(viewport={"width": 1280, "height": 900}, locale="ko-KR", timezone_id="Asia/Seoul")
+        mock_local(c7)
+        pg7, st7 = tracked_page(c7)
+        goto(pg7, st7)
+        login_family(pg7, "김하늘", "1234", "student")
+        pg7.wait_for_selector(".fam-hd", timeout=8000)
+        pg7.evaluate("document.fonts && document.fonts.ready")
+        pg7.set_input_files("#famPhotoInput", png)
+        pg7.wait_for_function("window.__diaryApp.draft.fam.photos.length === 1", timeout=10000)
+        pg7.set_input_files("#famFileInput", fx["pdf"])
+        pg7.wait_for_function("window.__diaryApp.draft.fam.files.length === 1", timeout=6000)
+        pg7.fill("#famText", "오늘 수업에서 만든 겨울 작품과 발표 파일이에요!")
+        pg7.wait_for_timeout(500)
+        pg7.evaluate("window.scrollTo(0, Math.max(0, document.querySelector('.compose').getBoundingClientRect().top + window.scrollY - 86))")
+        pg7.wait_for_timeout(400)
+        s4 = os.path.join(DOWNLOADS, "교실알림장_v2_학생글쓰기.png")
+        pg7.screenshot(path=s4)
+        check("스크린샷 저장: 교실알림장_v2_학생글쓰기.png (1280×900)", os.path.exists(s4) and pg7.viewport_size == {"width": 1280, "height": 900})
+        check_pg_errors("스크린샷 학생글쓰기", st7)
+        c7.close()
+
         # ══════════════════════════════════════════════════════
-        #  PHASE 4 — 실서버 모드(응답 모의): 샘플 안내 숨김 · 이름 목록 비노출 · 동명이인
+        #  PHASE 4 — 실서버 모드(응답 모의): 로그인 + 하트 RPC(p_pin) + 파일 업로드 경로
         # ══════════════════════════════════════════════════════
         srv_students = [
             {"id": "s_a", "name": "3-2 김민수"},
@@ -1155,6 +1400,41 @@ def main():
             {"id": "s_c", "name": "김하늘"},
         ]
         srv_codes = {"s_a": "1111", "s_b": "2222", "s_c": "3333"}
+        srv = {
+            "heart": False,
+            "heart_calls": [],
+            "upload_calls": [],
+            "add_payload": None,
+            "posts": [{
+                "id": "p_srv1", "student_id": "s_c", "class_id": "c_srv",
+                "author_role": "student", "author_name": "김하늘",
+                "body": "서버에 올라간 파일 과제예요",
+                "media": [{"kind": "file", "path": "s_c/old.pdf", "name": "서버_과제.pdf", "size": 2048, "type": "application/pdf"}],
+                "status": "approved", "seen_at": None, "seen_by": None,
+                "created_at": "2026-12-24T06:00:00Z",
+            }],
+            "student_reply": {
+                "id": "r_srv_parent", "post_id": "p_srv1", "student_id": "s_c",
+                "author_role": "parent", "author_name": "김하늘 학부모",
+                "body": "집에서도 확인했어요", "teacher_heart": False,
+                "created_at": "2026-12-24T06:10:00Z",
+            },
+        }
+
+        def srv_posts_for(sid):
+            out = []
+            for p0 in srv["posts"]:
+                if p0["student_id"] != sid:
+                    continue
+                p = dict(p0)
+                if sid == "s_c" and p["id"] == "p_srv1":
+                    r = dict(srv["student_reply"])
+                    r["teacher_heart"] = srv["heart"]
+                    p["replies"] = [r]
+                else:
+                    p["replies"] = []
+                out.append(p)
+            return out
 
         def srv_route(route):
             req = route.request
@@ -1163,8 +1443,12 @@ def main():
                 body = json.loads(req.post_data or "{}")
             except Exception:
                 body = {}
+            if "/storage/v1/object/diary-media/" in u:
+                raw = req.post_data_buffer or b""
+                srv["upload_calls"].append({"url": u, "content_type": req.headers.get("content-type", ""), "size": len(raw), "body_head": raw[:600]})
+                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"Key": "diary-media/ok", "Id": "obj-1"}))
             if u.endswith("/rpc/diary_ping"):
-                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "version": 1}))
+                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "version": 2}))
             if u.endswith("/rpc/diary_public_classes"):
                 return route.fulfill(status=200, content_type="application/json",
                                      body=json.dumps([{"id": "c_srv", "name": "서버반", "sort": 0, "studentCount": len(srv_students)}]))
@@ -1180,12 +1464,56 @@ def main():
                 return route.fulfill(status=200, content_type="application/json", body=json.dumps({
                     "ok": True,
                     "student": {"id": sid, "class_id": "c_srv", "name": st["name"], "class_name": "서버반"},
-                    "posts": [],
+                    "posts": srv_posts_for(sid),
                 }))
+            if u.endswith("/rpc/diary_student_add_post"):
+                srv["add_payload"] = body
+                post = {
+                    "id": "p_srv_new", "student_id": body.get("p_student_id"), "class_id": "c_srv",
+                    "author_role": "student", "author_name": "김하늘",
+                    "body": body.get("p_body") or "", "media": body.get("p_media") or [],
+                    "status": "approved", "seen_at": None, "seen_by": None,
+                    "created_at": "2026-12-24T06:30:00Z", "replies": [],
+                }
+                srv["posts"].insert(0, post)
+                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "post": post}))
+            if u.endswith("/rpc/diary_teacher_login"):
+                ok = str(body.get("p_pw") or "") == "1234"
+                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": ok, "name": "하니쌤"} if ok else {"ok": False, "error": "pw"}))
+            if u.endswith("/rpc/diary_teacher_data"):
+                if str(body.get("p_pw") or "") != "1234":
+                    return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": False, "error": "pw"}))
+                posts = []
+                for p0 in srv["posts"]:
+                    p = dict(p0)
+                    r = dict(srv["student_reply"])
+                    r["teacher_heart"] = srv["heart"]
+                    p["replies"] = None
+                    posts.append(p)
+                replies = [dict(srv["student_reply"], teacher_heart=srv["heart"])]
+                return route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                    "ok": True,
+                    "classes": [{"id": "c_srv", "name": "서버반", "sort": 0, "created_at": "2026-12-24T00:00:00Z"}],
+                    "students": [{"id": s["id"], "class_id": "c_srv", "name": s["name"], "code": srv_codes[s["id"]], "created_at": "2026-12-24T00:00:0%dZ" % i} for i, s in enumerate(srv_students)],
+                    "posts": posts, "replies": replies,
+                    "settings": {"teacher_name": "하니쌤"},
+                    "usage": {"bytes": 2048, "images": 0, "videos": 0, "docs": 1, "files": 1},
+                }))
+            if u.endswith("/rpc/diary_toggle_reply_heart"):
+                srv["heart_calls"].append(body)
+                if str(body.get("p_pin") or "") != "1234":
+                    return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": False, "error": "pw"}))
+                if body.get("p_reply_id") != "r_srv_parent":
+                    return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": False, "error": "not_found"}))
+                srv["heart"] = not srv["heart"]
+                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True, "teacher_heart": srv["heart"]}))
+            if u.endswith("/rpc/diary_teacher_mark_read"):
+                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"ok": True}))
             return route.fulfill(status=404, content_type="application/json", body='{"message":"not mocked"}')
 
         c6 = browser.new_context(viewport={"width": 1920, "height": 900}, locale="ko-KR", timezone_id="Asia/Seoul")
         c6.route("**/rest/v1/rpc/**", srv_route)
+        c6.route("**/storage/v1/object/**", srv_route)
         pg6, st6 = tracked_page(c6)
         goto(pg6, st6)
         check("[실서버 모드] 상단 배지 '🟢 서버 연결됨'", pg6.locator("#modeBadge").inner_text().strip() == "🟢 서버 연결됨", pg6.locator("#modeBadge").inner_text())
@@ -1228,14 +1556,93 @@ def main():
               "김민수의 알림장" in pg6.locator(".fam-hd h1").inner_text() and pg6.evaluate("window.__diaryApp.fam.student.name") == "4-1 김민수",
               pg6.evaluate("window.__diaryApp.fam.student.name"))
         logout_family(pg6)
+
+        # 실서버 모드 — 학부모: 서버에서 내려온 일반 파일 카드 + (하트 켜기 전) 배지 없음
         pg6.wait_for_selector("#lgName", timeout=5000)
+        pg6.click('[data-act="lg-role"][data-role="parent"]')
+        pg6.fill("#lgName", "김하늘")
+        pg6.fill("#lgCode", "3333")
+        pg6.click("#lgOpenBtn")
+        pg6.wait_for_selector(".fam-hd", timeout=8000)
+        pg6.wait_for_timeout(350)
+        dl_href = unquote(pg6.locator(".mf-dl").first.get_attribute("href") or "")
+        check("[실서버 모드] 학부모: 서버 글의 일반 파일 카드 + 다운로드 링크 표시",
+              pg6.locator(".mfile").count() == 1 and "서버_과제.pdf" in pg6.locator(".mfile").inner_text()
+              and "/storage/v1/object/public/diary-media/s_c/old.pdf" in dl_href and "download=서버_과제.pdf" in dl_href,
+              dl_href)
+        check("[실서버 모드] 하트 꺼짐 상태에서는 '선생님 ❤️' 배지 없음", pg6.locator(".heart-badge").count() == 0)
+        logout_family(pg6)
+
+        # 실서버 모드 — 학생: 일반 파일 업로드 → RPC payload 확인 → 즉시 공개 표시
+        pg6.wait_for_selector("#lgName", timeout=5000)
+        pg6.click('[data-act="lg-role"][data-role="student"]')
+        pg6.wait_for_timeout(180)
         pg6.fill("#lgName", "김하늘")
         pg6.fill("#lgCode", "3333")
         pg6.click("#lgOpenBtn")
         pg6.wait_for_selector(".fam-hd", timeout=8000)
         pg6.wait_for_timeout(200)
-        check("[실서버 모드] 순수 이름 '김하늘' → 바로 로그인 성공",
-              "김하늘의 알림장" in pg6.locator(".fam-hd h1").inner_text() and pg6.evaluate("window.__diaryApp.fam.student.name") == "김하늘")
+        pg6.set_input_files("#famFileInput", fx["pdf"])
+        pg6.wait_for_function("window.__diaryApp.draft.fam.files.length === 1", timeout=6000)
+        pg6.fill("#famText", "서버 모드 파일 업로드 확인")
+        pg6.click('[data-act="fam-post-submit"]')
+        pg6.wait_for_selector('.post:has-text("서버 모드 파일 업로드 확인")', timeout=10000)
+        pg6.wait_for_timeout(350)
+        ap = srv["add_payload"] or {}
+        media0 = (ap.get("p_media") or [{}])[0]
+        uc0 = srv["upload_calls"][0] if srv["upload_calls"] else {}
+        check("[실서버 모드] 학생 파일 업로드: Storage 업로드 1회 (s_c/…pdf 경로 · multipart 파일 본문)",
+              len(srv["upload_calls"]) == 1 and "/storage/v1/object/diary-media/s_c/" in uc0.get("url", "")
+              and uc0.get("url", "").endswith(".pdf")
+              and (b"filename=" in uc0.get("body_head", b"") or b"application/pdf" in uc0.get("body_head", b"")),
+              {k: (v[:80] if isinstance(v, bytes) else v) for k, v in uc0.items()})
+        check("[실서버 모드] diary_student_add_post payload: kind='file' · 파일명 · path · size",
+              ap.get("p_student_id") == "s_c" and media0.get("kind") == "file"
+              and media0.get("name") == "겨울방학_과제.pdf" and str(media0.get("path", "")).endswith(".pdf")
+              and int(media0.get("size") or 0) > 0, media0)
+        check("[실서버 모드] 서버가 approved 로 돌려준 학생 글이 즉시 카드로 보임 (파일 카드 + 승인 UI 없음)",
+              pg6.locator('.post:has-text("서버 모드 파일 업로드 확인") .mfile').count() == 1
+              and pg6.locator(".post.pending").count() == 0 and pg6.locator('[data-act="tch-approve"]').count() == 0)
+        logout_family(pg6)
+
+        # 실서버 모드 — 선생님: 하트 RPC (p_pin) 호출 확인 · 클릭으로 켜짐
+        pg6.wait_for_selector("#lgName", timeout=5000)
+        login_teacher(pg6, "1234")
+        pg6.wait_for_selector(".tch-grid", timeout=8000)
+        pg6.wait_for_timeout(300)
+        pg6.locator('.stu:has-text("김하늘")').click()
+        pg6.wait_for_selector("#tchTl .post", timeout=8000)
+        pg6.wait_for_timeout(300)
+        check("[실서버 모드] 선생님 화면: 승인 관련 UI 0건", pg6.locator('[data-act="tch-approve"]').count() == 0 and pg6.locator(".pending-tab").count() == 0 and pg6.locator(".post.pending").count() == 0)
+        hb6 = pg6.locator(".reply.parent .heart-btn").first
+        check("[실서버 모드] 부모님 답장 옆 하트 버튼(🤍) 표시", hb6.count() == 1 and hb6.inner_text().strip() == "🤍")
+        hb6.click()
+        pg6.wait_for_selector(".reply.parent .heart-btn.on", timeout=6000)
+        pg6.wait_for_timeout(300)
+        check("[실서버 모드] 하트 클릭 → diary_toggle_reply_heart RPC 를 {p_pin:'1234', p_reply_id} 로 호출",
+              len(srv["heart_calls"]) == 1 and srv["heart_calls"][0].get("p_pin") == "1234"
+              and srv["heart_calls"][0].get("p_reply_id") == "r_srv_parent" and "p_pw" not in srv["heart_calls"][0],
+              srv["heart_calls"][:1])
+        check("[실서버 모드] 응답 teacher_heart=true → 버튼 ❤️ 로 켜짐",
+              pg6.locator(".reply.parent .heart-btn").first.inner_text().strip() == "❤️"
+              and pg6.locator(".reply.parent .heart-btn").first.get_attribute("aria-pressed") == "true")
+        logout_teacher(pg6)
+
+        # 하트 켜진 뒤 학부모 화면에 '선생님 ❤️' 배지
+        pg6.wait_for_selector(".login-card", timeout=5000)
+        pg6.click('[data-act="lg-tab"][data-tab="family"]')
+        pg6.wait_for_selector("#lgCode", timeout=5000)
+        pg6.click('[data-act="lg-role"][data-role="parent"]')
+        pg6.wait_for_timeout(180)
+        pg6.fill("#lgName", "김하늘")
+        pg6.fill("#lgCode", "3333")
+        pg6.click("#lgOpenBtn")
+        pg6.wait_for_selector(".fam-hd", timeout=8000)
+        pg6.wait_for_timeout(350)
+        check("[실서버 모드] 하트 켜진 뒤 학부모 화면에 '선생님 ❤️' 배지",
+              pg6.locator(".reply.parent .heart-badge").count() == 1 and "선생님 ❤️" in pg6.locator(".reply.parent").first.inner_text(),
+              pg6.locator(".responses, .replies").all_inner_texts()[:1])
+
         errs6 = [t for t in st6["console_err"] if not t.startswith("Failed to load resource")]
         check("[실서버 모드] JS 콘솔 에러 0 · pageerror 0 · 실패 응답 0",
               len(errs6) == 0 and len(st6["page_err"]) == 0 and len(st6["bad_resp"]) == 0,
@@ -1246,8 +1653,15 @@ def main():
 
     httpd.shutdown()
 
-    # ── 정적 확인: 옛 동물 이미지 참조 0 ──
+    # ══════════════════════════════════════════════════════════
+    #  PHASE 5 — 정적 검증 (SQL · 이미지 · 패치 파일)
+    # ══════════════════════════════════════════════════════════
     html_src = open(os.path.join(HERE, "index.html"), encoding="utf-8").read()
+    setup_sql = open(os.path.join(HERE, "setup.sql"), encoding="utf-8").read()
+    patch_sql = open(os.path.join(HERE, "patch_v2_no_approve_files_heart.sql"), encoding="utf-8").read()
+    code_patch_sql = open(os.path.join(HERE, "patch_change_code.sql"), encoding="utf-8").read()
+
+    # 옛 동물 이미지 참조 0
     animal_refs = [n for n in ("av_bear", "av_bunny", "av_chick", "av_cat", "av_puppy", "av_fox", "mascot_mini") if n in html_src]
     img_files = sorted(os.listdir(os.path.join(HERE, "images")))
     animal_files = [f for f in img_files if f.startswith("av_") or f == "mascot_mini.webp"]
@@ -1257,6 +1671,70 @@ def main():
           and os.path.getsize(os.path.join(HERE, "images", "mascot_hero.webp")) <= 100 * 1024
           and os.path.exists(os.path.join(HERE, "images", "diary_icon.svg")),
           os.path.getsize(os.path.join(HERE, "images", "mascot_hero.webp")) if os.path.exists(os.path.join(HERE, "images", "mascot_hero.webp")) else 0)
+
+    # SQL 구문 검증 (pglast)
+    try:
+        import pglast
+        ok_parse = True
+        detail = []
+        for nm, s in (("setup.sql", setup_sql), ("patch_v2", patch_sql), ("patch_change_code", code_patch_sql)):
+            try:
+                n = len(pglast.parse_sql(s))
+                detail.append(f"{nm}:{n}stmt")
+            except Exception as e:
+                ok_parse = False
+                detail.append(f"{nm}:FAIL {e}")
+        check("SQL 구문 검증(pglast): setup.sql · v2 패치 · 코드 패치 모두 파싱 성공", ok_parse, detail)
+    except Exception as e:
+        check("SQL 구문 검증(pglast) 실행", False, str(e))
+
+    # 금지 연산자 · 파괴적 명령 없음
+    check("setup.sql / v2 패치 / 코드 패치: `<>` · `!=` 연산자 0건",
+          all(op not in s for op in ("<>", "!=") for s in (setup_sql, patch_sql, code_patch_sql)))
+    lowp = patch_sql.lower()
+    check("v2 패치: 표 삭제·초기화·데이터 삭제(DROP TABLE/TRUNCATE/DELETE) 0건",
+          "drop table" not in lowp and "truncate" not in lowp and "delete from" not in lowp)
+    check("v2 패치: pending 글 일괄 공개 UPDATE 포함",
+          "update public.diary_posts set status = 'approved' where status = 'pending';" in patch_sql)
+    check("v2 패치: teacher_heart 컬럼 추가 (add column if not exists) 포함",
+          "alter table public.diary_replies add column if not exists teacher_heart boolean not null default false;" in patch_sql)
+    check("v2 패치: SECURITY DEFINER 하트 토글 함수 diary_toggle_reply_heart(p_pin, p_reply_id) + 권한 설정",
+          "create or replace function public.diary_toggle_reply_heart(p_pin text, p_reply_id text)" in patch_sql
+          and "security definer" in patch_sql
+          and "grant execute on function public.diary_toggle_reply_heart(text, text) to anon, authenticated;" in patch_sql
+          and "revoke all on function public.diary_toggle_reply_heart(text, text) from public;" in patch_sql)
+    check("v2 패치: 함수 8개 본문이 모두 $$; 로 닫힘 ($$ 짝수)",
+          patch_sql.count("$$") % 2 == 0 and patch_sql.count("create or replace function") == patch_sql.count("$$;") == 8,
+          {"dollar": patch_sql.count("$$"), "fn": patch_sql.count("create or replace function"), "close": patch_sql.count("$$;")})
+    check("v2 패치: storage 버킷 일반 파일 허용(null) + 15MB 제한(15728640)",
+          "allowed_mime_types = null" in patch_sql and "15728640" in patch_sql and "update" in lowp)
+
+    # v2 패치의 함수 본문 = setup.sql 의 최신 함수 본문 (100% 동일)
+    def extract_funcs(s):
+        out = {}
+        for m in re.finditer(r'create or replace function (public\.[a-z_]+)\(', s):
+            end = s.find("$$;", m.end())
+            out[m.group(1)] = s[m.start():end + 3]
+        return out
+    fs_setup = extract_funcs(setup_sql)
+    fs_patch = extract_funcs(patch_sql)
+    same_funcs = all(fs_setup.get(k) == v for k, v in fs_patch.items()) and len(fs_patch) >= 8
+    check("v2 패치 함수 본문(setup.sql 과 동일 · 8개: ping·login·add_post·mark_seen·add_reply·change_code·teacher_data·toggle_heart)",
+          same_funcs, [k for k, v in fs_patch.items() if fs_setup.get(k) != v])
+
+    # 앱 코드: 승인 UI 문자열/요소 없음
+    bad_code = [w for w in ("data-act=\"tch-approve\"", "tch-toggle-pending", "pending-bar", "pending-note", "tFilterPending", "승인 대기", "승인 필요", "선생님 확인 후 부모님", "선생님이 승인하면") if w in html_src]
+    check("index.html 앱 코드에서 승인 관련 UI·문구·함수 제거", not bad_code, bad_code)
+    check("index.html: 즉시 공개 안내 · 일반 파일 담기 버튼/input · 하트 토글 버튼 포함",
+          "올리면 바로 부모님 알림장에서도 볼 수 있어요!" in html_src
+          and "data-act=\"fam-file-btn\"" in html_src and "data-act=\"tch-file-btn\"" in html_src
+          and "id=\"famFileInput\"" in html_src and "id=\"tchFileInput\"" in html_src
+          and "data-act=\"tch-heart\"" in html_src and "heart-badge" in html_src
+          and "diary_toggle_reply_heart" in html_src and "p_pin: App.teacherPw" in html_src)
+    check("index.html 파일 허용 목록에 실행 파일(.exe/.bat/.js) 없음 · 위험 확장자 미포함",
+          "const FILE_EXTS = ['pdf', 'hwp'" in html_src and "'exe'" not in html_src and "'bat'" not in html_src
+          and "!== 'exe'" not in html_src)
+
     # ── 결과 요약 ─────────────────────────────────────────
     passed = sum(1 for _, ok in RESULTS if ok)
     failed = [n for n, ok in RESULTS if not ok]

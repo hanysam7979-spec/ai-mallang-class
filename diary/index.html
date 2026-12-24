@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>📒 하니쌤 교실 알림장</title>
-<meta name="description" content="하니쌤 컴퓨터 교실의 1:1 교실 알림장 — 학생·학부모는 반과 이름, 개인 입장 코드로 들어와 선생님의 알림장을 확인하고 답장을 남겨요. 학생은 수업 작품 사진·영상을 올리고, 선생님이 승인하면 부모님께 보여요.">
+<meta name="description" content="하니쌤 컴퓨터 교실의 1:1 교실 알림장 — 학생·학부모는 반과 이름, 개인 입장 코드로 들어와 선생님의 알림장을 확인하고 답장을 남겨요. 학생은 수업 작품 사진·영상·파일을 올리면 바로 부모님께 보여요.">
 <meta name="theme-color" content="#FFF6F8">
 <link rel="icon" type="image/svg+xml" href="./images/diary_icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -201,6 +201,19 @@ img,video{max-width:100%}
 .mimg{display:block;border-radius:17px;overflow:hidden;background:#FBEFF3;border:1.5px solid var(--line);padding:0;width:100%;aspect-ratio:4/3}
 .mimg img{width:100%;height:100%;object-fit:cover;display:block}
 .mvid video{width:100%;max-height:440px;border-radius:17px;background:#111;display:block}
+.mfiles{display:grid;gap:8px}
+.mfile{display:flex;align-items:center;gap:10px;background:#FFF9FB;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;min-width:0}
+.mf-ico{width:38px;height:38px;border-radius:12px;background:var(--mint-soft);display:grid;place-items:center;font-size:19px;flex:0 0 auto}
+.mf-info{min-width:0;flex:1 1 auto;display:grid;gap:1px}
+.mf-info b{font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf-info span{font-size:11.5px;color:var(--muted);font-weight:700}
+.mf-dl{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 12px;border-radius:12px;background:var(--mint);color:#fff;font-size:12.5px;font-weight:900;white-space:nowrap}
+.pv.pv-file{width:auto;min-width:176px;max-width:260px;height:52px;border-radius:14px;display:flex;align-items:center;gap:8px;padding:0 34px 0 10px;overflow:visible;background:#fff}
+.pv.pv-file .pvf-ico{font-size:20px;flex:0 0 auto}
+.pv.pv-file .pvf-info{min-width:0;display:grid;gap:0}
+.pv.pv-file .pvf-info b{font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.pv.pv-file .pvf-info span{font-size:10.5px;color:var(--muted);font-weight:700}
+.pv.pv-file .pvx{top:4px;right:4px;width:22px;height:22px;font-size:11px;background:rgba(70,40,50,.55)}
 .post-foot{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1.5px dashed var(--line);flex-wrap:wrap}
 .seen-btn{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 17px;border-radius:14px;border:1.5px solid var(--mint);background:#fff;color:var(--mint-d);font-size:14px;font-weight:900}
 .seen-btn:hover{background:var(--mint-soft)}
@@ -220,6 +233,12 @@ img,video{max-width:100%}
 .reply time{font-size:11px;color:var(--muted);font-weight:700}
 .reply p{font-size:13.5px;font-weight:500;line-height:1.55;margin-top:2px;overflow-wrap:anywhere;white-space:pre-wrap}
 .reply .rdel{flex:0 0 auto}
+.racts{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.heart-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:17px;line-height:1;background:#fff;border:1.5px solid #F6D6E0;box-shadow:0 2px 0 #F6D6E0;transition:transform .08s,background .12s,border-color .12s;flex:0 0 auto}
+.heart-btn:hover{border-color:#F2A3BB;background:#FFF4F8}
+.heart-btn:active{transform:translateY(1px)}
+.heart-btn.on{background:linear-gradient(180deg,#FFE4EC,#FFC9D9);border-color:#EC7A9A;box-shadow:0 2px 0 #F2A3BB}
+.heart-badge{display:inline-flex;align-items:center;gap:3px;font-size:10.5px;font-weight:900;color:#B83A63;background:#FFE9F0;border:1px solid #F6C2D3;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .replybox{display:flex;gap:8px;margin-top:2px;min-width:0}
 .replybox input{flex:1 1 auto;min-width:0;height:46px;border-radius:14px;border:1.5px solid var(--line);background:#FFF9FB;padding:0 13px;font-size:14px;font-weight:600;outline:none}
 .replybox input:focus{border-color:var(--mint);box-shadow:0 0 0 3px var(--mint-soft)}
@@ -361,22 +380,8 @@ img,video{max-width:100%}
 .foot{max-width:1580px;margin:0 auto;padding:8px 22px 26px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:12px;font-weight:700;color:var(--muted)}
 .foot .dot{opacity:.5}
 
-/* ── 학생 글 승인(pending) UI ───────────────────────── */
-.b.pending{background:var(--yellow-soft);color:#7A5C12;border:1px solid #EDCF7F}
-.ctab.pending-tab{width:100%;justify-content:center;height:40px;font-size:13px;background:var(--yellow-soft);border-color:#EDCF7F;color:#7A5C12;box-shadow:none}
-.ctab.pending-tab:hover{border-color:#D9A521}
-.ctab.pending-tab.on{background:#D9A521;border-color:#D9A521;color:#fff}
-.ctab.pending-tab.on i{background:rgba(255,255,255,.28)}
+/* ── 공개 배지 ──────────────────────────────────────── */
 .pub-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px;background:var(--mint-soft);color:var(--mint-d);border:1px solid var(--mint-line);white-space:nowrap}
-.pub-chip.wait{background:var(--yellow-soft);color:#7A5C12;border:1px solid #EDCF7F}
-.pending-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--yellow-soft);border:1.5px solid #EDCF7F;border-radius:15px;padding:10px 12px;margin-top:12px;font-size:12.5px;font-weight:800;color:#7A5C12;line-height:1.5}
-.pb-btns{display:flex;gap:6px;flex-wrap:wrap}
-.pending-note{font-size:12.5px;font-weight:800;color:#7A5C12;background:var(--yellow-soft);border:1.5px solid #EDCF7F;border-radius:14px;padding:10px 13px;margin-top:12px;line-height:1.55}
-.post.pending{border-color:#F3DFA4;box-shadow:0 14px 34px rgba(160,120,20,.12)}
-.post.pending .post-hd .pub-chip{margin-left:2px}
-@media (max-width:640px){
-  .pending-bar{align-items:flex-start;flex-direction:column}
-}
 /* ── 인쇄용 ─────────────────────────────────────────── */
 #printArea{display:none}
 @media print{
@@ -645,10 +650,6 @@ body::before{
 .ctab.on{background:linear-gradient(180deg,#F58FA9,#EC7A9A 55%,#E06287);border-color:#D94F79;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 4px 0 #C7476D, 0 6px 12px rgba(236,122,154,.2)}
 .ctab i{font-family:var(--font-note);font-size:11.5px;font-weight:700;background:#FFEFF4;color:#B0556A;border-radius:999px;padding:2px 8px}
 .ctab.on i{background:rgba(255,255,255,.28);color:#fff}
-.ctab.pending-tab{height:42px;border-radius:16px;background:var(--butter-soft);border:2px dashed var(--butter-line);color:#7B5C12;box-shadow:none;font-size:13.5px}
-.ctab.pending-tab i{background:rgba(255,255,255,.7);color:#7B5C12}
-.ctab.pending-tab.on{background:linear-gradient(180deg,#FFE08A,#FFD05C);border:2px solid #EBBB3C;color:#63480B;box-shadow:0 3px 0 #D9AC36}
-.ctab.pending-tab.on i{background:rgba(255,255,255,.55);color:#63480A}
 .tch-grid{grid-template-columns:300px minmax(0,1fr);gap:18px}
 .tch-side{top:86px;border-radius:32px;border:2.5px solid #fff;background:
    radial-gradient(rgba(255,214,224,.42) 1.5px, transparent 1.6px) 0 0/20px 20px,#FFFDFD;
@@ -668,7 +669,6 @@ body::before{
 .stu .nm-gr{font-size:11px;padding:1px 6px 2px}
 .badges{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
 .b{font-family:var(--font-note);font-weight:700;font-size:10.5px;padding:3px 8px}
-.b.pending{background:var(--butter-soft);color:#7B5C12;border:1.5px solid var(--butter-line)}
 .b.unseen{background:var(--apricot-soft);color:var(--apricot-d);border:1.5px solid var(--apricot-line)}
 .b.reply{background:var(--rose-soft);color:var(--rose-d);border:1.5px solid #F9C4D4}
 .tch-main{gap:16px}
@@ -719,10 +719,13 @@ body::before{
 .dlg-msg{font-family:var(--font-note);font-weight:400}
 .toast{border-radius:18px;font-family:var(--font-note);font-weight:700;box-shadow:0 14px 30px rgba(80,40,55,.22)}
 .foot{font-family:var(--font-note);font-weight:400}
-.pending-bar,.pending-note{font-family:var(--font-note);font-weight:700;border-radius:18px;border:2px dashed var(--butter-line);background:var(--butter-soft);color:#7B5C12}
-.post.pending{border-color:#F5DFA4;box-shadow:0 14px 30px rgba(170,130,20,.14)}
-.post.pending::before{background:repeating-linear-gradient(45deg, rgba(252,205,177,.72) 0 6px, rgba(255,233,221,.74) 6px 12px)}
 .pub-chip{font-family:var(--font-note);font-weight:700;border-width:1.5px}
+.mfile{border-radius:18px;border:2px solid var(--line);background:#FFF9FB}
+.mf-info b{font-family:var(--font-note);font-weight:700}
+.mf-info span{font-family:var(--font-note);font-weight:400}
+.mf-dl{font-family:var(--font-note);font-weight:700;border-radius:14px;box-shadow:0 2px 0 #C7476D}
+.heart-badge{font-family:var(--font-note);font-weight:700}
+.heart-btn{border:2px solid #F6D6E0;box-shadow:0 2px 0 #F6D6E0}
 
 /* 내 입장 코드 변경 모달 */
 .code-modal{width:min(460px,100%);height:auto;max-height:94vh}
@@ -900,27 +903,29 @@ body::before{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script type="text/plain" id="sqlText">
 -- ══════════════════════════════════════════════════════════════
---  📒 하니쌤 교실 알림장 (/diary/) · Supabase 준비 SQL
+--  📒 하니쌤 교실 알림장 (/diary/) · Supabase 준비 SQL (v2)
 --
 --  사용법: Supabase → SQL Editor → New query 에 이 파일 전체를
 --          붙여넣고 [Run] 한 번만 누르세요. (다시 실행해도 안전)
 --
 --  · 표 5개 : diary_classes / diary_students / diary_posts /
 --             diary_replies / diary_settings
---  · Storage 버킷 1개 : diary-media (사진·영상)
+--  · Storage 버킷 1개 : diary-media (사진·영상·일반 파일 · 파일당 15MB)
 --  · 기존 padlet_* · classroom_rosters 표는 건드리지 않습니다.
 --
 --  🔒 다른 아이 알림장은 절대 열리지 않아요:
 --     표 5개는 RLS 로 anon 직접 읽기/쓰기를 모두 막고,
 --     입장 코드(또는 선생님 비밀번호)를 확인하는
 --     SECURITY DEFINER 함수를 통해서만 내 알림장을 돌려줍니다.
---     로그인 화면에는 반 이름과 학생 이름만 보입니다.
+--     로그인 화면에는 반 이름만 보입니다.
 --
---  ⏳ 학생 글 승인:
---     학생이 올리는 글·사진·영상은 서버에서 무조건 status='pending' 으로 저장되고,
---     학부모 조회 함수(diary_login · p_role='parent')는 status='approved' 인 글만
---     돌려줍니다. 선생님이 [승인] 을 눌러야(status='approved') 부모님께 보입니다.
---     선생님이 쓰는 글은 처음부터 status='approved' 입니다.
+--  ⚡ v2 변경:
+--     1) 학생이 올리는 글·사진·영상·파일은 대기 없이 바로 공개(approved)로 저장됩니다.
+--     2) 사진·영상 외에 일반 파일(한글·PDF·PPT·엔트리·스크래치·압축 등)도 올릴 수 있어요.
+--     3) 선생님이 부모님 답장에 하트(teacher_heart)를 토글하는 함수가 추가됐어요.
+--     (이미 setup.sql 을 실행한 서버는 patch_v2_no_approve_files_heart.sql 만 한 번 Run)
+--
+--  ※ 이 파일은 채팅 복사 시 유실되는 비교 연산자를 쓰지 않고 is distinct from 만 사용합니다.
 -- ══════════════════════════════════════════════════════════════
 
 create extension if not exists pgcrypto;
@@ -943,10 +948,10 @@ create table if not exists public.diary_students (
 );
 create index if not exists diary_students_class_idx on public.diary_students (class_id, created_at);
 
--- 3) 알림장 글 (사진·영상은 Storage 경로만 저장)
---    status: 'approved'(부모님께 공개) | 'pending'(선생님 확인 대기)
---    · 선생님이 쓰는 글 → approved (즉시 공개)
---    · 학생이 올리는 글·사진·영상 → pending (선생님이 승인해야 부모님께 보임!)
+-- 3) 알림장 글 (사진·영상·일반 파일은 Storage 경로만 저장)
+--    status: 'approved'(부모님께 공개) | 'pending'(옛 데이터 호환용 — 신규 저장에는 쓰지 않음)
+--    · 학생·선생님이 올리는 글·사진·영상·파일은 모두 처음부터 approved 로 저장됩니다.
+--    media: [{kind:'image'|'video'|'file', path, name, size, type}]
 create table if not exists public.diary_posts (
   id          text primary key,
   student_id  text not null references public.diary_students(id) on delete cascade,
@@ -954,7 +959,7 @@ create table if not exists public.diary_posts (
   author_role text not null default 'teacher',   -- 'teacher' | 'student'
   author_name text not null default '',
   body        text not null default '',
-  media       jsonb not null default '[]'::jsonb, -- [{kind:'image'|'video', path, name, size, type}]
+  media       jsonb not null default '[]'::jsonb, -- [{kind:'image'|'video'|'file', path, name, size, type}]
   status      text not null default 'approved' check (status in ('pending', 'approved')),
   seen_at     timestamptz,                        -- 학부모 '확인했어요' 누른 시각
   seen_by     text,
@@ -962,10 +967,12 @@ create table if not exists public.diary_posts (
 );
 -- (이미 만든 표에도 안전하게 적용)
 alter table public.diary_posts add column if not exists status text not null default 'approved';
+alter table public.diary_posts alter column status set default 'approved';
 create index if not exists diary_posts_student_idx on public.diary_posts (student_id, created_at desc);
 create index if not exists diary_posts_status_idx  on public.diary_posts (class_id, status, created_at desc);
 
 -- 4) 답장 (학부모·학생·선생님 — 글만)
+--    teacher_heart: 선생님이 부모님 답장에 눌러 준 하트 (❤️)
 create table if not exists public.diary_replies (
   id              text primary key,
   post_id         text not null references public.diary_posts(id) on delete cascade,
@@ -974,8 +981,11 @@ create table if not exists public.diary_replies (
   author_name     text not null default '',
   body            text not null,
   read_by_teacher boolean not null default false,
+  teacher_heart   boolean not null default false,
   created_at      timestamptz not null default now()
 );
+-- (이미 만든 표에도 안전하게 적용 — 기존 답장은 하트 false 로 유지)
+alter table public.diary_replies add column if not exists teacher_heart boolean not null default false;
 create index if not exists diary_replies_student_idx on public.diary_replies (student_id, created_at);
 create index if not exists diary_replies_post_idx    on public.diary_replies (post_id, created_at);
 
@@ -1020,7 +1030,7 @@ revoke all on function public.diary_pw_ok(text) from public, anon, authenticated
 -- ──────────────────────────────────────────────────────────────
 create or replace function public.diary_ping() returns jsonb
 language sql security definer set search_path = public, extensions, pg_temp stable as $$
-  select jsonb_build_object('ok', true, 'version', 1);
+  select jsonb_build_object('ok', true, 'version', 2);
 $$;
 
 create or replace function public.diary_public_classes() returns jsonb
@@ -1044,8 +1054,9 @@ $$;
 -- ──────────────────────────────────────────────────────────────
 
 -- 9-1) 입장: 코드가 맞으면 그 학생의 알림장 + 답장을 돌려줍니다
---      · p_role = 'parent' (기본) : 승인(approved)된 글만 돌려줍니다 — 확인 대기 글은 절대 안 보여요
---      · p_role = 'student'        : 학생 본인 화면용 — 확인 대기(pending) 글도 함께 돌려줍니다
+--      (v2: 모든 글이 즉시 공개(approved)이므로 학부모·학생 모두 같은 글을 봅니다.
+--       p_role 인자는 예전 클라이언트와 호환용으로 그대로 둡니다)
+--      답장에는 선생님 하트(teacher_heart)가 함께 내려옵니다.
 --      (2-인자 옛 버전이 남아 있으면 이름이 겹치지 않게 정리)
 drop function if exists public.diary_login(text, text);
 
@@ -1055,10 +1066,9 @@ declare
   v_student public.diary_students%rowtype;
   v_class   text;
   v_posts   jsonb;
-  v_show_pending boolean := (coalesce(p_role, 'parent') = 'student');
 begin
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
   select name into v_class from public.diary_classes where id = v_student.class_id;
@@ -1069,19 +1079,19 @@ begin
       'body', p.body, 'media', p.media, 'status', p.status,
       'seen_at', p.seen_at, 'seen_by', p.seen_by,
       'created_at', p.created_at,
-      'replies', case when p.status = 'approved' then coalesce((
+      'replies', coalesce((
          select jsonb_agg(jsonb_build_object(
              'id', r.id, 'post_id', r.post_id, 'student_id', r.student_id,
              'author_role', r.author_role, 'author_name', r.author_name,
-             'body', r.body, 'created_at', r.created_at
+             'body', r.body, 'teacher_heart', coalesce(r.teacher_heart, false),
+             'created_at', r.created_at
            ) order by r.created_at)
          from public.diary_replies r where r.post_id = p.id
-      ), '[]'::jsonb) else '[]'::jsonb end
+      ), '[]'::jsonb)
     ) order by p.created_at desc), '[]'::jsonb)
   into v_posts
   from public.diary_posts p
-  where p.student_id = p_student_id
-    and (v_show_pending or p.status = 'approved');
+  where p.student_id = p_student_id;
 
   return jsonb_build_object('ok', true,
     'student', jsonb_build_object(
@@ -1090,9 +1100,8 @@ begin
     'posts', v_posts);
 end $$;
 
--- 9-2) 학생이 작품 글·사진·영상 올리기 (사진·영상은 Storage 경로만 전달)
---      🔒 클라이언트가 무엇을 보내든 status 는 서버에서 무조건 'pending' 으로 저장!
---      (선생님이 승인해야 부모님 화면에 보입니다)
+-- 9-2) 학생이 작품 글·사진·영상·일반 파일 올리기 (첨부는 Storage 경로만 전달)
+--      v2: 올리자마자 바로 공개 — status 는 서버에서 항상 'approved' 로 저장됩니다.
 create or replace function public.diary_student_add_post(
   p_student_id text, p_code text, p_body text, p_media jsonb default '[]'::jsonb
 ) returns jsonb
@@ -1103,7 +1112,7 @@ declare
   v_row public.diary_posts%rowtype;
 begin
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
   if nullif(btrim(coalesce(p_body, '')), '') is null
@@ -1114,7 +1123,7 @@ begin
   v_id := 'p_' || replace(gen_random_uuid()::text, '-', '');
   insert into public.diary_posts (id, student_id, class_id, author_role, author_name, body, media, status)
   values (v_id, v_student.id, v_student.class_id, 'student', v_student.name,
-          coalesce(p_body, ''), coalesce(p_media, '[]'::jsonb), 'pending')
+          coalesce(p_body, ''), coalesce(p_media, '[]'::jsonb), 'approved')
   returning * into v_row;
 
   return jsonb_build_object('ok', true,
@@ -1131,16 +1140,16 @@ declare
   v_row public.diary_posts%rowtype;
 begin
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
 
   if coalesce(p_seen, true) then
     update public.diary_posts set seen_at = now(), seen_by = 'parent'
-     where id = p_post_id and student_id = p_student_id and status = 'approved' returning * into v_row;
+     where id = p_post_id and student_id = p_student_id returning * into v_row;
   else
     update public.diary_posts set seen_at = null, seen_by = null
-     where id = p_post_id and student_id = p_student_id and status = 'approved' returning * into v_row;
+     where id = p_post_id and student_id = p_student_id returning * into v_row;
   end if;
   if not found then
     return jsonb_build_object('ok', false, 'error', 'not_found');
@@ -1161,10 +1170,10 @@ declare
   v_row public.diary_replies%rowtype;
 begin
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
-  if not exists (select 1 from public.diary_posts where id = p_post_id and student_id = p_student_id and status = 'approved') then
+  if not exists (select 1 from public.diary_posts where id = p_post_id and student_id = p_student_id) then
     return jsonb_build_object('ok', false, 'error', 'not_found');
   end if;
   if nullif(btrim(coalesce(p_body, '')), '') is null then
@@ -1182,7 +1191,6 @@ begin
 end $$;
 
 -- 9-5) 학생·학부모가 본인 입장 코드 바꾸기 (예전 코드가 맞을 때만 · 새 코드는 4~6자리 숫자)
---      (이미 setup.sql 을 실행한 서버에는 patch_change_code.sql 만 한 번 더 실행하면 돼요)
 create or replace function public.diary_change_code(
   p_student_id text, p_old_code text, p_new_code text
 ) returns jsonb
@@ -1190,11 +1198,11 @@ language plpgsql security definer set search_path = public, extensions, pg_temp 
 declare
   v_student public.diary_students%rowtype;
 begin
-  if coalesce(p_new_code, '') !~ '^[0-9]{4,6}$' then
+  if not (coalesce(p_new_code, '') ~ '^[0-9]{4,6}$') then
     return jsonb_build_object('ok', false, 'error', 'format');
   end if;
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_old_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_old_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
   update public.diary_students set code = p_new_code
@@ -1246,6 +1254,7 @@ begin
     'bytes',  coalesce(sum(coalesce((m->>'size')::bigint, 0)), 0),
     'images', coalesce(sum(case when m->>'kind' = 'image' then 1 else 0 end), 0),
     'videos', coalesce(sum(case when m->>'kind' = 'video' then 1 else 0 end), 0),
+    'docs',   coalesce(sum(case when m->>'kind' = 'file' then 1 else 0 end), 0),
     'files',  count(m)
   ) into v_usage
   from public.diary_posts p, jsonb_array_elements(p.media) m;
@@ -1380,19 +1389,6 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- 10-8-1) 학생 글이 올라온 글 승인(부모님께 공개) / 다시 대기로 되돌리기
-create or replace function public.diary_teacher_set_post_status(p_pw text, p_ids jsonb, p_status text) returns jsonb
-language plpgsql security definer set search_path = public, extensions, pg_temp as $$
-begin
-  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
-  if coalesce(p_status, '') not in ('approved', 'pending') then
-    return jsonb_build_object('ok', false, 'error', 'status');
-  end if;
-  update public.diary_posts set status = p_status
-   where id in (select jsonb_array_elements_text(coalesce(p_ids, '[]'::jsonb)));
-  return jsonb_build_object('ok', true);
-end $$;
-
 -- 10-9) 글의 첨부 목록 바꾸기 (오래된 영상만 빼기 할 때 사용)
 create or replace function public.diary_teacher_set_post_media(p_pw text, p_post_id text, p_media jsonb) returns jsonb
 language plpgsql security definer set search_path = public, extensions, pg_temp as $$
@@ -1430,6 +1426,27 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- 10-12) 부모님 답장에 선생님 하트(❤️) 토글
+--        · 선생님 비밀번호(p_pin)가 맞을 때만
+--        · 부모님 답장(author_role = 'parent')에만 누를 수 있어요
+create or replace function public.diary_toggle_reply_heart(p_pin text, p_reply_id text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_heart boolean;
+begin
+  if not public.diary_pw_ok(p_pin) then
+    return jsonb_build_object('ok', false, 'error', 'pw');
+  end if;
+  update public.diary_replies
+     set teacher_heart = not coalesce(teacher_heart, false)
+   where id = p_reply_id and author_role = 'parent'
+  returning teacher_heart into v_heart;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+  return jsonb_build_object('ok', true, 'teacher_heart', v_heart);
+end $$;
+
 -- ──────────────────────────────────────────────────────────────
 -- 11) 함수 실행 권한 — anon·authenticated 에게만 열어 둡니다
 -- ──────────────────────────────────────────────────────────────
@@ -1451,10 +1468,10 @@ revoke all on function public.diary_teacher_add_posts(text, jsonb, text, jsonb) 
 revoke all on function public.diary_teacher_add_reply(text, text, text) from public;
 revoke all on function public.diary_teacher_delete_posts(text, jsonb) from public;
 revoke all on function public.diary_teacher_delete_reply(text, text) from public;
-revoke all on function public.diary_teacher_set_post_status(text, jsonb, text) from public;
 revoke all on function public.diary_teacher_set_post_media(text, text, jsonb) from public;
 revoke all on function public.diary_teacher_mark_read(text, text) from public;
 revoke all on function public.diary_teacher_set_password(text, text) from public;
+revoke all on function public.diary_toggle_reply_heart(text, text) from public;
 
 grant execute on function public.diary_ping() to anon, authenticated;
 grant execute on function public.diary_public_classes() to anon, authenticated;
@@ -1474,18 +1491,25 @@ grant execute on function public.diary_teacher_add_posts(text, jsonb, text, json
 grant execute on function public.diary_teacher_add_reply(text, text, text) to anon, authenticated;
 grant execute on function public.diary_teacher_delete_posts(text, jsonb) to anon, authenticated;
 grant execute on function public.diary_teacher_delete_reply(text, text) to anon, authenticated;
-grant execute on function public.diary_teacher_set_post_status(text, jsonb, text) to anon, authenticated;
 grant execute on function public.diary_teacher_set_post_media(text, text, jsonb) to anon, authenticated;
 grant execute on function public.diary_teacher_mark_read(text, text) to anon, authenticated;
 grant execute on function public.diary_teacher_set_password(text, text) to anon, authenticated;
+grant execute on function public.diary_toggle_reply_heart(text, text) to anon, authenticated;
 
 -- ──────────────────────────────────────────────────────────────
--- 12) Storage 버킷 diary-media — 사진·영상 저장 (이미 있으면 그대로 둡니다)
---     · 사진: 최대 1280px WebP/JPEG 자동 압축 / 영상: 1개 15MB 이하
+-- 12) Storage 버킷 diary-media — 사진·영상·일반 파일 저장 (이미 있으면 그대로 둡니다)
+--     · 사진: 최대 1280px WebP/JPEG 자동 압축 / 영상·일반 파일: 1개 15MB 이하
+--     · allowed_mime_types = null : 한글(.hwp)·엔트리(.ent)·스크래치(.sb3)처럼
+--       브라우저가 MIME 을 알려 주지 않는 학교 파일도 올릴 수 있게 열어 두고,
+--       위험한 실행 파일(.exe/.bat/.sh/.js 등)은 앱에서 확장자 허용 목록으로 막습니다.
+--     · file_size_limit = 15MB (15728640 bytes) : 서버에서도 크기를 제한합니다.
 -- ──────────────────────────────────────────────────────────────
-insert into storage.buckets (id, name, public)
-values ('diary-media', 'diary-media', true)
-on conflict (id) do update set public = true;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('diary-media', 'diary-media', true, 15728640, null)
+on conflict (id) do update
+  set public = true,
+      file_size_limit = 15728640,
+      allowed_mime_types = null;
 
 drop policy if exists diary_media_select on storage.objects;
 drop policy if exists diary_media_insert on storage.objects;
@@ -1502,13 +1526,15 @@ create policy diary_media_delete on storage.objects
   for delete to anon, authenticated using (bucket_id = 'diary-media');
 
 -- 끝! 이제 /diary/ 페이지를 새로고침하면 상단 배지가 🟢 서버 연결됨 으로 바뀝니다.
+-- (v2 확인: diary_ping 이 {"ok": true, "version": 2} 를 돌려줍니다)
 </script>
 <script>
 /* ══════════════════════════════════════════════════════════════
    📒 하니쌤 교실 알림장 (/diary/) — 앱 스크립트
    · 회원가입 없음: 반 → 이름 → 개인 입장 코드(4~6자리)
    · Supabase(diary_* 표) 미설정 시 IndexedDB 로컬 체험 모드 자동 폴백
-   · 학생 글·사진·영상은 status='pending' → 선생님 승인 후 부모님께 공개
+   · 학생 글·사진·영상·일반 파일은 올리자마자 바로 부모님께 공개(status='approved')
+   · 선생님은 부모님 답장에 하트(❤️)를 눌러 줄 수 있어요
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -1517,9 +1543,14 @@ create policy diary_media_delete on storage.objects
   const SB_URL = 'https://sspmekdqtlzuezebnygc.supabase.co';
   const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNzcG1la2RxdGx6dWV6ZWJueWdjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxMTYyMjcsImV4cCI6MjExMDY5MjIyN30.SQQbR3n7-W2GDAt11eW54SmYzbDVyEkHzWB24xerezg';
   const MAX_VIDEO = 15 * 1024 * 1024;      // 영상 1개 최대 15MB
+  const MAX_FILE  = 15 * 1024 * 1024;      // 일반 파일 1개 최대 15MB (서버 버킷 제한과 동일)
   const MAX_PHOTOS = 4;                     // 사진 최대 4장
+  const MAX_FILES = 4;                      // 일반 파일 최대 4개
   const MAX_IMG_W = 1280;                   // 사진 최대 폭 1280px
   const STORAGE_LIMIT = 1024 * 1024 * 1024; // Supabase 무료 1GB
+  // 일반 파일 허용 확장자 (문서·수업 결과물·압축·음원 등) — 실행 파일(.exe/.bat/.sh/.js 등)은 제외
+  const FILE_EXTS = ['pdf', 'hwp', 'hwpx', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'txt', 'csv', 'zip', 'ent', 'sjr', 'sb2', 'sb3', 'html', 'htm', 'mp3', 'wav', 'm4a', 'md', 'json'];
+  const FILE_ACCEPT = FILE_EXTS.map((e) => '.' + e).join(',');
 
   /* ── 작은 도우미 ──────────────────────────────────────── */
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -1552,8 +1583,22 @@ create policy diary_media_delete on storage.objects
     return (d.getMonth() + 1) + '.' + d.getDate() + ' ' + ap + ' ' + h + ':' + String(d.getMinutes()).padStart(2, '0');
   }
   function textToHtml(s) { return esc(s).replace(/\n/g, '<br>'); }
-  function isPending(p) { return (p && p.status) === 'pending'; }
-  function isApproved(p) { return (p && p.status) !== 'pending'; } // status 없던 옛 글은 공개로 간주
+  function fileExt(name) {
+    const s = String(name == null ? '' : name);
+    const i = s.lastIndexOf('.');
+    return i > 0 ? s.slice(i + 1).toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+  }
+  function fileIcon(ext) {
+    if (ext === 'pdf') return '📕';
+    if (ext === 'hwp' || ext === 'hwpx' || ext === 'doc' || ext === 'docx') return '📝';
+    if (ext === 'ppt' || ext === 'pptx' || ext === 'odp') return '📙';
+    if (ext === 'xls' || ext === 'xlsx' || ext === 'csv') return '📊';
+    if (ext === 'zip') return '🗜️';
+    if (ext === 'ent' || ext === 'sjr' || ext === 'sb2' || ext === 'sb3') return '🧩';
+    if (ext === 'html' || ext === 'htm') return '🌐';
+    if (ext === 'mp3' || ext === 'wav' || ext === 'm4a') return '🎵';
+    return '📎';
+  }
 
   /* ── 파스텔 이름 배지 아바타 · 학년/반 이름 도우미 ────── */
   const AVATAR_TONES = 5;
@@ -1645,7 +1690,6 @@ create policy diary_media_delete on storage.objects
     tStudentId: '',
     tSearch: '',
     tRecip: 'one',       // 'one' | 'all'
-    tFilterPending: false,
     draft: { fam: emptyDraft(), tch: emptyDraft() },
     draftText: { fam: '', tch: '' },
     st: {
@@ -1656,7 +1700,7 @@ create policy diary_media_delete on storage.objects
       bulk: { days: '30', classId: 'all', mode: 'posts' }
     }
   };
-  function emptyDraft() { return { photos: [], video: null }; }
+  function emptyDraft() { return { photos: [], video: null, files: [] }; }
 
   /* ── IndexedDB (로컬 체험 모드) ────────────────────────── */
   const IDB = (() => {
@@ -1787,8 +1831,9 @@ create policy diary_media_delete on storage.objects
       if (!Array.isArray(L.posts)) L.posts = [];
       if (!Array.isArray(L.replies)) L.replies = [];
       if (!L.settings) L.settings = { teacher_pw: '1234', teacher_name: '하니쌤' };
-      // 옛 데이터 보정: status 없는 글은 공개(approved)
-      L.posts.forEach((p) => { if (!p.status) p.status = 'approved'; });
+      // 옛 데이터 보정: status 가 없거나 pending 이던 글도 모두 공개(approved)로 — 즉시 공개 규칙
+      L.posts.forEach((p) => { if (!p.status || p.status === 'pending') p.status = 'approved'; });
+      L.replies.forEach((r) => { r.teacher_heart = !!r.teacher_heart; });
     } else {
       L = await seedLocal();
       await localSave();
@@ -1813,6 +1858,16 @@ create policy diary_media_delete on storage.objects
     return m.url || '';
   }
 
+  // 일반 파일 내려받기 링크 — 서버 모드에서는 Storage 의 ?download= 기능으로 원본 파일명 그대로 받아요
+  async function mediaDlSrc(m) {
+    if (!m) return '';
+    if (m.id) return await mediaSrc(m);
+    if (App.mode === 'server' && m.path && App.sb) {
+      try { return App.sb.storage.from('diary-media').getPublicUrl(m.path, { download: m.name || true }).data.publicUrl; } catch (e) { return ''; }
+    }
+    return m.url || '';
+  }
+
   async function uploadBlob(blob, kind, name, type) {
     const id = uid('m');
     if (App.mode === 'local') {
@@ -1822,12 +1877,13 @@ create policy diary_media_delete on storage.objects
     const t = String(type || blob.type || '');
     let ext;
     if (kind === 'video') ext = t.indexOf('webm') >= 0 ? 'webm' : 'mp4';
+    else if (kind === 'file') ext = fileExt(name) || 'bin';
     else ext = t.indexOf('webp') >= 0 ? 'webp' : 'jpg';
     const prefix = App.view === 'teacher' ? ('teacher/' + (App.tStudentId || 'class')) : ((App.fam && App.fam.student.id) || 'student');
     const path = prefix + '/' + Date.now() + '_' + id + '.' + ext;
     const up = await App.sb.storage.from('diary-media').upload(path, blob, { contentType: t || 'application/octet-stream', upsert: false });
     if (up && up.error) throw up.error;
-    return { kind: kind, path: path, name: name || (id + '.' + ext), size: blob.size, type: t };
+    return { kind: kind, path: path, name: name || (id + '.' + ext), size: blob.size, type: t || 'application/octet-stream' };
   }
 
   async function removeMediaItems(items) {
@@ -1897,34 +1953,38 @@ create policy diary_media_delete on storage.objects
         .map((s) => ({ id: s.id, name: s.name }));
     },
 
-    // role: 'parent' → 승인된 글만 / 'student' → 확인 대기 글 포함
+    // role: 'parent' | 'student' — v2부터 모든 글이 즉시 공개라 두 역할 모두 같은 글을 봅니다
     async login(studentId, code, role) {
       const r0 = role === 'student' ? 'student' : 'parent';
       if (App.mode === 'server') {
         const r = await App.sb.rpc('diary_login', { p_student_id: studentId, p_code: String(code), p_role: r0 });
         if (r.error) throw r.error;
         const d = r.data || { ok: false, error: 'code' };
-        if (d.ok && Array.isArray(d.posts)) d.posts.forEach((p) => { if (!Array.isArray(p.replies)) p.replies = []; if (!p.status) p.status = 'approved'; });
+        if (d.ok && Array.isArray(d.posts)) d.posts.forEach((p) => {
+          if (!Array.isArray(p.replies)) p.replies = [];
+          if (!p.status || p.status === 'pending') p.status = 'approved';
+          p.replies.forEach((x) => { x.teacher_heart = !!x.teacher_heart; });
+        });
         return d;
       }
       const st = L.students.find((s) => s.id === studentId);
       if (!st || st.code !== String(code)) return { ok: false, error: 'code' };
       const cls = L.classes.find((c) => c.id === st.class_id);
-      const posts = L.posts.filter((p) => p.student_id === studentId && (r0 === 'student' || isApproved(p)))
+      const posts = L.posts.filter((p) => p.student_id === studentId)
         .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
         .map((p) => ({
           id: p.id, student_id: p.student_id, class_id: p.class_id,
           author_role: p.author_role, author_name: p.author_name,
-          body: p.body, media: p.media || [], status: p.status || 'approved',
+          body: p.body, media: p.media || [], status: 'approved',
           seen_at: p.seen_at || null, seen_by: p.seen_by || null, created_at: p.created_at,
-          replies: isApproved(p) ? L.replies.filter((x) => x.post_id === p.id)
+          replies: L.replies.filter((x) => x.post_id === p.id)
             .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
-            .map((x) => ({ id: x.id, post_id: x.post_id, student_id: x.student_id, author_role: x.author_role, author_name: x.author_name, body: x.body, created_at: x.created_at })) : []
+            .map((x) => ({ id: x.id, post_id: x.post_id, student_id: x.student_id, author_role: x.author_role, author_name: x.author_name, body: x.body, teacher_heart: !!x.teacher_heart, created_at: x.created_at }))
         }));
       return { ok: true, student: { id: st.id, class_id: st.class_id, name: st.name, class_name: cls ? cls.name : '' }, posts: posts };
     },
 
-    // 학생 업로드 → 서버/로컬 모두 무조건 'pending' 저장
+    // 학생 업로드 → 서버/로컬 모두 바로 공개('approved') 저장
     async studentAddPost(studentId, code, body, media) {
       if (App.mode === 'server') {
         const r = await App.sb.rpc('diary_student_add_post', { p_student_id: studentId, p_code: String(code), p_body: body, p_media: media });
@@ -1937,7 +1997,7 @@ create policy diary_media_delete on storage.objects
       const post = {
         id: uid('p'), student_id: st.id, class_id: st.class_id,
         author_role: 'student', author_name: st.name,
-        body: body.trim(), media: media, status: 'pending',
+        body: body.trim(), media: media, status: 'approved',
         seen_at: null, seen_by: null, created_at: new Date().toISOString()
       };
       L.posts.push(post);
@@ -1953,7 +2013,7 @@ create policy diary_media_delete on storage.objects
       }
       const st = L.students.find((s) => s.id === studentId);
       if (!st || st.code !== String(code)) return { ok: false, error: 'code' };
-      const p = L.posts.find((x) => x.id === postId && x.student_id === studentId && isApproved(x));
+      const p = L.posts.find((x) => x.id === postId && x.student_id === studentId);
       if (!p) return { ok: false, error: 'not_found' };
       if (seen) { p.seen_at = new Date().toISOString(); p.seen_by = 'parent'; }
       else { p.seen_at = null; p.seen_by = null; }
@@ -1961,7 +2021,7 @@ create policy diary_media_delete on storage.objects
       return { ok: true, post_id: p.id, seen_at: p.seen_at, seen_by: p.seen_by };
     },
 
-    // 학부모·학생 답장 (글만 — 첨부 없음). 승인된 글에만 달 수 있음
+    // 학부모·학생 답장 (글만 — 첨부 없음)
     async addReply(studentId, code, postId, body, role) {
       if (App.mode === 'server') {
         const r = await App.sb.rpc('diary_add_reply', { p_student_id: studentId, p_code: String(code), p_post_id: postId, p_body: body, p_role: role });
@@ -1970,14 +2030,14 @@ create policy diary_media_delete on storage.objects
       }
       const st = L.students.find((s) => s.id === studentId);
       if (!st || st.code !== String(code)) return { ok: false, error: 'code' };
-      const p = L.posts.find((x) => x.id === postId && x.student_id === studentId && isApproved(x));
+      const p = L.posts.find((x) => x.id === postId && x.student_id === studentId);
       if (!p) return { ok: false, error: 'not_found' };
       if (!body.trim()) return { ok: false, error: 'empty' };
       const rl = role === 'student' ? 'student' : 'parent';
       const reply = {
         id: uid('r'), post_id: postId, student_id: studentId,
         author_role: rl, author_name: rl === 'student' ? st.name : (st.name + ' 학부모'),
-        body: body.trim(), read_by_teacher: false, created_at: new Date().toISOString()
+        body: body.trim(), read_by_teacher: false, teacher_heart: false, created_at: new Date().toISOString()
       };
       L.replies.push(reply);
       await localSave();
@@ -2026,15 +2086,15 @@ create policy diary_media_delete on storage.objects
       }
       const posts = L.posts.slice().sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
       const replies = L.replies.slice().sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
-      let bytes = 0, images = 0, videos = 0, files = 0;
-      posts.forEach((p) => (p.media || []).forEach((m) => { files++; bytes += Number(m.size) || 0; if (m.kind === 'video') videos++; else images++; }));
+      let bytes = 0, images = 0, videos = 0, docs = 0, files = 0;
+      posts.forEach((p) => (p.media || []).forEach((m) => { files++; bytes += Number(m.size) || 0; if (m.kind === 'video') videos++; else if (m.kind === 'file') docs++; else images++; }));
       return {
         ok: true,
         classes: L.classes.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0) || String(a.created_at || '').localeCompare(String(b.created_at || ''))),
         students: L.students.slice().sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')) || a.name.localeCompare(b.name, 'ko')),
         posts: posts, replies: replies,
         settings: { teacher_name: L.settings.teacher_name || '하니쌤' },
-        usage: { bytes: bytes, images: images, videos: videos, files: files }
+        usage: { bytes: bytes, images: images, videos: videos, docs: docs, files: files }
       };
     },
 
@@ -2134,7 +2194,7 @@ create policy diary_media_delete on storage.objects
       const reply = {
         id: uid('r'), post_id: postId, student_id: p.student_id,
         author_role: 'teacher', author_name: (L.settings && L.settings.teacher_name) || '하니쌤',
-        body: body.trim(), read_by_teacher: true, created_at: new Date().toISOString()
+        body: body.trim(), read_by_teacher: true, teacher_heart: false, created_at: new Date().toISOString()
       };
       L.replies.push(reply);
       await localSave();
@@ -2164,16 +2224,24 @@ create policy diary_media_delete on storage.objects
       return { ok: true };
     },
 
-    async tchSetPostStatus(ids, status) {
+    // 부모님 답장에 선생님 하트(❤️) 토글
+    async tchToggleReplyHeart(replyId) {
       if (App.mode === 'server') {
-        const r = await App.sb.rpc('diary_teacher_set_post_status', { p_pw: App.teacherPw, p_ids: ids, p_status: status });
-        if (r.error) throw r.error;
-        return r.data;
+        const r = await App.sb.rpc('diary_toggle_reply_heart', { p_pin: App.teacherPw, p_reply_id: replyId });
+        if (r.error) {
+          const code = String(r.error.code || '');
+          const msg = String(r.error.message || '');
+          const status = Number(r.error.status || 0);
+          if (code === 'PGRST202' || status === 404 || /diary_toggle_reply_heart/i.test(msg)) return { ok: false, error: 'not_ready' };
+          throw r.error;
+        }
+        return r.data || { ok: false, error: 'unknown' };
       }
-      const st = status === 'approved' ? 'approved' : 'pending';
-      L.posts.forEach((p) => { if (ids.indexOf(p.id) >= 0) p.status = st; });
+      const rp = L.replies.find((r) => r.id === replyId);
+      if (!rp || rp.author_role !== 'parent') return { ok: false, error: 'not_found' };
+      rp.teacher_heart = !rp.teacher_heart;
       await localSave();
-      return { ok: true };
+      return { ok: true, teacher_heart: !!rp.teacher_heart };
     },
 
     async tchSetPostMedia(postId, media) {
@@ -2281,8 +2349,9 @@ create policy diary_media_delete on storage.objects
     if (!media || !media.length) return '';
     const items = [];
     for (const m of media) items.push({ m: m, src: await mediaSrc(m) });
-    const imgs = items.filter((x) => x.m.kind !== 'video');
+    const imgs = items.filter((x) => x.m.kind !== 'video' && x.m.kind !== 'file');
     const vids = items.filter((x) => x.m.kind === 'video');
+    const docs = items.filter((x) => x.m.kind === 'file');
     let h = '<div class="media">';
     if (imgs.length) {
       h += '<div class="mgrid n' + imgs.length + '">' + imgs.map((x) =>
@@ -2292,14 +2361,29 @@ create policy diary_media_delete on storage.objects
     vids.forEach((v) => {
       h += '<div class="mvid"><video src="' + esc(v.src) + '" controls playsinline preload="metadata"></video></div>';
     });
+    if (docs.length) {
+      h += '<div class="mfiles">';
+      for (const x of docs) {
+        const m = x.m;
+        const ext = fileExt(m.name);
+        const dl = await mediaDlSrc(m);
+        const fname = m.name || ('첨부파일' + (ext ? '.' + ext : ''));
+        h += '<div class="mfile" data-file="' + esc(fname) + '">' +
+          '<span class="mf-ico" aria-hidden="true">' + fileIcon(ext) + '</span>' +
+          '<div class="mf-info"><b>' + esc(fname) + '</b><span>' + esc(fmtSize(m.size)) + (ext ? ' · ' + esc(ext.toUpperCase()) : '') + '</span></div>' +
+          '<a class="mf-dl" href="' + esc(dl) + '" download="' + esc(fname) + '" target="_blank" rel="noopener" aria-label="' + esc(fname) + ' 내려받기">⬇️ 다운로드</a>' +
+          '</div>';
+      }
+      h += '</div>';
+    }
     h += '</div>';
     return h;
   }
 
-  /* ── 첨부 초안(사진 4장 · 영상 1개 15MB) ───────────────── */
+  /* ── 첨부 초안(사진 4장 · 영상 1개 · 일반 파일 4개, 각 15MB) ── */
   function draftPreviewHtml(ctx) {
     const d = App.draft[ctx];
-    if (!d.photos.length && !d.video) return '';
+    if (!d.photos.length && !d.video && !d.files.length) return '';
     let h = '<div class="previews">';
     d.photos.forEach((p, i) => {
       h += '<div class="pv"><img src="' + esc(p.url) + '" alt="' + esc(p.name) + '">' +
@@ -2311,6 +2395,12 @@ create policy diary_media_delete on storage.objects
         '<button type="button" class="pvx" data-act="' + ctx + '-pv-del" data-kind="video" data-i="0" aria-label="영상 빼기">✕</button>' +
         '<span class="pvtag">🎬 ' + esc(fmtSize(d.video.size)) + '</span></div>';
     }
+    d.files.forEach((f, i) => {
+      const ext = fileExt(f.name);
+      h += '<div class="pv pv-file"><span class="pvf-ico" aria-hidden="true">' + fileIcon(ext) + '</span>' +
+        '<span class="pvf-info"><b>' + esc(f.name) + '</b><span>' + (ext ? esc(ext.toUpperCase()) + ' · ' : '') + esc(fmtSize(f.size)) + '</span></span>' +
+        '<button type="button" class="pvx" data-act="' + ctx + '-pv-del" data-kind="file" data-i="' + i + '" aria-label="파일 빼기">✕</button></div>';
+    });
     h += '</div>';
     return h;
   }
@@ -2322,12 +2412,16 @@ create policy diary_media_delete on storage.objects
     if (pc) pc.textContent = d.photos.length + '/' + MAX_PHOTOS;
     const vc = document.getElementById(ctx === 'fam' ? 'famVideoCnt' : 'tchVideoCnt');
     if (vc) vc.textContent = d.video ? '1/1' : '0/1 · 15MB 이하';
+    const fc = document.getElementById(ctx === 'fam' ? 'famFileCnt' : 'tchFileCnt');
+    if (fc) fc.textContent = d.files.length + '/' + MAX_FILES + ' · 15MB 이하';
   }
   function removeDraftItem(ctx, kind, i) {
     const d = App.draft[ctx];
     if (kind === 'photo') {
       const p = d.photos[Math.max(0, i)];
       if (p) { try { URL.revokeObjectURL(p.url); } catch (e) {} d.photos.splice(i, 1); }
+    } else if (kind === 'file') {
+      d.files.splice(Math.max(0, i), 1);
     } else if (d.video) {
       try { URL.revokeObjectURL(d.video.url); } catch (e) {}
       d.video = null;
@@ -2368,11 +2462,32 @@ create policy diary_media_delete on storage.objects
     d.video = { tmpId: uid('vd'), blob: file, url: URL.createObjectURL(file), name: file.name || '영상', size: file.size, type: file.type };
     refreshDraftUI(ctx);
   }
+  function handleFileFiles(ctx, files) {
+    const d = App.draft[ctx];
+    const list = Array.from(files || []);
+    if (!list.length) return;
+    let blocked = 0, tooBig = 0, skipped = 0, mediaLike = 0;
+    for (const f of list) {
+      const ext = fileExt(f.name);
+      const tp = String(f.type || '');
+      if (tp.indexOf('image/') === 0 || tp.indexOf('video/') === 0) { mediaLike++; continue; }
+      if (!ext || FILE_EXTS.indexOf(ext) < 0) { blocked++; continue; }
+      if (f.size > MAX_FILE) { tooBig++; continue; }
+      if (d.files.length >= MAX_FILES) { skipped++; continue; }
+      d.files.push({ tmpId: uid('fl'), blob: f, name: f.name || ('파일.' + ext), size: f.size, type: tp || 'application/octet-stream' });
+    }
+    if (mediaLike) toast('사진·영상은 [📷 사진 담기] · [🎬 영상 담기]로 담아 주세요.', 'warn', 3600);
+    if (blocked) toast('허용되지 않는 파일이에요. 한글·PDF·PPT·엔트리·스크래치·압축(zip) 등만 올릴 수 있어요. (.exe·.bat·.js 같은 실행 파일은 안 돼요)', 'warn', 4800);
+    if (tooBig) toast('파일은 1개당 15MB까지 올릴 수 있어요.', 'warn', 4200);
+    if (skipped) toast('일반 파일은 최대 ' + MAX_FILES + '개까지 담을 수 있어요.', 'warn', 3600);
+    refreshDraftUI(ctx);
+  }
   async function uploadDraft(ctx) {
     const d = App.draft[ctx];
     const media = [];
     for (const p of d.photos) media.push(await uploadBlob(p.blob, 'image', p.name, p.type));
     if (d.video) media.push(await uploadBlob(d.video.blob, 'video', d.video.name, d.video.type));
+    for (const f of d.files) media.push(await uploadBlob(f.blob, 'file', f.name, f.type));
     return media;
   }
 
@@ -2401,7 +2516,7 @@ create policy diary_media_delete on storage.objects
       '<div class="hero-mascot"><img src="./images/mascot_hero.webp" width="900" height="563" alt="노트와 태블릿을 들고 환하게 웃고 있는 아이들" fetchpriority="high"></div>' +
       '<div class="hero-points">' +
       '<div class="hero-point"><span class="hp-ico mint">' + HERO_ICO_LOCK + '</span><span>아이마다 다른 <b>개인 입장 코드</b> — 내 알림장만 보여요</span></div>' +
-      '<div class="hero-point"><span class="hp-ico apricot">' + HERO_ICO_CAM + '</span><span>수업 작품 <b>사진·영상</b>을 바로 올려요</span></div>' +
+      '<div class="hero-point"><span class="hp-ico apricot">' + HERO_ICO_CAM + '</span><span>수업 작품 <b>사진·영상·파일</b>을 바로 올려요</span></div>' +
       '<div class="hero-point"><span class="hp-ico pink">' + HERO_ICO_HEART + '</span><span><b>확인했어요</b> 버튼과 답장으로 마음을 전해요</span></div>' +
       '</div>' +
       '</section>';
@@ -2444,7 +2559,7 @@ create policy diary_media_delete on storage.objects
       '</div>';
 
     const tchPanel = '<div class="lg-body">' +
-      '<p class="tch-intro">선생님만 들어가는 관리 화면이에요. 반·학생 명단, 입장 코드, 알림장 쓰기, 학생 글 승인, 저장 공간을 관리할 수 있어요.</p>' +
+      '<p class="tch-intro">선생님만 들어가는 관리 화면이에요. 반·학생 명단, 입장 코드, 알림장 쓰기, 저장 공간을 관리할 수 있어요.</p>' +
       '<div class="step">' +
       '<div class="step-hd"><span class="step-n">🔒</span><label for="lgPw">선생님 비밀번호</label></div>' +
       '<div class="code-row">' +
@@ -2475,11 +2590,21 @@ create policy diary_media_delete on storage.objects
       const av = role === 'teacher' ? teacherAvatarImg() : avatarImg(r.author_name || '');
       const tag = role === 'teacher' ? '선생님' : (role === 'student' ? '학생' : '학부모');
       const name = r.author_name || tag;
-      return '<div class="reply ' + role + '" data-reply="' + esc(r.id) + '">' +
+      const hearted = !!r.teacher_heart;
+      const heartBadge = (ctx !== 'tch' && hearted) ? '<span class="heart-badge" title="선생님이 눌러 준 하트">선생님 ❤️</span>' : '';
+      let acts = '';
+      if (ctx === 'tch') {
+        const hb = role === 'parent'
+          ? '<button type="button" class="heart-btn' + (hearted ? ' on' : '') + '" data-act="tch-heart" data-reply="' + esc(r.id) + '" aria-pressed="' + (hearted ? 'true' : 'false') + '" aria-label="선생님 하트" title="' + (hearted ? '하트 취소' : '부모님 답장에 하트 누르기') + '">' + (hearted ? '❤️' : '🤍') + '</button>'
+          : '';
+        acts = '<span class="racts">' + hb +
+          '<button type="button" class="lnk danger rdel" data-act="tch-del-reply" data-reply="' + esc(r.id) + '" aria-label="답장 삭제">✕</button></span>';
+      }
+      return '<div class="reply ' + role + '" data-reply="' + esc(r.id) + '" data-heart="' + (hearted ? '1' : '0') + '">' +
         '<span class="rav">' + av + '</span>' +
-        '<div class="rbody"><div class="rmeta"><b>' + esc(name) + '</b><span class="rtag">' + tag + '</span><time>' + fmtShort(r.created_at) + '</time></div>' +
+        '<div class="rbody"><div class="rmeta"><b>' + esc(name) + '</b><span class="rtag">' + tag + '</span><time>' + fmtShort(r.created_at) + '</time>' + heartBadge + '</div>' +
         '<p>' + esc(r.body) + '</p></div>' +
-        (ctx === 'tch' ? '<button type="button" class="lnk danger rdel" data-act="tch-del-reply" data-reply="' + esc(r.id) + '" aria-label="답장 삭제">✕</button>' : '') +
+        acts +
         '</div>';
     }).join('');
   }
@@ -2487,16 +2612,10 @@ create policy diary_media_delete on storage.objects
   async function familyPostHtml(p, role) {
     const isParent = role === 'parent';
     const ar = p.author_role === 'student' ? 'student' : 'teacher';
-    const pending = isPending(p);
     const media = await mediaHtml(p.media);
     const who = p.author_name || (ar === 'teacher' ? '선생님' : '');
-    const badge = pending
-      ? '<span class="pub-chip wait">⏳ 선생님 확인 대기</span>'
-      : '';
     let foot = '';
-    if (pending) {
-      foot = '<div class="pending-note">⏳ 선생님 확인 후 부모님께 보여요! 선생님이 <b>승인</b>하면 부모님 화면에 나타나요.</div>';
-    } else if (isParent) {
+    if (isParent) {
       foot = p.seen_at
         ? '<button type="button" class="seen-btn on" data-act="fam-seen" data-post="' + esc(p.id) + '" data-on="0">✅ 확인했어요</button>' +
           '<span class="seen-at">' + fmtShort(p.seen_at) + ' 확인 · <button type="button" class="lnk" data-act="fam-seen" data-post="' + esc(p.id) + '" data-on="0">취소</button></span>'
@@ -2507,18 +2626,17 @@ create policy diary_media_delete on storage.objects
         ? '<span class="seen-ok">✅ 부모님 확인함 · ' + fmtShort(p.seen_at) + '</span>'
         : '<span class="seen-wait">🕒 부모님 확인 전</span>';
     }
-    const replies = (!pending) ? replyListHtml(p, 'fam') : '';
-    const replyBox = pending ? '' :
+    const replies = replyListHtml(p, 'fam');
+    const replyBox =
       '<div class="replybox">' +
       '<input type="text" id="freply-' + esc(p.id) + '" data-reply-input="' + esc(p.id) + '" placeholder="' + (isParent ? '선생님께 답장을 남겨 보세요' : '한마디 남겨 보세요') + '" maxlength="500" autocomplete="off" aria-label="답장 내용">' +
       '<button type="button" class="mint" data-act="fam-reply-send" data-post="' + esc(p.id) + '">등록</button>' +
       '</div>';
 
-    return '<article class="post' + (pending ? ' pending' : '') + '" data-post="' + esc(p.id) + '" data-status="' + esc(p.status || 'approved') + '">' +
+    return '<article class="post" data-post="' + esc(p.id) + '" data-status="approved">' +
       '<header class="post-hd">' +
       '<span class="avatar ' + ar + '">' + (ar === 'teacher' ? teacherAvatarImg() : avatarImg(who)) + '</span>' +
       '<div class="who"><b>' + (ar === 'teacher' ? esc(who) : gradeNameHtml(who)) + '</b><span class="tag">' + (ar === 'teacher' ? '선생님 알림장' : '학생 작품') + '</span></div>' +
-      badge +
       '<time>' + fmtWhen(p.created_at) + '</time>' +
       '</header>' +
       (p.body ? '<div class="post-body">' + textToHtml(p.body) + '</div>' : '') +
@@ -2534,11 +2652,8 @@ create policy diary_media_delete on storage.objects
     if (!f) return '';
     const isParent = f.role === 'parent';
     const posts = f.posts || [];
-    const shown = isParent ? posts.filter(isApproved) : posts;
-    const approved = shown.filter(isApproved);
-    const pendingN = shown.filter(isPending).length;
-    const seenCount = approved.filter((p) => p.seen_at).length;
-    const replyCount = approved.reduce((a, p) => a + ((p.replies && p.replies.length) || 0), 0);
+    const seenCount = posts.filter((p) => p.seen_at).length;
+    const replyCount = posts.reduce((a, p) => a + ((p.replies && p.replies.length) || 0), 0);
     const d = App.draft.fam;
 
     const header = '<section class="fam-hd">' +
@@ -2553,7 +2668,7 @@ create policy diary_media_delete on storage.objects
       '</section>';
 
     const stats = '<section class="fam-stats">' +
-      '<div class="stat"><span class="ico mint">📒</span><div><b>' + approved.length + '</b><span class="lb">받은 알림장</span></div></div>' +
+      '<div class="stat"><span class="ico mint">📒</span><div><b>' + posts.length + '</b><span class="lb">받은 알림장</span></div></div>' +
       '<div class="stat"><span class="ico apricot">✅</span><div><b>' + seenCount + '</b><span class="lb">확인했어요</span></div></div>' +
       '<div class="stat"><span class="ico sky">💬</span><div><b>' + replyCount + '</b><span class="lb">나눈 답장</span></div></div>' +
       '</section>';
@@ -2562,32 +2677,30 @@ create policy diary_media_delete on storage.objects
     if (!isParent) {
       compose = '<section class="compose">' +
         '<h2>🎨 오늘의 작품 올리기</h2>' +
-        '<p class="hint">수업에서 만든 그림(사진)이나 영상(MP4·WebM)을 올려 보세요. 선생님이 확인하면 부모님께 보여요!</p>' +
+        '<p class="hint">수업에서 만든 그림(사진)이나 영상, 과제 파일(한글·PDF·PPT·엔트리·스크래치·압축 등)을 올려 보세요. <b>올리면 바로 부모님 알림장에서도 볼 수 있어요!</b></p>' +
         '<textarea class="ta" id="famText" placeholder="오늘 무엇을 만들었나요?">' + esc(App.draftText.fam || '') + '</textarea>' +
         '<div class="attach-row">' +
         '<button type="button" class="att-btn" data-act="fam-photo-btn">📷 사진 담기 <small id="famPhotoCnt">' + d.photos.length + '/' + MAX_PHOTOS + '</small></button>' +
         '<button type="button" class="att-btn" data-act="fam-video-btn">🎬 영상 담기 <small id="famVideoCnt">' + (d.video ? '1/1' : '0/1 · 15MB 이하') + '</small></button>' +
+        '<button type="button" class="att-btn" data-act="fam-file-btn">📎 파일 담기 <small id="famFileCnt">' + d.files.length + '/' + MAX_FILES + ' · 15MB 이하</small></button>' +
         '</div>' +
         '<input type="file" id="famPhotoInput" accept="image/*" multiple hidden>' +
         '<input type="file" id="famVideoInput" accept="video/mp4,video/webm,video/*" hidden>' +
+        '<input type="file" id="famFileInput" accept="' + FILE_ACCEPT + '" multiple hidden>' +
         '<div id="famPreviews">' + draftPreviewHtml('fam') + '</div>' +
         '<div class="compose-foot"><button type="button" class="big-btn" data-act="fam-post-submit">알림장에 올리기</button></div>' +
         '</section>';
     }
 
     const postHtml = [];
-    for (const p of shown) postHtml.push(await familyPostHtml(p, f.role));
+    for (const p of posts) postHtml.push(await familyPostHtml(p, f.role));
 
-    const pendingHint = (!isParent && pendingN)
-      ? '<div class="pending-note">⏳ 선생님 확인을 기다리는 글이 <b>' + pendingN + '건</b> 있어요. 선생님이 승인하면 부모님 화면에 보여요.</div>'
-      : '';
-
-    const timeline = '<div class="tl-hd"><h2>📒 알림장</h2><span class="cnt">' + shown.length + '건</span></div>' +
+    const timeline = '<div class="tl-hd"><h2>📒 알림장</h2><span class="cnt">' + posts.length + '건</span></div>' +
       (postHtml.length
         ? '<div class="tl">' + postHtml.join('') + '</div>'
         : '<div class="empty" style="margin-top:12px"><div class="empty-ico">' + NOTE_ICON_IMG + '</div><b>아직 알림장이 없어요</b><p>' + (isParent ? '선생님이 알림장을 남기면 여기에 보여요.' : '위에서 오늘의 작품을 올려 보세요!') + '</p></div>');
 
-    return '<div class="fam-wrap">' + header + stats + compose + pendingHint + timeline + '</div>';
+    return '<div class="fam-wrap">' + header + stats + compose + timeline + '</div>';
   }
 
   /* ── 선생님 화면 ──────────────────────────────────────── */
@@ -2602,11 +2715,9 @@ create policy diary_media_delete on storage.objects
   }
   function studentStats(sid) {
     const posts = App.tch.posts.filter((p) => p.student_id === sid);
-    const approved = posts.filter(isApproved);
-    const pending = posts.length - approved.length;
-    const unseen = approved.filter((p) => !p.seen_at).length;
+    const unseen = posts.filter((p) => !p.seen_at).length;
     const newReplies = App.tch.replies.filter((r) => r.student_id === sid && r.author_role === 'parent' && !r.read_by_teacher).length;
-    return { posts: posts.length, approved: approved.length, pending: pending, unseen: unseen, newReplies: newReplies };
+    return { posts: posts.length, unseen: unseen, newReplies: newReplies };
   }
   function repliesForPost(postId) {
     return App.tch.replies.filter((r) => r.post_id === postId).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
@@ -2617,10 +2728,9 @@ create policy diary_media_delete on storage.objects
 
   function stuBtnHtml(s) {
     const st = studentStats(s.id);
-    return '<button type="button" class="stu' + (s.id === App.tStudentId && !App.tFilterPending ? ' on' : '') + '" data-act="tch-student" data-student="' + esc(s.id) + '">' +
+    return '<button type="button" class="stu' + (s.id === App.tStudentId ? ' on' : '') + '" data-act="tch-student" data-student="' + esc(s.id) + '">' +
       '<span class="stu-av">' + avatarImg(s.name) + '</span><span class="stu-name">' + gradeNameHtml(s.name) + '</span>' +
       '<span class="badges">' +
-      (st.pending ? '<em class="b pending">⏳ 대기 ' + st.pending + '</em>' : '') +
       (st.unseen ? '<em class="b unseen">미확인 ' + st.unseen + '</em>' : '') +
       (st.newReplies ? '<em class="b reply">새 답장 ' + st.newReplies + '</em>' : '') +
       '</span></button>';
@@ -2628,64 +2738,34 @@ create policy diary_media_delete on storage.objects
 
   async function tchPostHtml(p, selName) {
     const ar = p.author_role === 'student' ? 'student' : 'teacher';
-    const pending = isPending(p);
     const media = await mediaHtml(p.media);
     const who = p.author_name || (ar === 'teacher' ? (App.tch.name || '하니쌤') : (selName || '학생'));
     const replies = replyListHtml(postWithReplies(p), 'tch');
-    const replyBox = pending ? '' :
+    const replyBox =
       '<div class="replybox">' +
       '<input type="text" id="treply-' + esc(p.id) + '" data-reply-input="' + esc(p.id) + '" data-ctx="tch" placeholder="선생님 답장 남기기" maxlength="500" autocomplete="off" aria-label="선생님 답장">' +
       '<button type="button" class="mint" data-act="tch-reply-send" data-post="' + esc(p.id) + '">등록</button>' +
       '</div>';
+    const foot = '<div class="post-foot">' +
+      '<span class="pub-chip">✅ 부모님께 공개됨</span>' +
+      (p.seen_at
+        ? '<span class="seen-ok">✅ 확인함 · ' + fmtShort(p.seen_at) + '</span>'
+        : '<span class="seen-wait">⏳ 확인 전</span>') +
+      '<span style="flex:1 1 auto"></span>' +
+      '<button type="button" class="lnk danger" data-act="tch-del-post" data-post="' + esc(p.id) + '">🗑 삭제</button>' +
+      '</div>';
 
-    let banner = '';
-    let foot = '';
-    if (pending) {
-      banner = '<div class="pending-bar"><span>⏳ 학생이 올린 글 · <b>선생님 확인 대기</b> — 아직 부모님께 보이지 않아요</span>' +
-        '<span class="pb-btns">' +
-        '<button type="button" class="mini-btn mint sm" data-act="tch-approve" data-post="' + esc(p.id) + '">✅ 부모님께 공개(승인)</button>' +
-        '<button type="button" class="mini-btn danger sm" data-act="tch-del-post" data-post="' + esc(p.id) + '">🗑 삭제(반려)</button>' +
-        '</span></div>';
-    } else {
-      foot = '<div class="post-foot">' +
-        '<span class="pub-chip">✅ 부모님께 공개됨</span>' +
-        (p.seen_at
-          ? '<span class="seen-ok">✅ 확인함 · ' + fmtShort(p.seen_at) + '</span>'
-          : '<span class="seen-wait">⏳ 확인 전</span>') +
-        '<span style="flex:1 1 auto"></span>' +
-        '<button type="button" class="lnk danger" data-act="tch-del-post" data-post="' + esc(p.id) + '">🗑 삭제</button>' +
-        '</div>';
-    }
-
-    return '<article class="post' + (pending ? ' pending' : '') + '" data-post="' + esc(p.id) + '" data-status="' + esc(p.status || 'approved') + '">' +
+    return '<article class="post" data-post="' + esc(p.id) + '" data-status="approved">' +
       '<header class="post-hd">' +
       '<span class="avatar ' + ar + '">' + (ar === 'teacher' ? teacherAvatarImg() : avatarImg(who)) + '</span>' +
-      '<div class="who"><b>' + (ar === 'teacher' ? esc(who) : gradeNameHtml(who)) + '</b><span class="tag">' + (ar === 'teacher' ? '선생님 알림장' : '학생 작품 (승인 필요)') + '</span></div>' +
-      (pending ? '<span class="pub-chip wait">⏳ 승인 대기</span>' : '') +
+      '<div class="who"><b>' + (ar === 'teacher' ? esc(who) : gradeNameHtml(who)) + '</b><span class="tag">' + (ar === 'teacher' ? '선생님 알림장' : '학생 작품') + '</span></div>' +
       '<time>' + fmtWhen(p.created_at) + '</time>' +
       '</header>' +
-      banner +
       (p.body ? '<div class="post-body">' + textToHtml(p.body) + '</div>' : '') +
       media + foot +
       (replies ? '<div class="replies">' + replies + '</div>' : '') +
       replyBox +
       '</article>';
-  }
-
-  async function pendingReviewHtml(clsId) {
-    const posts = App.tch.posts.filter((p) => p.class_id === clsId && isPending(p));
-    const cards = [];
-    for (const p of posts) {
-      const st = App.tch.students.find((s) => s.id === p.student_id) || { name: '' };
-      cards.push(await tchPostHtml(p, st.name));
-    }
-    return '<section class="stu-hd"><span class="sh-av">' + NOTE_ICON_IMG + '</span>' +
-      '<div><h2>승인 대기 모아보기</h2><div class="meta">' + esc(classNameOf(clsId)) + ' · 학생이 올린 글 ' + posts.length + '건이 선생님 승인을 기다려요</div></div>' +
-      (posts.length ? '<button type="button" class="mini-btn mint" data-act="tch-approve-all" data-class="' + esc(clsId) + '">✅ 대기 ' + posts.length + '건 모두 승인</button>' : '') +
-      '</section>' +
-      (cards.length
-        ? '<div class="tl">' + cards.join('') + '</div>'
-        : '<div class="empty"><div class="empty-ico">' + NOTE_ICON_IMG + '</div><b>승인 대기 글이 없어요</b><p>학생이 새 작품을 올리면 여기에 모여요.</p></div>');
   }
 
   function renderTeacherHtml(className, students, sel, shownStudents) {
@@ -2710,9 +2790,7 @@ create policy diary_media_delete on storage.objects
     }
 
     let mainInner = '';
-    if (App.tFilterPending) {
-      mainInner = '<div id="tchPendingWrap"></div>';
-    } else if (!sel) {
+    if (!sel) {
       mainInner = '<div class="empty"><div class="empty-ico">' + NOTE_ICON_IMG + '</div><b>학생을 선택해 주세요</b><p>왼쪽 목록에서 학생을 누르면 알림장 타임라인이 열려요.</p></div>';
     } else {
       const st = studentStats(sel.id);
@@ -2721,7 +2799,7 @@ create policy diary_media_delete on storage.objects
 
       const header = '<section class="stu-hd">' +
         '<span class="sh-av">' + avatarImg(sel.name) + '</span>' +
-        '<div><h2>' + gradeNameHtml(sel.name) + '</h2><div class="meta">' + esc(className) + ' · 알림장 ' + st.posts + ' · 공개 ' + st.approved + ' · 승인 대기 ' + st.pending + ' · 미확인 ' + st.unseen + ' · 새 답장 ' + st.newReplies + '</div></div>' +
+        '<div><h2>' + gradeNameHtml(sel.name) + '</h2><div class="meta">' + esc(className) + ' · 알림장 ' + st.posts + ' · 미확인 ' + st.unseen + ' · 새 답장 ' + st.newReplies + '</div></div>' +
         '<span class="code-pill">입장 코드 <b>' + esc(sel.code) + '</b><button type="button" class="lnk" data-act="copy-code" data-code="' + esc(sel.code) + '">복사</button></span>' +
         '</section>';
 
@@ -2736,9 +2814,11 @@ create policy diary_media_delete on storage.objects
         '<div class="attach-row">' +
         '<button type="button" class="att-btn" data-act="tch-photo-btn">📷 사진 담기 <small id="tchPhotoCnt">' + d.photos.length + '/' + MAX_PHOTOS + '</small></button>' +
         '<button type="button" class="att-btn" data-act="tch-video-btn">🎬 영상 담기 <small id="tchVideoCnt">' + (d.video ? '1/1' : '0/1 · 15MB 이하') + '</small></button>' +
+        '<button type="button" class="att-btn" data-act="tch-file-btn">📎 파일 담기 <small id="tchFileCnt">' + d.files.length + '/' + MAX_FILES + ' · 15MB 이하</small></button>' +
         '</div>' +
         '<input type="file" id="tchPhotoInput" accept="image/*" multiple hidden>' +
         '<input type="file" id="tchVideoInput" accept="video/mp4,video/webm,video/*" hidden>' +
+        '<input type="file" id="tchFileInput" accept="' + FILE_ACCEPT + '" multiple hidden>' +
         '<div id="tchPreviews">' + draftPreviewHtml('tch') + '</div>' +
         '<div class="compose-foot"><button type="button" class="big-btn alt" data-act="tch-post-submit">알림장 보내기</button></div>' +
         '</section>';
@@ -2748,13 +2828,11 @@ create policy diary_media_delete on storage.objects
         '<div class="tl" id="tchTl"></div>';
     }
 
-    const pendingCount = t.posts.filter((p) => p.class_id === App.tClassId && isPending(p)).length;
     return '<div class="tch-wrap">' + bar +
       '<div class="tch-grid">' +
       '<aside class="tch-side">' +
       '<div class="side-hd"><h3>👩‍🏫 학생 목록</h3><span class="cnt">' + students.length + '명</span></div>' +
       '<input class="search" id="tchSearch" type="search" placeholder="🔍 이름 검색" value="' + esc(App.tSearch) + '" autocomplete="off" aria-label="학생 이름 검색">' +
-      '<button type="button" class="ctab pending-tab' + (App.tFilterPending ? ' on' : '') + '" data-act="tch-toggle-pending">⏳ 승인 대기 모아보기 <i>' + pendingCount + '</i></button>' +
       '<div class="stu-list" id="stuList">' +
       (shownStudents.length
         ? shownStudents.map(stuBtnHtml).join('')
@@ -2764,8 +2842,6 @@ create policy diary_media_delete on storage.objects
       '<section class="tch-main" id="tchMain">' + mainInner + '</section>' +
       '</div></div>';
   }
-
-  let pendingTlCache = null;
 
   async function renderTeacherFull() {
     const t = App.tch;
@@ -2783,21 +2859,16 @@ create policy diary_media_delete on storage.objects
     // 비동기 카드 채우기
     const holder = document.createElement('div');
     holder.innerHTML = html;
-    if (classes.length) {
-      if (App.tFilterPending) {
-        const wrap = holder.querySelector('#tchPendingWrap');
-        if (wrap) wrap.innerHTML = await pendingReviewHtml(App.tClassId);
-      } else if (sel) {
-        const tl = holder.querySelector('#tchTl');
-        if (tl) {
-          const posts = t.posts.filter((p) => p.student_id === sel.id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-          if (!posts.length) {
-            tl.outerHTML = '<div class="empty"><div class="empty-ico">' + NOTE_ICON_IMG + '</div><b>아직 알림장이 없어요</b><p>위에서 ' + esc(sel.name) + '에게 첫 알림장을 써 보세요.</p></div>';
-          } else {
-            const cards = [];
-            for (const p of posts) cards.push(await tchPostHtml(p, sel.name));
-            tl.innerHTML = cards.join('');
-          }
+    if (classes.length && sel) {
+      const tl = holder.querySelector('#tchTl');
+      if (tl) {
+        const posts = t.posts.filter((p) => p.student_id === sel.id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+        if (!posts.length) {
+          tl.outerHTML = '<div class="empty"><div class="empty-ico">' + NOTE_ICON_IMG + '</div><b>아직 알림장이 없어요</b><p>위에서 ' + esc(sel.name) + '에게 첫 알림장을 써 보세요.</p></div>';
+        } else {
+          const cards = [];
+          for (const p of posts) cards.push(await tchPostHtml(p, sel.name));
+          tl.innerHTML = cards.join('');
         }
       }
     }
@@ -2851,8 +2922,8 @@ create policy diary_media_delete on storage.objects
     App.fam = null; App.teacherPw = null; App.tch = null;
     App.loginCode = ''; App.loginName = ''; App.loginPickId = ''; App.loginDupes = []; App.loginDupesFor = ''; App.loginRole = 'parent';
     App.loginStudents = null; App.loginStudentsClassId = '';
-    App.view = 'login'; App.view = 'login';
-    App.tFilterPending = false; App.tSearch = ''; App.tClassId = ''; App.tStudentId = '';
+    App.view = 'login';
+    App.tSearch = ''; App.tClassId = ''; App.tStudentId = '';
     clearDraft('fam'); clearDraft('tch');
     App.draftText = { fam: '', tch: '' };
   }
@@ -2958,7 +3029,7 @@ create policy diary_media_delete on storage.objects
         return;
       }
       App.teacherPw = pw; App.view = 'teacher';
-      App.tClassId = ''; App.tStudentId = ''; App.tSearch = ''; App.tRecip = 'one'; App.tFilterPending = false;
+      App.tClassId = ''; App.tStudentId = ''; App.tSearch = ''; App.tRecip = 'one';
       await loadTeacher();
       await render();
       window.scrollTo(0, 0);
@@ -3010,14 +3081,14 @@ create policy diary_media_delete on storage.objects
     if (!f) return;
     const body = ((document.getElementById('famText') || {}).value || App.draftText.fam || '').trim();
     const d = App.draft.fam;
-    if (!body && !d.photos.length && !d.video) { toast('글을 쓰거나 사진·영상을 담아 주세요.', 'warn'); return; }
+    if (!body && !d.photos.length && !d.video && !d.files.length) { toast('글을 쓰거나 사진·영상·파일을 담아 주세요.', 'warn'); return; }
     btn.disabled = true; const old = btn.textContent; btn.textContent = '올리는 중…';
     try {
       const media = await uploadDraft('fam');
       const res = await Backend.studentAddPost(f.student.id, f.code, body, media);
       if (!res || !res.ok) { toast('올리지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'warn'); btn.disabled = false; btn.textContent = old; return; }
       clearDraft('fam'); App.draftText.fam = '';
-      toast('알림장에 올렸어요! 선생님이 확인하면 부모님께 보여요 ⏳', 'ok', 3600);
+      toast('알림장에 올렸어요! 바로 부모님 알림장에서도 볼 수 있어요 🎉', 'ok', 3600);
       await refreshFamily();
     } catch (e) {
       console.error(e);
@@ -3036,9 +3107,9 @@ create policy diary_media_delete on storage.objects
     App.tch = {
       name: (d.settings && d.settings.teacher_name) || '하니쌤',
       classes: d.classes || [], students: d.students || [],
-      posts: (d.posts || []).map((p) => Object.assign({}, p, { status: p.status || 'approved', media: p.media || [] })),
-      replies: d.replies || [],
-      usage: d.usage || { bytes: 0, images: 0, videos: 0, files: 0 }
+      posts: (d.posts || []).map((p) => Object.assign({}, p, { status: 'approved', media: p.media || [] })),
+      replies: (d.replies || []).map((r) => Object.assign({}, r, { teacher_heart: !!r.teacher_heart })),
+      usage: d.usage || { bytes: 0, images: 0, videos: 0, docs: 0, files: 0 }
     };
     if (!App.tch.classes.some((c) => c.id === App.tClassId)) App.tClassId = App.tch.classes.length ? App.tch.classes[0].id : '';
     const cs = studentsOfClass(App.tClassId);
@@ -3051,7 +3122,6 @@ create policy diary_media_delete on storage.objects
 
   async function selectTeacherStudent(sid) {
     App.tStudentId = sid;
-    App.tFilterPending = false;
     const stats = studentStats(sid);
     if (stats.newReplies > 0) {
       try { await Backend.tchMarkRead(sid); await loadTeacher(); } catch (e) { console.error(e); }
@@ -3072,30 +3142,34 @@ create policy diary_media_delete on storage.objects
     } catch (e) { console.error(e); toast('연결에 문제가 있어요.', 'warn'); }
   }
 
-  async function doTeacherDeletePost(postId, reject) {
+  async function doTeacherDeletePost(postId) {
     const post = App.tch.posts.find((p) => p.id === postId);
     if (!post) return;
-    const msg = reject
-      ? '이 학생 글을 승인하지 않고 삭제(반려)할까요?\n첨부된 사진·영상도 함께 지워지고 되돌릴 수 없어요.'
-      : '이 알림장과 달린 답장을 함께 지울까요?\n첨부된 사진·영상도 함께 지워지고 되돌릴 수 없어요.';
-    const ok = await uiConfirm({ title: reject ? '학생 글 삭제(반려)' : '알림장 삭제', message: msg, okText: reject ? '삭제(반려)' : '삭제', danger: true });
+    const msg = '이 알림장과 달린 답장을 함께 지울까요?\n첨부된 사진·영상·파일도 함께 지워지고 되돌릴 수 없어요.';
+    const ok = await uiConfirm({ title: '알림장 삭제', message: msg, okText: '삭제', danger: true });
     if (!ok) return;
     try {
       await removeMediaItems(post.media || []);
       const res = await Backend.tchDeletePosts([postId]);
       if (!res || !res.ok) { toast('삭제하지 못했어요.', 'warn'); return; }
       await loadTeacher(); await refreshSettingsIfOpen(); await render();
-      toast(reject ? '승인하지 않고 삭제했어요' : '알림장을 삭제했어요', 'ok');
+      toast('알림장을 삭제했어요', 'ok');
     } catch (e) { console.error(e); toast('연결에 문제가 있어요.', 'warn'); }
   }
 
-  async function doTeacherApprove(ids) {
-    if (!ids.length) return;
+  async function doTeacherToggleHeart(replyId) {
+    if (!replyId) return;
     try {
-      const res = await Backend.tchSetPostStatus(ids, 'approved');
-      if (!res || !res.ok) { toast('승인하지 못했어요. 다시 시도해 주세요.', 'warn'); return; }
-      await loadTeacher(); await refreshSettingsIfOpen(); await render();
-      toast(ids.length + '건을 부모님께 공개했어요 ✅', 'ok');
+      const res = await Backend.tchToggleReplyHeart(replyId);
+      if (!res || !res.ok) {
+        if (res && res.error === 'not_ready') toast('선생님께서 SQL 패치(v2)를 한 번 실행하면 부모님 답장에 하트를 누를 수 있어요.', 'warn', 4200);
+        else if (res && res.error === 'pw') toast('선생님 비밀번호가 맞지 않아요.', 'warn');
+        else toast('하트를 바꾸지 못했어요. 다시 시도해 주세요.', 'warn');
+        return;
+      }
+      const rp = (App.tch.replies || []).find((r) => r.id === replyId);
+      if (rp) rp.teacher_heart = !!res.teacher_heart;
+      await render();
     } catch (e) { console.error(e); toast('연결에 문제가 있어요.', 'warn'); }
   }
 
@@ -3115,7 +3189,7 @@ create policy diary_media_delete on storage.objects
     if (!t) return;
     const body = ((document.getElementById('tchText') || {}).value || App.draftText.tch || '').trim();
     const d = App.draft.tch;
-    if (!body && !d.photos.length && !d.video) { toast('글을 쓰거나 사진·영상을 담아 주세요.', 'warn'); return; }
+    if (!body && !d.photos.length && !d.video && !d.files.length) { toast('글을 쓰거나 사진·영상·파일을 담아 주세요.', 'warn'); return; }
     const ids = App.tRecip === 'all'
       ? studentsOfClass(App.tClassId).map((s) => s.id)
       : [App.tStudentId].filter(Boolean);
@@ -3208,10 +3282,11 @@ create policy diary_media_delete on storage.objects
       '<div class="sql-btns">' +
       '<button type="button" class="big-btn" data-act="st-sql-copy">📋 setup.sql 전체 복사</button>' +
       '<a class="ghost-btn" href="setup.sql" download="setup.sql">⬇️ setup.sql 파일 내려받기</a>' +
+      '<a class="ghost-btn" href="patch_v2_no_approve_files_heart.sql" download="patch_v2_no_approve_files_heart.sql">💗 v2 패치 SQL 내려받기</a>' +
       '<a class="ghost-btn" href="patch_change_code.sql" download="patch_change_code.sql">🔒 코드 변경 패치 SQL 내려받기</a>' +
       '</div>' +
-      '<p class="note">이미 전에 setup.sql을 실행해 서버를 쓰고 있다면 위의 <b>🔒 코드 변경 패치 SQL</b>만 한 번 더 Run 하면 학생·학부모가 직접 입장 코드를 바꿀 수 있어요. (패치 전에는 코드 변경 창에 안내가 뜨고 다른 기능은 그대로 동작해요)</p>' +
-      '<p class="note">안전해요 — 기존 <b>padlet_*</b>·<b>classroom_rosters</b> 표는 건드리지 않고, 새 표 이름은 모두 <b>diary_</b>로 시작해요. 표 5개는 RLS로 직접 읽기를 막아 두고, 입장 코드를 확인하는 함수로만 내 알림장을 돌려줘요. 학생 글이 올라오면 서버에서 무조건 <b>승인 대기(pending)</b>로 저장되고, 선생님이 승인해야 부모님께 보여요. 다시 실행해도 오류 없이 안전합니다.</p>' +
+      '<p class="note">이미 전에 setup.sql을 실행해 서버를 쓰고 있다면 <b>💗 v2 패치 SQL</b>만 한 번 더 Run 하면 돼요. (학생 글 즉시 공개 · 일반 파일 업로드 · 부모님 답장 선생님 하트) — 코드 변경 기능도 v2 패치에 함께 들어 있어요.</p>' +
+      '<p class="note">안전해요 — 기존 <b>padlet_*</b>·<b>classroom_rosters</b> 표는 건드리지 않고, 새 표 이름은 모두 <b>diary_</b>로 시작해요. 표 5개는 RLS로 직접 읽기를 막아 두고, 입장 코드를 확인하는 함수로만 내 알림장을 돌려줘요. 학생이 올리는 글·사진·영상·파일은 <b>올리자마자 바로 부모님께 공개</b>되고, 다시 실행해도 오류 없이 안전합니다.</p>' +
       '<details class="sql-view"><summary>setup.sql 내용 미리 보기 (' + sql.length.toLocaleString() + '자)</summary>' +
       '<textarea readonly id="sqlPreview" rows="12">' + esc(sql) + '</textarea></details>' +
       '</div>';
@@ -3346,18 +3421,18 @@ create policy diary_media_delete on storage.objects
 
   function panelStorage() {
     if (!App.tch) return '';
-    const u = App.tch.usage || { bytes: 0, images: 0, videos: 0, files: 0 };
+    const u = App.tch.usage || { bytes: 0, images: 0, videos: 0, docs: 0, files: 0 };
     const pct = Math.max(0, Math.min(100, (u.bytes / STORAGE_LIMIT) * 100));
     const b = App.st.bulk;
     const classes = App.tch.classes || [];
     const tg = bulkTargets();
     return SQL_HEAD +
       '<h3>💾 저장 공간 관리</h3>' +
-      '<p class="note">Supabase 무료 플랜은 저장소 <b>1GB</b>예요. 사진은 최대 1280px로 자동 압축되고 영상은 1개 15MB까지만 올라가요.</p>' +
+      '<p class="note">Supabase 무료 플랜은 저장소 <b>1GB</b>예요. 사진은 최대 1280px로 자동 압축되고, 영상·일반 파일은 1개 15MB까지만 올라가요.</p>' +
       '<div class="usage-card">' +
       '<div class="usage-top"><b>총 첨부 용량</b><span>' + fmtSize(u.bytes) + ' <i>/ 1 GB · ' + pct.toFixed(1) + '%</i></span></div>' +
       '<div class="usage-bar"><i style="width:' + pct.toFixed(2) + '%"></i></div>' +
-      '<div class="usage-stats"><span>🖼 사진 ' + u.images + '장</span><span>🎬 영상 ' + u.videos + '개</span><span>📎 전체 ' + u.files + '개</span></div>' +
+      '<div class="usage-stats"><span>🖼 사진 ' + u.images + '장</span><span>🎬 영상 ' + u.videos + '개</span><span>📄 파일 ' + (u.docs || 0) + '개</span><span>📎 전체 ' + u.files + '개</span></div>' +
       '</div>' +
       '<div class="danger-zone">' +
       '<div class="sub-hd">🧹 오래된 영상·게시물 정리 <span>2번 확인 후 삭제</span></div>' +
@@ -3836,28 +3911,23 @@ create policy diary_media_delete on storage.objects
       case 'fam-reply-send': await doFamilyReply(el.dataset.post); break;
       case 'fam-photo-btn': { const i = document.getElementById('famPhotoInput'); if (i) i.click(); break; }
       case 'fam-video-btn': { const i = document.getElementById('famVideoInput'); if (i) i.click(); break; }
+      case 'fam-file-btn': { const i = document.getElementById('famFileInput'); if (i) i.click(); break; }
       case 'fam-pv-del': removeDraftItem('fam', el.dataset.kind, Number(el.dataset.i)); break;
       case 'fam-post-submit': await doFamilySubmitPost(el); break;
 
       /* 선생님 */
       case 'tch-logout': logout(); await showLogin(); break;
-      case 'tch-class': App.tClassId = el.dataset.class || ''; App.tStudentId = ''; App.tFilterPending = false; await loadTeacher(); await render(); break;
+      case 'tch-class': App.tClassId = el.dataset.class || ''; App.tStudentId = ''; await loadTeacher(); await render(); break;
       case 'tch-student': await selectTeacherStudent(el.dataset.student); break;
-      case 'tch-toggle-pending': App.tFilterPending = !App.tFilterPending; await render(); break;
       case 'tch-recip': App.tRecip = el.dataset.recip === 'all' ? 'all' : 'one'; await render(); break;
       case 'tch-photo-btn': { const i = document.getElementById('tchPhotoInput'); if (i) i.click(); break; }
       case 'tch-video-btn': { const i = document.getElementById('tchVideoInput'); if (i) i.click(); break; }
+      case 'tch-file-btn': { const i = document.getElementById('tchFileInput'); if (i) i.click(); break; }
       case 'tch-pv-del': removeDraftItem('tch', el.dataset.kind, Number(el.dataset.i)); break;
       case 'tch-post-submit': await doTeacherSubmitPost(el); break;
       case 'tch-reply-send': await doTeacherReply(el.dataset.post); break;
-      case 'tch-approve': await doTeacherApprove([el.dataset.post]); break;
-      case 'tch-approve-all': {
-        const cid = el.dataset.class || App.tClassId;
-        const ids = App.tch.posts.filter((p) => p.class_id === cid && isPending(p)).map((p) => p.id);
-        if (ids.length) await doTeacherApprove(ids);
-        break;
-      }
-      case 'tch-del-post': await doTeacherDeletePost(el.dataset.post, !!el.closest('.pending-bar')); break;
+      case 'tch-heart': await doTeacherToggleHeart(el.dataset.reply); break;
+      case 'tch-del-post': await doTeacherDeletePost(el.dataset.post); break;
       case 'tch-del-reply': await doTeacherDeleteReply(el.dataset.reply); break;
       case 'copy-code': {
         const ok = await copyText(el.dataset.code || '');
@@ -3909,8 +3979,10 @@ create policy diary_media_delete on storage.objects
     if (t.id === 'lgClass') { App.loginClassId = t.value; App.loginPickId = ''; App.loginDupes = []; App.loginDupesFor = ''; App.loginStudents = null; App.loginStudentsClassId = ''; App.loginCode = ''; await render(); return; }
     if (t.id === 'famPhotoInput') { await handlePhotoFiles('fam', t.files); t.value = ''; return; }
     if (t.id === 'famVideoInput') { handleVideoFile('fam', t.files && t.files[0]); t.value = ''; return; }
+    if (t.id === 'famFileInput') { handleFileFiles('fam', t.files); t.value = ''; return; }
     if (t.id === 'tchPhotoInput') { await handlePhotoFiles('tch', t.files); t.value = ''; return; }
     if (t.id === 'tchVideoInput') { handleVideoFile('tch', t.files && t.files[0]); t.value = ''; return; }
+    if (t.id === 'tchFileInput') { handleFileFiles('tch', t.files); t.value = ''; return; }
     if (t.dataset && t.dataset.change === 'codes-class') { App.st.codesClassId = t.value; App.st.editCodeSid = ''; renderSettingsBody(); return; }
     if (t.dataset && t.dataset.change === 'bulk') { App.st.bulk[t.dataset.key] = t.value; renderSettingsBody(); return; }
   });

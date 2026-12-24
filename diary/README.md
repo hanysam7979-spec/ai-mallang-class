@@ -5,7 +5,7 @@
 말랑컴실(`/`) 및 다른 도구와는 완전히 분리된 독립 페이지이며, 로고를 누르면 `/diary/` 처음으로 돌아갑니다.
 
 - **라이브 주소**: https://hanysam7979-spec.github.io/ai-mallang-class/diary/
-- **파일**: `index.html` (앱 전체 · 단일 파일), `setup.sql` (Supabase 1회 준비), `patch_change_code.sql` (이미 서버를 쓰는 경우 코드 변경 함수만 추가), `verify.py` (Playwright 검증), `images/` (핑크 알림장 노트 아이콘 SVG · 환하게 웃는 아이들 히어로 사진 WebP)
+- **파일**: `index.html` (앱 전체 · 단일 파일), `setup.sql` (Supabase 1회 준비 · v2), `patch_v2_no_approve_files_heart.sql` (**이미 서버를 쓰는 경우 이 패치만 1회 Run** — 즉시 공개·일반 파일·답장 하트), `patch_change_code.sql` (코드 변경 함수만 따로 추가), `verify.py` (Playwright 검증), `images/` (핑크 알림장 노트 아이콘 SVG · 환하게 웃는 아이들 히어로 사진 WebP)
 
 ## 🌸 블러시 핑크 알림장 디자인
 - 배경: 따뜻한 **딸기우유 크림**(`#FFF6F8`) + 아주 연한 **핑크 도트 공책 패턴** + 은은한 로즈·피치 워터컬러 글로우, 구석의 파스텔 별·하트·반짝이
@@ -43,22 +43,22 @@
 
 | 구분 | 할 수 있는 일 |
 |---|---|
-| 🧒 학생 (학생 모드) | 수업 작품 **글 · 사진(최대 4장) · 영상(1개, 15MB 이하)** 올리기. 올린 글은 `⏳ 선생님 확인 대기`. 내 입장 코드 변경(`🔒 코드 변경`) |
-| 👨‍👩‍👧 학부모 (학부모 모드) | 선생님이 **승인한** 알림장 보기, **`확인했어요`** 버튼(취소 가능), **글 답장**(사진·영상 첨부 없음), **`🔒 코드 변경`** |
-| 👩‍🏫 선생님 (비밀번호 기본 `1234`) | 반·학생 명단 관리(학년·반 이름), 입장 코드 관리(인쇄·CSV · **공통 코드 일괄 지정**), 알림장 쓰기(글+사진+영상, 반 전체 가능), **학생 글 승인/삭제(반려)**, 저장 공간 관리, SQL 복사 |
+| 🧒 학생 (학생 모드) | 수업 작품 **글 · 사진(최대 4장) · 영상(1개) · 일반 파일(최대 4개)** 올리기 — 올리면 **바로 부모님께 공개**. 내 입장 코드 변경(`🔒 코드 변경`) |
+| 👨‍👩‍👧 학부모 (학부모 모드) | 우리 아이 알림장 보기(학생 글도 즉시 보임), **`확인했어요`** 버튼(취소 가능), **글 답장**(첨부 없음), 선생님 하트 `❤️` 배지 확인, **`🔒 코드 변경`** |
+| 👩‍🏫 선생님 (비밀번호 기본 `1234`) | 반·학생 명단 관리(학년·반 이름), 입장 코드 관리(인쇄·CSV · **공통 코드 일괄 지정**), 알림장 쓰기(글+사진+영상+일반 파일, 반 전체 가능), 글·답장 삭제, **부모님 답장에 하트(❤️) 토글**, 저장 공간 관리, SQL 복사 |
 
 ## 🔒 내 입장 코드 바꾸기
 - 선생님이 `교사 설정 → 입장 코드`에서 **반 전체 공통 코드**(4~6자리)를 한 번에 지정해 나눠 주면, 학생·학부모가 로그인 후 **`🔒 코드 변경`**으로 자기만의 코드로 바꿀 수 있어요.
 - 모달에서 `현재 입장 코드` + `새 입장 코드(4~6자리)` + `새 코드 확인` → 저장하면 서버/로컬에 바로 반영되고 현재 세션도 새 코드로 갱신돼요. 옛 코드로는 더 이상 로그인할 수 없어요.
 - 서버 함수 `diary_change_code`는 `setup.sql`에 들어 있고, **이미 setup.sql을 실행한 서버에는 `patch_change_code.sql`만 한 번 더 Run** 하면 돼요. (패치 전에는 코드 변경 창에 "선생님께서 코드 변경 기능을 켜시면 사용하실 수 있어요" 안내가 떠요)
 
-### ⏳ 학생 글 승인 흐름
-- **선생님이 쓰는 알림장** → `status = 'approved'` (올리자마자 부모님께 공개)
-- **학생이 올리는 글·사진·영상** → `status = 'pending'` (서버/로컬 모두 강제 · 선생님이 바꿀 수 없음)
-  - 학부모 화면에는 **`approved` 글만** 내려오고 보입니다 (`diary_login(p_role='parent')`).
-  - 학생 화면에는 대기 글도 보이며 `⏳ 선생님 확인 대기` · `선생님 확인 후 부모님께 보여요!` 안내가 붙습니다.
-  - 선생님 화면: 학생 목록의 `⏳ 대기 N` 뱃지, pending 카드 위의 `✅ 부모님께 공개(승인)` · `🗑 삭제(반려)` 버튼, `⏳ 승인 대기 모아보기` 필터(반별, 모두 승인 포함).
-  - 승인 전에는 학부모 `확인했어요`·답장이 불가능합니다(서버에서도 거부).
+### ⚡ v2 — 즉시 공개 · 일반 파일 · 선생님 하트
+- **학생·선생님이 올리는 글·사진·영상·일반 파일** → 모두 `status = 'approved'` 로 저장되어 **올리자마자 부모님 알림장에 보입니다.** (승인 대기·승인 버튼·대기 필터 없음 · 선생님은 `🗑 삭제`만 할 수 있어요)
+- **일반 파일**: `.pdf .hwp .hwpx .doc .docx .ppt .pptx .xls .xlsx .txt .csv .zip .ent .sjr .sb2 .sb3 .html .htm .mp3 .wav .m4a .md .json` — 1개 **15MB 이하**, 최대 4개. 카드에 아이콘·파일명·용량과 `⬇️ 다운로드` 버튼이 보입니다. `.exe/.bat/.sh/.js` 같은 실행 파일은 앱에서 막습니다.
+- **Storage 버킷 `diary-media`**: `allowed_mime_types = null`(한글·엔트리 등 MIME 이 없는 파일 허용) · `file_size_limit = 15728640`(15MB) — 서버에서도 크기를 제한합니다.
+- **선생님 하트 ❤️**: 교사 화면의 **부모님 답장(`author_role='parent'`)** 옆 `🤍/❤️` 버튼으로 켜고 끄며(`diary_toggle_reply_heart(p_pin, p_reply_id)` RPC · 선생님 비밀번호 확인), 학부모·학생 화면에는 `선생님 ❤️` 배지로 보입니다. `diary_replies.teacher_heart boolean not null default false`.
+- **기존 서버**: `patch_v2_no_approve_files_heart.sql` 을 한 번 Run 하면 pending 글이 모두 공개로 바뀌고 하트 컬럼·함수·버킷 설정이 추가됩니다. 패치 전에는 하트 버튼이 “SQL 패치(v2)를 한 번 실행하면…” 안내를 띄우고, 새로 올린 학생 글이 DB에 pending 으로 남을 수 있어요.
+- SQL 파일에는 채팅 복사 시 유실되는 비교 연산자를 쓰지 않고 `is distinct from` 만 씁니다.
 
 ## 로컬 체험 모드 ↔ 서버 연결
 
@@ -80,14 +80,15 @@
   `SECURITY DEFINER` RPC 함수(입장 코드/선생님 비밀번호 확인)로만 데이터를 주고받습니다.
   - 공개 함수: `diary_ping`, `diary_public_classes`, `diary_public_students` (반 이름·학생 이름만)
   - 보안: 표 5개는 **RLS + anon 권한 회수** → anon은 표를 직접 읽지도 쓰지도 못하고,
-- 학생·학부모: `diary_login`(학부모는 approved만 / 학생은 pending 포함), `diary_student_add_post`(강제 pending), `diary_mark_seen`, `diary_add_reply`, `diary_change_code`(본인 코드 변경)
-  - 선생님: `diary_teacher_login`, `diary_teacher_data`, `diary_teacher_upsert_classes`, `diary_teacher_delete_class`, `diary_teacher_upsert_students`, `diary_teacher_delete_student`, `diary_teacher_add_posts`(approved), `diary_teacher_add_reply`, `diary_teacher_delete_posts`, `diary_teacher_delete_reply`, `diary_teacher_set_post_status`, `diary_teacher_set_post_media`, `diary_teacher_mark_read`, `diary_teacher_set_password`
+- 학생·학부모: `diary_login`(답장에 `teacher_heart` 포함 · 모든 글 공개), `diary_student_add_post`(바로 approved), `diary_mark_seen`, `diary_add_reply`, `diary_change_code`(본인 코드 변경)
+  - 선생님: `diary_teacher_login`, `diary_teacher_data`(usage에 `docs` 포함), `diary_teacher_upsert_classes`, `diary_teacher_delete_class`, `diary_teacher_upsert_students`, `diary_teacher_delete_student`, `diary_teacher_add_posts`(approved), `diary_teacher_add_reply`, `diary_teacher_delete_posts`, `diary_teacher_delete_reply`, `diary_teacher_set_post_media`, `diary_teacher_mark_read`, `diary_teacher_set_password`, **`diary_toggle_reply_heart`**(부모님 답장 하트 토글)
 - 선생님 비밀번호는 `pgcrypto` 해시(`crypt`/`gen_salt('bf')`)로 저장, 기본값 `1234` (교사 설정에서 변경)
 
 ## 첨부 보호
-- 사진: 브라우저에서 **최대 폭 1280px · WebP(실패 시 JPEG) 자동 압축** 후 Storage에 업로드
+- 사진: 브라우저에서 **최대 폭 1280px · WebP(실패 시 JPEG) 자동 압축** 후 Storage에 업로드 (최대 4장)
 - 영상: **1개당 15MB 제한** (초과 시 안내 메시지), 1개만 첨부, `playsinline controls` 로 인라인 재생
-- 저장 공간: 교사 설정에서 총 첨부 용량(1GB 기준 진행 바)을 보고, **기간·반·대상(게시물 전체 / 영상만)** 으로 오래된 항목을 **2중 확인** 후 일괄 정리
+- 일반 파일: 확장자 허용 목록 + **1개당 15MB · 최대 4개** (서버 버킷 `file_size_limit` 15MB와 동일)
+- 저장 공간: 교사 설정에서 총 첨부 용량(1GB 기준 진행 바)과 사진·영상·파일 개수를 보고, **기간·반·대상(게시물 전체 / 영상만)** 으로 오래된 항목을 **2중 확인** 후 일괄 정리
 
 ## 검증
 
@@ -96,11 +97,13 @@ python3 diary/verify.py
 ```
 로컬 정적 서버(`127.0.0.1:8841`)로 띄워 로컬 체험 모드 전체 흐름을 검증합니다 —
 (실제 Supabase에 연결돼 있어도 `diary_ping`만 404로 가로채 항상 로컬 모드로 검증하고, 서버 데이터는 건드리지 않아요. 실서버 모드는 응답을 모의한 별도 단계로 확인합니다)
-잘못된 코드 거부, 다른 아이 비노출, 학부모 `확인했어요`·답장(첨부 UI 없음), 학생 사진 압축·영상 15MB 제한·업로드,
-**학생 업로드 → pending → 학부모 비노출 → 선생님 승인 → 학부모 노출**, 선생님 알림장(글+사진+영상)·반 전체·답장·삭제,
+잘못된 코드 거부, 다른 아이 비노출, 학부모 `확인했어요`·답장(첨부 UI 없음), 학생 사진 압축·영상 15MB 제한·일반 파일(허용 확장자·15MB 제한)·업로드,
+**학생 업로드 → 즉시 approved → 학부모 바로 노출 → 파일 카드·다운로드**, 승인 UI 0건(대기 배지·승인 버튼·대기 필터 없음),
+**선생님 부모님 답장 하트 토글(🤍↔❤️) → 학부모·학생 화면 `선생님 ❤️` 배지**, 선생님 알림장(글+사진+영상+일반 파일)·반 전체·답장·삭제,
+**SQL 정적 검증(pglast 구문 · `<>`/`!=` 미포함 · pending 공개 처리 · teacher_heart · `diary_toggle_reply_heart` · 버킷 15MB)**, 실서버 모드(응답 모의) 하트 RPC(`p_pin`)·파일 업로드 경로,
 **학년·반 이름 개별/일괄 등록(3-2 김서윤 · 3-2-5 박지호 · 3-2 이수아 · 3-2 최민준) + CSV·인쇄 반영**,
 **로그인 명단 비노출(이름 칩 0개) · 없는 이름 안내 · 단독 이름 로그인 · 동명이인(3-2 김민수·4-1 김민수) 후보 2명만 표시 → 선택 로그인 · 실서버 모드(응답 모의) 확인**,
 **공통 코드 일괄 지정 → 학부모 코드 변경 → 옛 코드 거부·새 코드 로그인 → 선생님 화면 반영**,
 반/학생 일괄 등록·코드 관리(인쇄·CSV)·저장 공간 일괄 삭제·SQL 복사·비밀번호 변경,
 1920×900 / 1280×720 / 390×844 가로 넘침 0 · 콘솔/페이지 에러 · 깨진 이미지 0 · 말랑컴실 링크 0,
-그리고 `/workspace/downloads/` 스크린샷 3장 저장.
+그리고 `/workspace/downloads/` v2 스크린샷 3장(`교실알림장_v2_선생님.png` · `교실알림장_v2_학부모모바일.png` · `교실알림장_v2_학생글쓰기.png`) 저장.

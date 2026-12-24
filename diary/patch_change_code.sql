@@ -8,6 +8,7 @@
 --  · 학생·학부모가 로그인한 뒤 [🔒 코드 변경] 으로 본인 코드를 바꿀 수 있어요.
 --  · 옛 코드(p_old_code)가 맞을 때만 바뀌고, 새 코드는 4~6자리 숫자만 돼요.
 --  · 기존 표(diary_students)의 code 값만 바꾸며 표 구조는 그대로예요.
+--  ※ 비교 연산자 대신 is distinct from 만 사용합니다.
 -- ══════════════════════════════════════════════════════════════
 
 -- 9-5) 학생·학부모가 본인 입장 코드 바꾸기 (예전 코드가 맞을 때만 · 새 코드는 4~6자리 숫자)
@@ -18,11 +19,11 @@ language plpgsql security definer set search_path = public, extensions, pg_temp 
 declare
   v_student public.diary_students%rowtype;
 begin
-  if coalesce(p_new_code, '') !~ '^[0-9]{4,6}$' then
+  if not (coalesce(p_new_code, '') ~ '^[0-9]{4,6}$') then
     return jsonb_build_object('ok', false, 'error', 'format');
   end if;
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_old_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_old_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
   update public.diary_students set code = p_new_code

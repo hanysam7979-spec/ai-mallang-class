@@ -1,25 +1,27 @@
 -- ══════════════════════════════════════════════════════════════
---  📒 하니쌤 교실 알림장 (/diary/) · Supabase 준비 SQL
+--  📒 하니쌤 교실 알림장 (/diary/) · Supabase 준비 SQL (v2)
 --
 --  사용법: Supabase → SQL Editor → New query 에 이 파일 전체를
 --          붙여넣고 [Run] 한 번만 누르세요. (다시 실행해도 안전)
 --
 --  · 표 5개 : diary_classes / diary_students / diary_posts /
 --             diary_replies / diary_settings
---  · Storage 버킷 1개 : diary-media (사진·영상)
+--  · Storage 버킷 1개 : diary-media (사진·영상·일반 파일 · 파일당 15MB)
 --  · 기존 padlet_* · classroom_rosters 표는 건드리지 않습니다.
 --
 --  🔒 다른 아이 알림장은 절대 열리지 않아요:
 --     표 5개는 RLS 로 anon 직접 읽기/쓰기를 모두 막고,
 --     입장 코드(또는 선생님 비밀번호)를 확인하는
 --     SECURITY DEFINER 함수를 통해서만 내 알림장을 돌려줍니다.
---     로그인 화면에는 반 이름과 학생 이름만 보입니다.
+--     로그인 화면에는 반 이름만 보입니다.
 --
---  ⏳ 학생 글 승인:
---     학생이 올리는 글·사진·영상은 서버에서 무조건 status='pending' 으로 저장되고,
---     학부모 조회 함수(diary_login · p_role='parent')는 status='approved' 인 글만
---     돌려줍니다. 선생님이 [승인] 을 눌러야(status='approved') 부모님께 보입니다.
---     선생님이 쓰는 글은 처음부터 status='approved' 입니다.
+--  ⚡ v2 변경:
+--     1) 학생이 올리는 글·사진·영상·파일은 대기 없이 바로 공개(approved)로 저장됩니다.
+--     2) 사진·영상 외에 일반 파일(한글·PDF·PPT·엔트리·스크래치·압축 등)도 올릴 수 있어요.
+--     3) 선생님이 부모님 답장에 하트(teacher_heart)를 토글하는 함수가 추가됐어요.
+--     (이미 setup.sql 을 실행한 서버는 patch_v2_no_approve_files_heart.sql 만 한 번 Run)
+--
+--  ※ 이 파일은 채팅 복사 시 유실되는 비교 연산자를 쓰지 않고 is distinct from 만 사용합니다.
 -- ══════════════════════════════════════════════════════════════
 
 create extension if not exists pgcrypto;
@@ -42,10 +44,10 @@ create table if not exists public.diary_students (
 );
 create index if not exists diary_students_class_idx on public.diary_students (class_id, created_at);
 
--- 3) 알림장 글 (사진·영상은 Storage 경로만 저장)
---    status: 'approved'(부모님께 공개) | 'pending'(선생님 확인 대기)
---    · 선생님이 쓰는 글 → approved (즉시 공개)
---    · 학생이 올리는 글·사진·영상 → pending (선생님이 승인해야 부모님께 보임!)
+-- 3) 알림장 글 (사진·영상·일반 파일은 Storage 경로만 저장)
+--    status: 'approved'(부모님께 공개) | 'pending'(옛 데이터 호환용 — 신규 저장에는 쓰지 않음)
+--    · 학생·선생님이 올리는 글·사진·영상·파일은 모두 처음부터 approved 로 저장됩니다.
+--    media: [{kind:'image'|'video'|'file', path, name, size, type}]
 create table if not exists public.diary_posts (
   id          text primary key,
   student_id  text not null references public.diary_students(id) on delete cascade,
@@ -53,7 +55,7 @@ create table if not exists public.diary_posts (
   author_role text not null default 'teacher',   -- 'teacher' | 'student'
   author_name text not null default '',
   body        text not null default '',
-  media       jsonb not null default '[]'::jsonb, -- [{kind:'image'|'video', path, name, size, type}]
+  media       jsonb not null default '[]'::jsonb, -- [{kind:'image'|'video'|'file', path, name, size, type}]
   status      text not null default 'approved' check (status in ('pending', 'approved')),
   seen_at     timestamptz,                        -- 학부모 '확인했어요' 누른 시각
   seen_by     text,
@@ -61,10 +63,12 @@ create table if not exists public.diary_posts (
 );
 -- (이미 만든 표에도 안전하게 적용)
 alter table public.diary_posts add column if not exists status text not null default 'approved';
+alter table public.diary_posts alter column status set default 'approved';
 create index if not exists diary_posts_student_idx on public.diary_posts (student_id, created_at desc);
 create index if not exists diary_posts_status_idx  on public.diary_posts (class_id, status, created_at desc);
 
 -- 4) 답장 (학부모·학생·선생님 — 글만)
+--    teacher_heart: 선생님이 부모님 답장에 눌러 준 하트 (❤️)
 create table if not exists public.diary_replies (
   id              text primary key,
   post_id         text not null references public.diary_posts(id) on delete cascade,
@@ -73,8 +77,11 @@ create table if not exists public.diary_replies (
   author_name     text not null default '',
   body            text not null,
   read_by_teacher boolean not null default false,
+  teacher_heart   boolean not null default false,
   created_at      timestamptz not null default now()
 );
+-- (이미 만든 표에도 안전하게 적용 — 기존 답장은 하트 false 로 유지)
+alter table public.diary_replies add column if not exists teacher_heart boolean not null default false;
 create index if not exists diary_replies_student_idx on public.diary_replies (student_id, created_at);
 create index if not exists diary_replies_post_idx    on public.diary_replies (post_id, created_at);
 
@@ -119,7 +126,7 @@ revoke all on function public.diary_pw_ok(text) from public, anon, authenticated
 -- ──────────────────────────────────────────────────────────────
 create or replace function public.diary_ping() returns jsonb
 language sql security definer set search_path = public, extensions, pg_temp stable as $$
-  select jsonb_build_object('ok', true, 'version', 1);
+  select jsonb_build_object('ok', true, 'version', 2);
 $$;
 
 create or replace function public.diary_public_classes() returns jsonb
@@ -143,8 +150,9 @@ $$;
 -- ──────────────────────────────────────────────────────────────
 
 -- 9-1) 입장: 코드가 맞으면 그 학생의 알림장 + 답장을 돌려줍니다
---      · p_role = 'parent' (기본) : 승인(approved)된 글만 돌려줍니다 — 확인 대기 글은 절대 안 보여요
---      · p_role = 'student'        : 학생 본인 화면용 — 확인 대기(pending) 글도 함께 돌려줍니다
+--      (v2: 모든 글이 즉시 공개(approved)이므로 학부모·학생 모두 같은 글을 봅니다.
+--       p_role 인자는 예전 클라이언트와 호환용으로 그대로 둡니다)
+--      답장에는 선생님 하트(teacher_heart)가 함께 내려옵니다.
 --      (2-인자 옛 버전이 남아 있으면 이름이 겹치지 않게 정리)
 drop function if exists public.diary_login(text, text);
 
@@ -154,10 +162,9 @@ declare
   v_student public.diary_students%rowtype;
   v_class   text;
   v_posts   jsonb;
-  v_show_pending boolean := (coalesce(p_role, 'parent') = 'student');
 begin
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
   select name into v_class from public.diary_classes where id = v_student.class_id;
@@ -168,19 +175,19 @@ begin
       'body', p.body, 'media', p.media, 'status', p.status,
       'seen_at', p.seen_at, 'seen_by', p.seen_by,
       'created_at', p.created_at,
-      'replies', case when p.status = 'approved' then coalesce((
+      'replies', coalesce((
          select jsonb_agg(jsonb_build_object(
              'id', r.id, 'post_id', r.post_id, 'student_id', r.student_id,
              'author_role', r.author_role, 'author_name', r.author_name,
-             'body', r.body, 'created_at', r.created_at
+             'body', r.body, 'teacher_heart', coalesce(r.teacher_heart, false),
+             'created_at', r.created_at
            ) order by r.created_at)
          from public.diary_replies r where r.post_id = p.id
-      ), '[]'::jsonb) else '[]'::jsonb end
+      ), '[]'::jsonb)
     ) order by p.created_at desc), '[]'::jsonb)
   into v_posts
   from public.diary_posts p
-  where p.student_id = p_student_id
-    and (v_show_pending or p.status = 'approved');
+  where p.student_id = p_student_id;
 
   return jsonb_build_object('ok', true,
     'student', jsonb_build_object(
@@ -189,9 +196,8 @@ begin
     'posts', v_posts);
 end $$;
 
--- 9-2) 학생이 작품 글·사진·영상 올리기 (사진·영상은 Storage 경로만 전달)
---      🔒 클라이언트가 무엇을 보내든 status 는 서버에서 무조건 'pending' 으로 저장!
---      (선생님이 승인해야 부모님 화면에 보입니다)
+-- 9-2) 학생이 작품 글·사진·영상·일반 파일 올리기 (첨부는 Storage 경로만 전달)
+--      v2: 올리자마자 바로 공개 — status 는 서버에서 항상 'approved' 로 저장됩니다.
 create or replace function public.diary_student_add_post(
   p_student_id text, p_code text, p_body text, p_media jsonb default '[]'::jsonb
 ) returns jsonb
@@ -202,7 +208,7 @@ declare
   v_row public.diary_posts%rowtype;
 begin
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
   if nullif(btrim(coalesce(p_body, '')), '') is null
@@ -213,7 +219,7 @@ begin
   v_id := 'p_' || replace(gen_random_uuid()::text, '-', '');
   insert into public.diary_posts (id, student_id, class_id, author_role, author_name, body, media, status)
   values (v_id, v_student.id, v_student.class_id, 'student', v_student.name,
-          coalesce(p_body, ''), coalesce(p_media, '[]'::jsonb), 'pending')
+          coalesce(p_body, ''), coalesce(p_media, '[]'::jsonb), 'approved')
   returning * into v_row;
 
   return jsonb_build_object('ok', true,
@@ -230,16 +236,16 @@ declare
   v_row public.diary_posts%rowtype;
 begin
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
 
   if coalesce(p_seen, true) then
     update public.diary_posts set seen_at = now(), seen_by = 'parent'
-     where id = p_post_id and student_id = p_student_id and status = 'approved' returning * into v_row;
+     where id = p_post_id and student_id = p_student_id returning * into v_row;
   else
     update public.diary_posts set seen_at = null, seen_by = null
-     where id = p_post_id and student_id = p_student_id and status = 'approved' returning * into v_row;
+     where id = p_post_id and student_id = p_student_id returning * into v_row;
   end if;
   if not found then
     return jsonb_build_object('ok', false, 'error', 'not_found');
@@ -260,10 +266,10 @@ declare
   v_row public.diary_replies%rowtype;
 begin
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
-  if not exists (select 1 from public.diary_posts where id = p_post_id and student_id = p_student_id and status = 'approved') then
+  if not exists (select 1 from public.diary_posts where id = p_post_id and student_id = p_student_id) then
     return jsonb_build_object('ok', false, 'error', 'not_found');
   end if;
   if nullif(btrim(coalesce(p_body, '')), '') is null then
@@ -281,7 +287,6 @@ begin
 end $$;
 
 -- 9-5) 학생·학부모가 본인 입장 코드 바꾸기 (예전 코드가 맞을 때만 · 새 코드는 4~6자리 숫자)
---      (이미 setup.sql 을 실행한 서버에는 patch_change_code.sql 만 한 번 더 실행하면 돼요)
 create or replace function public.diary_change_code(
   p_student_id text, p_old_code text, p_new_code text
 ) returns jsonb
@@ -289,11 +294,11 @@ language plpgsql security definer set search_path = public, extensions, pg_temp 
 declare
   v_student public.diary_students%rowtype;
 begin
-  if coalesce(p_new_code, '') !~ '^[0-9]{4,6}$' then
+  if not (coalesce(p_new_code, '') ~ '^[0-9]{4,6}$') then
     return jsonb_build_object('ok', false, 'error', 'format');
   end if;
   select * into v_student from public.diary_students where id = p_student_id;
-  if not found or v_student.code <> coalesce(p_old_code, '') then
+  if not found or v_student.code is distinct from coalesce(p_old_code, '') then
     return jsonb_build_object('ok', false, 'error', 'code');
   end if;
   update public.diary_students set code = p_new_code
@@ -345,6 +350,7 @@ begin
     'bytes',  coalesce(sum(coalesce((m->>'size')::bigint, 0)), 0),
     'images', coalesce(sum(case when m->>'kind' = 'image' then 1 else 0 end), 0),
     'videos', coalesce(sum(case when m->>'kind' = 'video' then 1 else 0 end), 0),
+    'docs',   coalesce(sum(case when m->>'kind' = 'file' then 1 else 0 end), 0),
     'files',  count(m)
   ) into v_usage
   from public.diary_posts p, jsonb_array_elements(p.media) m;
@@ -479,19 +485,6 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- 10-8-1) 학생 글이 올라온 글 승인(부모님께 공개) / 다시 대기로 되돌리기
-create or replace function public.diary_teacher_set_post_status(p_pw text, p_ids jsonb, p_status text) returns jsonb
-language plpgsql security definer set search_path = public, extensions, pg_temp as $$
-begin
-  if not public.diary_pw_ok(p_pw) then return jsonb_build_object('ok', false, 'error', 'pw'); end if;
-  if coalesce(p_status, '') not in ('approved', 'pending') then
-    return jsonb_build_object('ok', false, 'error', 'status');
-  end if;
-  update public.diary_posts set status = p_status
-   where id in (select jsonb_array_elements_text(coalesce(p_ids, '[]'::jsonb)));
-  return jsonb_build_object('ok', true);
-end $$;
-
 -- 10-9) 글의 첨부 목록 바꾸기 (오래된 영상만 빼기 할 때 사용)
 create or replace function public.diary_teacher_set_post_media(p_pw text, p_post_id text, p_media jsonb) returns jsonb
 language plpgsql security definer set search_path = public, extensions, pg_temp as $$
@@ -529,6 +522,27 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
+-- 10-12) 부모님 답장에 선생님 하트(❤️) 토글
+--        · 선생님 비밀번호(p_pin)가 맞을 때만
+--        · 부모님 답장(author_role = 'parent')에만 누를 수 있어요
+create or replace function public.diary_toggle_reply_heart(p_pin text, p_reply_id text) returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  v_heart boolean;
+begin
+  if not public.diary_pw_ok(p_pin) then
+    return jsonb_build_object('ok', false, 'error', 'pw');
+  end if;
+  update public.diary_replies
+     set teacher_heart = not coalesce(teacher_heart, false)
+   where id = p_reply_id and author_role = 'parent'
+  returning teacher_heart into v_heart;
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'not_found');
+  end if;
+  return jsonb_build_object('ok', true, 'teacher_heart', v_heart);
+end $$;
+
 -- ──────────────────────────────────────────────────────────────
 -- 11) 함수 실행 권한 — anon·authenticated 에게만 열어 둡니다
 -- ──────────────────────────────────────────────────────────────
@@ -550,10 +564,10 @@ revoke all on function public.diary_teacher_add_posts(text, jsonb, text, jsonb) 
 revoke all on function public.diary_teacher_add_reply(text, text, text) from public;
 revoke all on function public.diary_teacher_delete_posts(text, jsonb) from public;
 revoke all on function public.diary_teacher_delete_reply(text, text) from public;
-revoke all on function public.diary_teacher_set_post_status(text, jsonb, text) from public;
 revoke all on function public.diary_teacher_set_post_media(text, text, jsonb) from public;
 revoke all on function public.diary_teacher_mark_read(text, text) from public;
 revoke all on function public.diary_teacher_set_password(text, text) from public;
+revoke all on function public.diary_toggle_reply_heart(text, text) from public;
 
 grant execute on function public.diary_ping() to anon, authenticated;
 grant execute on function public.diary_public_classes() to anon, authenticated;
@@ -573,18 +587,25 @@ grant execute on function public.diary_teacher_add_posts(text, jsonb, text, json
 grant execute on function public.diary_teacher_add_reply(text, text, text) to anon, authenticated;
 grant execute on function public.diary_teacher_delete_posts(text, jsonb) to anon, authenticated;
 grant execute on function public.diary_teacher_delete_reply(text, text) to anon, authenticated;
-grant execute on function public.diary_teacher_set_post_status(text, jsonb, text) to anon, authenticated;
 grant execute on function public.diary_teacher_set_post_media(text, text, jsonb) to anon, authenticated;
 grant execute on function public.diary_teacher_mark_read(text, text) to anon, authenticated;
 grant execute on function public.diary_teacher_set_password(text, text) to anon, authenticated;
+grant execute on function public.diary_toggle_reply_heart(text, text) to anon, authenticated;
 
 -- ──────────────────────────────────────────────────────────────
--- 12) Storage 버킷 diary-media — 사진·영상 저장 (이미 있으면 그대로 둡니다)
---     · 사진: 최대 1280px WebP/JPEG 자동 압축 / 영상: 1개 15MB 이하
+-- 12) Storage 버킷 diary-media — 사진·영상·일반 파일 저장 (이미 있으면 그대로 둡니다)
+--     · 사진: 최대 1280px WebP/JPEG 자동 압축 / 영상·일반 파일: 1개 15MB 이하
+--     · allowed_mime_types = null : 한글(.hwp)·엔트리(.ent)·스크래치(.sb3)처럼
+--       브라우저가 MIME 을 알려 주지 않는 학교 파일도 올릴 수 있게 열어 두고,
+--       위험한 실행 파일(.exe/.bat/.sh/.js 등)은 앱에서 확장자 허용 목록으로 막습니다.
+--     · file_size_limit = 15MB (15728640 bytes) : 서버에서도 크기를 제한합니다.
 -- ──────────────────────────────────────────────────────────────
-insert into storage.buckets (id, name, public)
-values ('diary-media', 'diary-media', true)
-on conflict (id) do update set public = true;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('diary-media', 'diary-media', true, 15728640, null)
+on conflict (id) do update
+  set public = true,
+      file_size_limit = 15728640,
+      allowed_mime_types = null;
 
 drop policy if exists diary_media_select on storage.objects;
 drop policy if exists diary_media_insert on storage.objects;
@@ -601,3 +622,4 @@ create policy diary_media_delete on storage.objects
   for delete to anon, authenticated using (bucket_id = 'diary-media');
 
 -- 끝! 이제 /diary/ 페이지를 새로고침하면 상단 배지가 🟢 서버 연결됨 으로 바뀝니다.
+-- (v2 확인: diary_ping 이 {"ok": true, "version": 2} 를 돌려줍니다)
